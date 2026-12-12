@@ -1,0 +1,8 @@
+*.cs text eol=lf
+*.shader text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.ogg binary
+*.ttf binary
+*.png binary
+*.jpg binary
