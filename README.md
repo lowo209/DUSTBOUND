@@ -46,7 +46,7 @@ Select the route seed to enter up to seven digits and press Enter. On a controll
 
 Start with the front-drive **Kite 16** and 400 credits. The rear-drive **Riva S** costs 700 credits. **Vanta 4** is an all-wheel-drive sedan, **Tempest T** has a late turbo surge, **Mesa X** has long suspension travel and **Ion RS** is the fastest prototype. A purchased part can be removed or refitted freely. Stock acceleration times refer to a dry, level road.
 
-Use left and right to preview a locked finish, then select to buy. The Sideways, Top Step and Postcards challenges unlock Petal, Glacier and Graphite paint respectively. The Challenges page includes your driver log. Damage is optional and affects power after hard impacts. Restart to repair the car.
+Use left and right to preview locked paint, liveries or wheels, then select to buy. The Sideways, Top Step and Postcards challenges unlock Petal, Glacier and Graphite paint respectively. The Challenges page includes your driver log. Damage is optional and affects power after hard impacts. Restart to repair the car.
 
 ## Photos, settings and saves
 

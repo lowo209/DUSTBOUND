@@ -67,7 +67,7 @@ namespace Dustbound
         public bool Complete(Itinerary plan,float time,int medal,bool clean) {
             stages++; if(medal==3)gold++; if(clean)cleanStages++;
             var record=Best(plan);
-            if(record!=null&&record.seconds<=time)return false;
+            if(record!=null&&RallyRun.Hundredths(record.seconds)<=RallyRun.Hundredths(time))return false;
             if(record==null){record=new Record{key=CourseKey(plan)};records.Add(record);}
             record.seconds=time;record.medal=medal;return true;
         }
@@ -87,7 +87,9 @@ namespace Dustbound
                 (uint)v.spoiler>=Outfit.Wings.Length || (uint)v.decal>=Outfit.Decals.Length ||
                 (uint)v.pattern>=Outfit.LiveryNames.Length || (uint)v.lift>=Outfit.Heights.Length) return false;
             var o=c.options;var p=c.route;
-            if(o.chaseDistance<.8f || o.chaseDistance>1.3f)o.chaseDistance=1;
+            if(!(o.chaseDistance>=.8f && o.chaseDistance<=1.301f))o.chaseDistance=1;
+            if(!(o.volume>=0 && o.volume<=1 && o.effects>=0 && o.effects<=1 &&
+                  o.music>=0 && o.music<=1 && o.assist>=0 && o.assist<=1))return false;
             if(!(o.cornerLook>=0 && o.cornerLook<=1))o.cornerLook=.65f;
             if((uint)o.quality>2 || (uint)o.resolution>=DustGame.Sizes.Length|| (uint)o.screen>1 || (uint)o.camera>3 ||
                 Array.IndexOf(DustGame.Limits,o.limit)<0||!(o.deadZone>=0&&o.deadZone<=.4f)||

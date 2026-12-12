@@ -20,7 +20,23 @@ namespace Dustbound
         public float wet, flurry;
         public Color haze;
         public int detail=2;
+        // Restore the shared pipeline asset after testing graphics presets in Play mode.
+        #if UNITY_EDITOR
+        readonly UniversalRenderPipelineAsset editorPipeline;
+        readonly float originalScale,originalDistance,originalVolume;
+        readonly int originalSamples,originalMapSize,originalVsync,originalLimit;
+        #endif
         public Look(Camera view,Light source) {
+            #if UNITY_EDITOR
+            editorPipeline=(UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
+            originalScale=editorPipeline.renderScale;
+            originalSamples=editorPipeline.msaaSampleCount;
+            originalDistance=editorPipeline.shadowDistance;
+            originalMapSize=editorPipeline.mainLightShadowmapResolution;
+            originalVsync=QualitySettings.vSyncCount;
+            originalLimit=Application.targetFrameRate;
+            originalVolume=AudioListener.volume;
+            #endif
             camera=view; sun=source;
             camera.clearFlags=CameraClearFlags.Skybox;
             camera.allowHDR=true;camera.allowMSAA=true;
@@ -88,6 +104,17 @@ namespace Dustbound
             Shader.SetGlobalFloat("_DBCloud",skyCover);Shader.SetGlobalFloat("_DBRain",wet);
         }
         public void Release() {
+            #if UNITY_EDITOR
+            if(editorPipeline) {
+                editorPipeline.renderScale=originalScale;
+                editorPipeline.msaaSampleCount=originalSamples;
+                editorPipeline.shadowDistance=originalDistance;
+                editorPipeline.mainLightShadowmapResolution=originalMapSize;
+            }
+            QualitySettings.vSyncCount=originalVsync;
+            Application.targetFrameRate=originalLimit;
+            AudioListener.volume=originalVolume;
+            #endif
             if(RenderSettings.skybox==sky) RenderSettings.skybox=null;
             Object.Destroy(paint);Object.Destroy(sky);Object.Destroy(spray);
             if(profile)foreach(var item in profile.components)Object.Destroy(item);

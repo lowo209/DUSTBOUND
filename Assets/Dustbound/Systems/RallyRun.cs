@@ -9,7 +9,12 @@ namespace Dustbound
         public readonly Career career;
         public readonly int id;
         public readonly string course;
-        public float seconds,metres,progress,drift,chain,combo=1,clean,style,points,bonus,bestSpeed,previousBest;
+        // Physics runs at 100 Hz. Accumulate in double precision so a long stage
+        // does not drift away from its centisecond display or saved time.
+        double clock;
+        public float seconds { get => (float)clock; set => clock=value; }
+        public float lastSplit {get; private set;}
+        public float metres,progress,drift,chain,combo=1,clean,style,points,bonus,bestSpeed,previousBest;
         public float pending,driftGrace,cleanMetres,checkpointClock,wrongWay,highestDrift;
         public int gates,crashes,recoveries,medal,banked,sector=1,drifts;
         public bool done,personalBest,ready;
@@ -40,12 +45,12 @@ namespace Dustbound
         public void Impact(float impulse) {
             if(done||impulse<2.8f)return;
             crashes++;clean=cleanMetres=0;combo=1;Cancel();
-            if(Timed){seconds+=2;Notice("IMPACT     +2.0 S");}
+            if(Timed){clock+=2;Notice("IMPACT     +2.0 S");}
             else if(Endless||DriftMode) {points=Max(0,points-180);Notice("IMPACT     COMBO LOST");}
         }
         public void Recover(){
-            recoveries++;blocked=0;Cancel();combo=1;cleanMetres=0;
-            if(Timed){seconds+=4;Notice("RECOVERY     +4.0 S");}
+            recoveries++;blocked=0;Cancel();combo=1;clean=cleanMetres=0;
+            if(Timed){clock+=4;Notice("RECOVERY     +4.0 S");}
             else if(Endless||DriftMode)Notice("BACK ON TRACK");
         }
         void Cancel(){pending=drift=driftGrace=chain=driftSign=0;}
@@ -60,7 +65,7 @@ namespace Dustbound
         public void Tick(float dt,RallyCar car,Location where,Highway road) {
             if(done)return;
             ready=false;
-            seconds+=dt;
+            clock+=dt;
             noteTime=Max(0,noteTime-dt); checkpointClock=Max(0,checkpointClock-dt);
             float speed=car.speed, kmh=speed*3.6f;
             blocked=speed<1.6f && car.throttle>.45f && car.hand<.15f && car.braking<.1f ? blocked+dt : 0;
@@ -95,9 +100,9 @@ namespace Dustbound
             }
             if(where.distance>=sector*500 && (Timed||Endless)) {
                 if(near && where.distance<sector*500+8) {
-                    gates++;checkpointClock=1.8f;
+                    gates++;lastSplit=seconds;checkpointClock=1.8f;
                     if(Endless){bonus+=400*combo;combo=Min(5,combo+.48f);career.Earn(49);Notice("CHECKPOINT  "+gates.ToString("00")+"     +49 CR");}
-                } else if(Timed){seconds+=8;Notice("MISSED GATE     +8.0 S");}
+                } else if(Timed){clock+=8;Notice("MISSED GATE     +8.0 S");}
                 sector++;
             }
             float yaw=Abs(car.angle);
@@ -116,7 +121,9 @@ namespace Dustbound
             if((Timed&&where.distance>=Itinerary.StageLength)||(DriftMode&&seconds>=DriftSeconds)) {
                 CashSlide();done=true;
                 if(Timed) {
-                    medal=seconds<=Gold?3:seconds<=Silver?2:seconds<=Bronze?1:0;
+                    int ticks=Hundredths(seconds);
+                    medal=ticks<=Hundredths(Gold)?3:ticks<=Hundredths(Silver)?2:ticks<=Hundredths(Bronze)?1:0;
+                    seconds=ticks/100f;
                     personalBest=career.Complete(plan,seconds,medal,crashes==0&&recoveries==0&&gates==4);
                     career.Earn(160+medal*155);
                 } else {
@@ -129,8 +136,9 @@ namespace Dustbound
             int unlock=career.CheckGoals();
             if(unlock>=0)Notice(Career.Titles[unlock].ToUpperInvariant()+"     +"+Career.Reward[unlock]+" CR",3.1f);
         }
+        public static int Hundredths(float t) => Max(0,RoundToInt(t*100));
         public static string Clock(float t) {
-            int n=Max(0,FloorToInt(t*100));return $"{n/6000:00}:{n/100%60:00}.{n%100:00}";
+            int n=Hundredths(t);return $"{n/6000:00}:{n/100%60:00}.{n%100:00}";
         }
     }
 }

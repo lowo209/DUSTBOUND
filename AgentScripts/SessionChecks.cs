@@ -60,7 +60,8 @@ public static class SessionChecks
             void press(int item,int direction=1,bool accept=true) {
                 g.menus.Select(item);action.Invoke(g.menus,new object[]{direction,accept});
             }
-            g.preview=0;g.Switch(Page.Home);press(1);
+            g.preview=0;g.Generate();g.Switch(Page.Home);press(1);
+            Check(ReferenceEquals(g.road.plan,test.route),"New profile owns the active route");
             Check(g.page==Page.Garage,"Garage");
             press(0);press(1);
             Check(!test.Own(1)&&test.credits==400,"Fail without funds");
@@ -143,6 +144,44 @@ public static class SessionChecks
             g.preview=original.selected;g.ApplyPreferences();g.Generate();g.Preview();g.Switch(Page.Home);
             foreach(string suffix in new[]{"",".bak",".new"}) if(File.Exists(tmp+suffix)) File.Delete(tmp+suffix);
         }
+    }
+
+    public static string Timing() {
+        checks=0;
+        var g=Game();
+        var body=new GameObject("Timing check");
+        try {
+            var car=body.AddComponent<RallyCar>();
+            var waypoint=new Location{distance=2000,half=5};
+            foreach(Route route in Enum.GetValues(typeof(Route))) {
+                var stage=new Itinerary{profile=route,mode=EventType.TimeAttack};
+                var basis=new RallyRun(Career.Fresh(),stage,0);
+                foreach(int medal in new[]{3,2,1}) {
+                    float target=medal==3?basis.Gold:medal==2?basis.Silver:basis.Bronze;
+                    for(int offset=-1;offset<=1;offset++) {
+                        var r=new RallyRun(Career.Fresh(),stage,0);
+                        r.sector=4;
+                        r.seconds=target+(offset-1)*.01f;
+                        r.Tick(.01f,car,waypoint,g.road);
+                        Check(r.done&&r.medal==(offset<=0?medal:medal-1),"Medal boundary "+route+" "+medal+" "+offset);
+                        Check(RallyRun.Hundredths(r.seconds)==RallyRun.Hundredths(target)+offset,"Clock matches medal");
+                    }
+                }
+            }
+            var run=new RallyRun(Career.Fresh(),new Itinerary{mode=EventType.TimeAttack},0);
+            waypoint.distance=0;
+            for(int i=0;i<360000;i++)run.Tick(.01f,car,waypoint,g.road);
+            Check(RallyRun.Clock(run.seconds)=="60:00.00","One hour clock");
+            waypoint.distance=500;
+            run.Tick(.01f,car,waypoint,g.road);run.Impact(8);
+            Check(RallyRun.Clock(run.lastSplit)=="60:00.01" && RallyRun.Clock(run.seconds)=="60:02.01","Split survives impact penalty");
+            run.Recover();
+            Check(RallyRun.Clock(run.seconds)=="60:06.01" && run.clean==0,"Recovery");
+            waypoint.distance=1000;waypoint.offset=13;
+            run.Tick(.01f,car,waypoint,g.road);
+            Check(RallyRun.Clock(run.seconds)=="60:14.02" && run.gates==1,"Missed gate");
+            return $"{checks} passed. One hour, all medal thresholds, fixed gate split and time penalties.";
+        }finally{UnityEngine.Object.DestroyImmediate(body);}
     }
 
     public static string Notes() {

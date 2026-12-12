@@ -51,7 +51,7 @@ namespace Dustbound
                 Label(line,79,235,20,pace);
                 if(run.checkpointClock>0 && run.gates>0) {
                     art.Rect(W*.5f-214,268,421,48,A(night,.84f),10);
-                    Label("GATE  "+run.gates+" / 4      "+RallyRun.Clock(run.seconds-(1.8f-run.checkpointClock)),W*.5f,291,22,mint,0,1);
+                    Label("GATE  "+run.gates+" / 4      "+RallyRun.Clock(run.lastSplit),W*.5f,291,22,mint,0,1);
                 }
             }
             if(run.Endless||run.DriftMode) {

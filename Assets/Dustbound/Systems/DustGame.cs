@@ -101,7 +101,10 @@ namespace Dustbound
             #endif
         }
         public void Generate() {
-            if(road==null)road=new Highway(plan,lightRig);
+            if(road==null || !ReferenceEquals(road.plan,plan)) {
+                road?.Dispose();
+                road=new Highway(plan,lightRig);
+            }
             else road.Regenerate();
             if(hills==null||hills.seed!=plan.seed){
                 hills?.Release();
@@ -145,7 +148,7 @@ namespace Dustbound
             preview=career.selected;
             shell?.Dispose();shell=null;podium.gameObject.SetActive(false);
             if(refresh>0 || road.First!=-4)Generate();
-            loc=default;stuck=0;input=default;
+            loc=default;stuck=season=0;input=default;
             run=new RallyRun(career,plan,preview);
             car=new GameObject(machine.name).AddComponent<RallyCar>();
             car.Prepare(handling,preview,road,trim.parts,trim.Ride);car.Hit=run.Impact;car.Hit+=sounds.Crash;
