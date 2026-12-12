@@ -18,12 +18,30 @@ namespace Dustbound
             var rng=new Dice(unchecked(plan.seed+number*1897+3346));
             var up=Vector3.up;
             if(crossing)Bridge(b);
+            if(number==0 && (plan.mode==EventType.TimeAttack || plan.mode==EventType.DriftChallenge))
+                Arch(b,rows[3],false);
+            if(plan.Region(rows[24].s)==Biome.Desert) {
+                var stoneSeed=new Dice(unchecked(plan.seed+number*2337+1862));
+                int wall=stoneSeed.N(2);
+                for(int side=0;side<2;side++) {
+                    if(side!=wall && stoneSeed.Next()<.72f)continue;
+                    int at=stoneSeed.N(24)+12;
+                    float h=stoneSeed.R(24,49);
+                    float radius=stoneSeed.R(11,26);
+                    float far=stoneSeed.R(102,143);
+                    Botany.Butte(b,Land(side,at,far),h,radius,ref stoneSeed);
+                    if(stoneSeed.Next()>.32f)
+                        Botany.Butte(b,Land(side,at+7,far-15),h*stoneSeed.R(.58f,.96f),radius*.59f,ref stoneSeed);
+                }
+            }
             for(int side=0;side<2;side++) {
                 int sign=side==0?-1:1;
                 for(int n=0;n<Steps;n++) {
                     var row=rows[n];
                     if(row.s%500==0 && row.s>0 && (plan.mode==EventType.TimeAttack || plan.mode==EventType.EndlessRally))
                         Gate(b,row,n,side);
+                    if(plan.mode==EventType.TimeAttack && row.s<StageLength && row.s>=StageLength-120 && (StageLength-row.s)%40==0)
+                        DistanceBoard(b,row,n,side,(StageLength-row.s)/40);
                     if(crossing && n>1 && n<Steps-2)continue;
                     var biome=plan.Region(row.s,out var next,out float blend);
                     if(rng.Next()<blend) biome=next;
@@ -87,10 +105,12 @@ namespace Dustbound
                     if(row.s%800==28 && side==1) {
                         Vector3 p=Land(side,n,2.7f);
                         b.Tube(p-up*.2f,p+up*4.6f,.042f,.035f,InkBlue,6);
+                        int sock=b.Count;
                         for(int k=0;k<6;k++){
                             Vector3 A(int j)=>p+new Vector3(.38f*j,4.25f-.012f*j*j,.13f*j);
                             b.Tube(A(k),A(k+1),.29f-k*.032f,.26f-k*.032f,k%2==0?signal:cream,8,false);
                         }
+                        b.Wind(sock,p,false);
                     }
                 }
             }
@@ -107,18 +127,75 @@ namespace Dustbound
             var dir=row.Facing(plan);
             Vector3 p=Land(side,n,crossing?.40f:.7f);
             bool finish=plan.mode==EventType.TimeAttack && row.s==StageLength;
+            if(finish) {
+                if(side==0)Arch(b,row,true);
+                return;
+            }
             b.Box(p+up*2,new Vector3(.072f,4.3f,.072f),InkBlue);
             // Keep the flag on the driver's side of a bridge's truss.
             var off=row.side*sign*(crossing?-.44f:.44f);
-            b.Box(p+up*2.66f+off,new Vector3(.87f,2.85f,.03f),finish?InkBlue:signal,dir);
+            b.Box(p+up*2.66f+off,new Vector3(.87f,2.85f,.03f),signal,dir);
             for(int k=0;k<3;k++)b.Box(p+up*(2.5f+k*.38f)+off-row.fwd*.04f,new Vector3(.89f,.16f,.05f),cream,dir*Quaternion.Euler(0,0,15*sign));
-            if(finish && side==0)Finish(b,row);
         }
-        void Finish(Shapes b,Knot row) {
-            Quaternion q=Quaternion.LookRotation(row.fwd);
-            var a=row.p+Vector3.up*3.76f;
-            for(int r=0;r<3;r++) for(int j=-18;j<18;j++)
-                b.Box(a+row.side*((j+.5f)*.38f)+Vector3.up*(r*.33f),new Vector3(.38f,.34f,.11f),((j+r)&1)==0?cream:InkBlue,q);
+        void DistanceBoard(Shapes b,Knot row,int n,int side,int bars) {
+            var p=Land(side,n,.84f);
+            var up=Vector3.up;
+            var q=Quaternion.LookRotation(row.fwd);
+            b.Box(p+up*.84f,new Vector3(.095f,1.81f,.1f),InkBlue,q);
+            b.Box(p+up*1.67f,new Vector3(.71f,1.1f,.12f),cream,q);
+            for(int j=0;j<bars;j++){
+                b.Box(p+up*(1.37f+j*.296f)-row.fwd*.078f,new Vector3(.55f,.13f,.043f),signal,q*Quaternion.Euler(0,0,20));
+            }
+        }
+        void Arch(Shapes b,Knot row,bool finish) {
+            float span=row.half+.83f;
+            Quaternion frame=Quaternion.LookRotation(row.fwd);
+            void Plate(float x,float y,float z,float w,float h,float depth,Color colour,float twist=0) {
+                b.Box(row.p+frame*new Vector3(x,y,z),new Vector3(w,h,depth),colour,frame*Quaternion.Euler(0,0,twist));
+            }
+            var amber=Hex(0xffaf29);
+            // The structure stays outside the racing line, including on narrow stages.
+            for(int i=-1;i<=1;i+=2) {
+                Block(row.p+row.side*(span*i)+Vector3.up*1.72f,new Vector3(.74f,4.52f,.86f),frame);
+                Plate(i*span,2.01f,0,.52f,5.09f,.64f,InkBlue);
+                Plate(i*span,.43f,0,.82f,1.71f,.90f,signal);
+                Plate(i*span,1.27f,0,.82f,.16f,.92f,cream);
+                Plate(i*span,2.55f,-.35f,.48f,1.58f,.10f,signal);
+                for(int j=0;j<3;j++)
+                    Plate(i*span,2.24f+j*.31f,-.42f,.38f,.123f,.043f,j==1?amber:cream,21*i);
+                Plate(i*span,4.16f,0,.68f,1.34f,.78f,InkBlue);
+                Plate(i*span,4.85f,0,.69f,.12f,.79f,signal);
+            }
+            // The finish freezes on the line. Its header must stay visible
+            // from the chase view even as the leading face reaches the car.
+            b.finish=finish?0:9;
+            Plate(0,4.18f,0,span*2-.55f,1.04f,.46f,InkBlue);
+            Plate(0,4.71f,0,span*2-.53f,.09f,.49f,signal);
+            Plate(0,3.64f,0,span*2-.53f,.09f,.49f,signal);
+            if(finish) {
+                float unit=(span-.355f)/16;
+                for(int r=-1;r<=1;r++)for(int j=-16;j<16;j++)
+                    if(((j+r)&1)==0)Plate((j+.5f)*unit,4.18f+r*.324f,-.242f,unit,.324f,.04f,cream);
+            } else {
+                for(int j=-1;j<=1;j++)
+                    Plate(j*.33f,4.18f,-.25f,.235f,.794f,.06f,j<0?signal:j==0?amber:cream,-19);
+                for(int i=-1;i<=1;i+=2) {
+                    Plate(i*(span*.65f),4.18f,-.252f,span*.52f,.078f,.074f,cream);
+                    Plate(i*1.21f,4.18f,-.253f,.76f,.53f,.08f,Hex(0x06161e));
+                    b.finish=12;
+                    for(int j=-1;j<=1;j++)
+                        Plate(i*1.21f+j*.214f,4.18f,-.303f,.143f,.31f,.037f,cream);
+                    b.finish=9;
+                }
+            }
+            b.finish=0;
+            // Keep the stripe flush with grade and road camber.
+            for(int i=-1;i<=1;i+=2) {
+                var centre=finish?row:rows[1];
+                var q=centre.Facing(plan);
+                var mid=centre.p+q*new Vector3(0,.026f,i*.17f);
+                b.Box(mid,new Vector3(centre.half*1.95f,.016f,.12f),cream,q);
+            }
         }
         void Verge(Shapes b) {
             var rng=new Dice(unchecked(plan.seed+number*3743+19));

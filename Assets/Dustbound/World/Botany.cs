@@ -119,6 +119,37 @@ namespace Dustbound
                 a=bottom;v=upper;
             }
         }
+        static readonly float[] Layers={-.74f,.06f,.26f,.30f,.45f,.68f,.71f,.88f,.92f,1f};
+        static readonly float[] Erosion={1.42f,1.31f,.96f,.78f,.77f,.67f,.58f,.56f,.62f,.60f};
+        static readonly Color[] Sediment={Hex(0xa8593f),Hex(0xc17044),Hex(0xd78854),Hex(0xb0643e),Hex(0xb96a46),
+                                          Hex(0xe9a56d),Hex(0xac573b),Hex(0x9c4a34),Hex(0xc57549)};
+        // A flat capstone over bands of eroded sandstone. A separate seed keeps the
+        // same trackside shrubs and collision layout when the skyline is tuned.
+        public static void Butte(Shapes b,Vector3 p,float height,float width,ref Dice r) {
+            const int count=9;
+            float phase=r.R(-1,1);
+            float tilt=r.R(-.06f,.06f);
+            var tiltDir=new Vector3(r.R(-.31f,.31f),0,r.R(-.14f,.14f));
+            var top=p+(Vector3.up*height+tiltDir*width);
+            Vector3 first=default,prev=default;
+            Vector3 Ring(int k,Vector3 ray) {
+                float y=Layers[k];
+                Vector3 edge=ray*Erosion[k];
+                return p+edge+Vector3.up*(y*height+tilt*edge.x)+tiltDir*(width*y);
+            }
+            for(int side=0;side<=count;side++){
+                float angle=phase+(side+r.R(-.17f,.17f))*2*PI/count;
+                var ray=side==count?first:new Vector3(Cos(angle),0,Sin(angle)*.58f)*width*r.R(.77f,1.22f);
+                if(side==0)first=ray;
+                else {
+                    float light=r.R(.88f,1.07f);
+                    for(int i=0;i<Layers.Length-1;i++)
+                        b.Quad(Ring(i,prev),Ring(i+1,prev),Ring(i+1,ray),Ring(i,ray),Sediment[i]*light);
+                    b.Tri(Ring(Layers.Length-1,prev),top,Ring(Layers.Length-1,ray),Hex(0xe79b62));
+                }
+                prev=ray;
+            }
+        }
         public static void Cactus(Shapes b,Vector3 p,float h,ref Dice r) {
             Color c=Hex(0x588d68)*r.R(.78f,1.25f);
             b.Tube(p-Vector3.up*.2f,p+Vector3.up*h,h*.063f,h*.051f,c,7);
@@ -155,12 +186,14 @@ namespace Dustbound
             b.Tube(p-Vector3.up*3,hub,.73f,.47f,cream,8);
             b.Box(hub,new Vector3(1.7f,1.5f,3.7f),cream);
             hub+=Vector3.back*2;
+            int first=b.Count;
             float a=r.R(0,PI);
             for(int i=0;i<3;i++){
                 var dir=new Vector3(Cos(a),Sin(a),0);
                 b.Tri(hub-Vector3.Cross(dir,Vector3.forward)*.42f,hub+dir*11.6f,hub+dir*3+Vector3.Cross(dir,Vector3.forward)*.63f,cream);
                 a+=PI*2/3;
             }
+            b.Wind(first,hub,true);
             b.Boulder(hub,new Vector3(.85f,.85f,.67f),signal);
         }
     }

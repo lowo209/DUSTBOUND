@@ -213,6 +213,7 @@ namespace Dustbound
             elapsed+=dt;noticeTime=Max(0,noticeTime-dt);
             if(refresh>0 && (refresh-=dt)<=0 && !InRun)Generate();
             if(page==Page.Race){
+                menus.TrackDriver();
                 input=Controls.Drive(prefs.deadZone);
                 if(Controls.Back)Switch(Page.Pause);
                 else if(Controls.Photo)Switch(Page.Photo);
@@ -319,6 +320,7 @@ namespace Dustbound
             var subject=InRun?car.transform:podium;
             Shader.SetGlobalVector("_DBCar",subject.position);Shader.SetGlobalVector("_DBRight",subject.right);
             Shader.SetGlobalVector("_DBForward",subject.forward);
+            Shader.SetGlobalFloat("_DBReady",InRun && !run.ready?0:1);
             sounds.Update(this,Time.unscaledDeltaTime);
             spray.Step(this,Time.deltaTime);menus.Draw();
         }

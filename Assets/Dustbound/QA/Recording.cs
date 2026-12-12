@@ -49,7 +49,7 @@ namespace Dustbound
             }
             if(g.reference!=null)Save($"Ghost available={g.reference.Available} previous={g.run.previousBest:F2}");
             float before=g.run.seconds;
-            while((g.loc.distance<captureAt||g.run.seconds<warm)&&g.run.seconds-before<65)yield return null;
+            while((g.loc.distance<captureAt||g.run.seconds<warm)&&g.run.seconds-before<150)yield return null;
             var song=GameObject.Find("Wayward").GetComponent<AudioSource>();
             if(film){
                 frame=new Texture2D(buffer.width,buffer.height,TextureFormat.RGB24,false);
@@ -65,7 +65,7 @@ namespace Dustbound
             float t0=g.run.seconds;
             int k=0;
             var eof=new WaitForEndOfFrame();
-            while(g.page==Page.Race && (film?k<duration*fps:g.run.seconds<t0+duration)){
+            while(film?k<duration*fps:g.page==Page.Race && g.run.seconds<t0+duration){
                 yield return eof;
                 if(film){
                     var old=RenderTexture.active;RenderTexture.active=buffer;
@@ -85,6 +85,7 @@ namespace Dustbound
                 drift=Max(drift,Abs(g.car.angle));if(g.car.planted==0)air++;
                 if(Abs(g.loc.offset)>g.loc.half)off+=Time.deltaTime;
                 if(g.run.blocked>2.1f && !film)g.Recover();
+                if(g.page==Page.Results && k%30==0)Save($"Finish frame {k} time={g.run.seconds} medal={g.run.medal}");
                 var cameraRel=lens.transform.position-g.car.transform.position;
                 float camStep=(cameraRel-prevCam).magnitude;
                 peakStep=Max(peakStep,camStep);maxGap=Max(maxGap,cameraRel.magnitude);

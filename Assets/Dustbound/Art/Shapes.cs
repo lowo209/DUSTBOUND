@@ -40,6 +40,14 @@ namespace Dustbound
             Vertex(a,face,col);Vertex(b,face,col);Vertex(c,face,col);
             indices.Add(n);indices.Add(n+1);indices.Add(n+2);
         }
+        // Preserve the pivot in vertex data. Wind-driven details stay inside
+        // the sector's static draw and can cast their own animated shadows.
+        public void Wind(int first,Vector3 pivot,bool rotor) {
+            for(int i=first;i<Count;i++) {
+                if(rotor)tex[i]=new Vector4(pivot.x,pivot.y,10,0);
+                else tex[i]=new Vector4(Clamp01((pos[i].x-pivot.x)/2.28f),pivot.z,11,0);
+            }
+        }
         public void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Color col) => Patch(a,b,c,d,col,col,0,1,0,1);
         public void Road(in Knot a,in Knot e,Color c0,Color c1,float v) {
             var l=a.At(-a.half);var s=e.At(-e.half);var t=e.At(e.half);var r=a.At(a.half);

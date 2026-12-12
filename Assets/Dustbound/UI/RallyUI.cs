@@ -54,6 +54,15 @@ namespace Dustbound
             ClearPreview();
             focus=next;pulse=0;g.sounds.Tap();
         }
+        public void TrackDriver() {
+            if(Controls.Held(Key.W)||Controls.Held(Key.S)||Controls.Held(Key.UpArrow)||Controls.Held(Key.DownArrow)||
+               Controls.Held(Key.A)||Controls.Held(Key.D)||Controls.Press(Key.Escape)||Controls.Press(Key.P))
+                padActive=false;
+            else if(Controls.Pad is Gamepad p && (p.rightTrigger.ReadValue()>.1f || p.leftTrigger.ReadValue()>.1f ||
+                    p.leftStick.ReadValue().sqrMagnitude>.16f || p.selectButton.wasPressedThisFrame ||
+                    p.startButton.wasPressedThisFrame || p.buttonEast.wasPressedThisFrame || p.buttonSouth.wasPressedThisFrame))
+                padActive=true;
+        }
         public void Input(float dt) {
             pulse=Min(1,pulse+dt*6.6f);
             var pad=Controls.Pad;var m=Controls.Mouse;

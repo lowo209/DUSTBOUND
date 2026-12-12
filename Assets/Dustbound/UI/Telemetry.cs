@@ -60,12 +60,13 @@ namespace Dustbound
                 if(run.Endless)Label(run.gates+"   GATES",272,225,18,steel,0,2);
             }
             if(o.notes&&!Controls.Rear) {
-                Pace(where.distance);
+                if(!run.ready)Pace(where.distance);
                 Map(where);
             }
             if(run.ready){
-                art.Rect(W*.5f-238,172,476,61,A(night,.87f),12);
-                Label(padActive?"RT    ACCELERATE TO START":"W    ACCELERATE TO START",W*.5f,201,30,paper,1,1);
+                float prompt=g.rig.mode==3?204:87;
+                art.Rect(W*.5f-238,prompt-30,476,61,A(night,.91f),12);
+                Label(padActive?"RT    ACCELERATE TO START":"W    ACCELERATE TO START",W*.5f,prompt-1,30,paper,1,1);
             } else if(run.blocked>1.45f){
                 art.Rect(W*.5f-210,181,420,58,A(night,.91f),9);
                 Label(padActive?"Y    RESET CAR":"R    RESET CAR",W*.5f,209,28,amber,1,1);
@@ -81,8 +82,9 @@ namespace Dustbound
             }
             if((run.ready || run.seconds<6) && g.career.odometer<1200){
                 string keys=padActive?"RT   Gas       LT   Brake       A   Handbrake       Y   Reset       MENU   Pause":"W   Gas       S   Brake       SPACE   Handbrake       R   Reset       ESC   Pause";
-                art.Rect(W*.5f-367,H-111,734,51,A(night,.72f),10);
-                Label(keys,W*.5f,H-86,20,paper,0,1);
+                float hint=H-(g.rig.mode==1?47:86);
+                art.Rect(W*.5f-367,hint-25,734,51,A(night,.72f),10);
+                Label(keys,W*.5f,hint,20,paper,0,1);
             }
         }
         void Map(Location loc) {

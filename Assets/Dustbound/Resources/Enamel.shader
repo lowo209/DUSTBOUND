@@ -10,6 +10,21 @@ Shader "Dustbound/Enamel"
     SubShader {
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
         Cull Off
+        HLSLINCLUDE
+        float3 WindPosition(float3 p, float4 tex, float time) {
+            if(tex.z>11.5)return p;
+            if(tex.z>10.5) {
+                float phase=tex.y*.4-tex.x*4.5;
+                p.y+=tex.x*(.12*sin(5.3*time+phase)+.04*sin(8.7*time+phase*1.6));
+                p.z+=tex.x*.18*sin(3.2*time+phase);
+            } else if(tex.z>9.5) {
+                float s,c;
+                sincos(time*.93,s,c);
+                p.xy=tex.xy+mul(float2x2(c,-s,s,c),p.xy-tex.xy);
+            }
+            return p;
+        }
+        ENDHLSL
         Pass {
             Name "Enamel"
             Tags { "LightMode"="UniversalForward" }
@@ -29,11 +44,11 @@ Shader "Dustbound/Enamel"
                 float _Dust, _Stop, _Polish, _Cull;
             CBUFFER_END
             float4 _DBFog, _DBZenith, _DBFill, _DBSun;
-            float _DBRain;
+            float _DBRain, _DBReady;
             float3 _DBCar, _DBRight, _DBForward;
             F Vert(V v) {
                 F o;
-                o.world=TransformObjectToWorld(v.position.xyz);
+                o.world=TransformObjectToWorld(WindPosition(v.position.xyz,v.uv,_Time.y));
                 o.position=TransformWorldToHClip(o.world);
                 o.n=TransformObjectToWorldNormal(v.normal);
                 o.local=v.position.xyz;
@@ -106,10 +121,11 @@ Shader "Dustbound/Enamel"
                 if(type>5.5&&type<6.5) color=c*2.7;
                 if(type>6.5&&type<7.5) color=c*(.77+_Stop*4);
                 if(type>7.5 && type<8.5) color=c;
+                if(type>11.5) color=lerp(float3(.12,2.5,.87),float3(2.6,.15,.035),_DBReady);
                 // Overhead spans may be between the raised chase camera and the roof.
-                if(type>8.5 && _WorldSpaceCameraPos.y-_DBCar.y>3.32) {
+                if(((type>8.5 && type<9.5)||type>11.5) && _WorldSpaceCameraPos.y-_DBCar.y>3.32) {
                     float depth=dot(f.world.xz-_DBCar.xz,normalize(_WorldSpaceCameraPos.xz-_DBCar.xz));
-                    clip(.28-depth);
+                    clip(1.05-depth);
                 }
                 float fog=1-exp(-max(0,dist-12)*_DBFog.a);
                 float3 haze=lerp(_DBFog.rgb,_DBSun.rgb,.27*pow(saturate(dot(-view,sun.direction)),5));
@@ -130,10 +146,10 @@ Shader "Dustbound/Enamel"
             CBUFFER_START(UnityPerMaterial)
                 float _Dust, _Stop, _Polish, _Cull;
             CBUFFER_END
-            float4 ShadowVert(float4 pos:POSITION,float3 normal:NORMAL):SV_POSITION {
+            float4 ShadowVert(float4 pos:POSITION,float3 normal:NORMAL,float4 uv:TEXCOORD0):SV_POSITION {
                 float3 n=TransformObjectToWorldNormal(normal);
                 n=dot(n,_LightDirection)<0?-n:n;
-                float3 p=ApplyShadowBias(TransformObjectToWorld(pos.xyz),n,_LightDirection);
+                float3 p=ApplyShadowBias(TransformObjectToWorld(WindPosition(pos.xyz,uv,_Time.y)),n,_LightDirection);
                 return TransformWorldToHClip(p);
             }
             half4 ShadowFrag():SV_Target { return 0; }
