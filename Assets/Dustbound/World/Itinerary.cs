@@ -67,13 +67,34 @@ namespace Dustbound
             if(k==1||k==2) return (Pick(pair,42)<.5f?-1:1)*(k==1?1:-1)*(profile==Route.Rally?69:75);
             return Signed(i,63)*(profile==Route.Rally?49:63);
         }
+        // Pace notes use the same whole curve as generation, so their grade stays
+        // stable as the car approaches the start of a corner and passes its apex.
+        public void Curve(int n,out float a,out float b,out float duration,out float entry) {
+            a=Key(n); b=Key(n+1);
+            duration=n==0?65:Max(Abs(a-b)*(profile==Route.Extreme?.43f:.54f),
+                Lerp(profile==Route.Extreme?39:57,96,Pick(n,9)));
+            entry=n*Length+(n==0?27:(Length-duration)*Pick(n,10));
+        }
         public float Heading(int s) {
             int n=Div(s,Length);
-            float a=Key(n), b=Key(n+1);
-            float duration=n==0?65:Max(Abs(a-b)*(profile==Route.Extreme?.43f:.54f),
-                Lerp(profile==Route.Extreme?39:57,96,Pick(n,9)));
-            float delay=n==0?27:(Length-duration)*Pick(n,10);
-            return Lerp(a,b,Ease((s-n*Length-delay)/duration));
+            Curve(n,out float a,out float b,out float dt,out float entry);
+            return Lerp(a,b,Ease((s-entry)/dt));
+        }
+        public bool NextCorner(float at,float speed,out int direction,out int grade,out int toGo) {
+            int first=FloorToInt(at/Length);
+            float horizon=Clamp(speed*3.1f+21,55,162);
+            for(int n=first;n<=first+2;n++) {
+                Curve(n,out float a,out float b,out float duration,out float entry);
+                if(entry-at>horizon)break;
+                if(at>entry+duration*.55f||Abs(b-a)<14)continue;
+                if(mode==EventType.TimeAttack && entry>StageLength)break;
+                float curvature=Abs(b-a)*1.5f/duration;
+                grade=Abs(b-a)>=110 || curvature>=2.42f?1:curvature>=1.55f?2:curvature>=.85f?3:4;
+                direction=b>a?1:-1;
+                toGo=Max(0,RoundToInt((entry-at)/5)*5);
+                return true;
+            }
+            direction=grade=toGo=0;return false;
         }
         static float Wave(int s,double rate,double phase) => (float)Math.Sin(s*rate+phase);
         public float Altitude(int s) {

@@ -12,7 +12,7 @@ namespace Dustbound
         public float seconds,metres,progress,drift,chain,combo=1,clean,style,points,bonus,bestSpeed,previousBest;
         public float pending,driftGrace,cleanMetres,checkpointClock,wrongWay,highestDrift;
         public int gates,crashes,recoveries,medal,banked,sector=1,drifts;
-        public bool done,personalBest;
+        public bool done,personalBest,ready;
         public int Total=>RoundToInt(points+bonus+style);
         public int Earned=>career.earned-startFunds;
         public int blink;
@@ -21,7 +21,7 @@ namespace Dustbound
         public const int DriftSeconds=90;
         public static readonly string[] Medals={"Finish","Bronze","Silver","Gold"};
         int startFunds;
-        float lastAt,driftSign,driftElapsed;
+        float lastAt,driftSign;
         public float Gold=>plan.profile==Route.Scenic?75:plan.profile==Route.Extreme?119:94;
         public float Silver=>Gold*1.24f;
         public float Bronze=>Gold*1.56f;
@@ -33,6 +33,7 @@ namespace Dustbound
             course=Career.CourseKey(plan);
             previousBest=c.Best(plan)?.seconds??0;
             startFunds=career.earned;
+            ready=Timed || DriftMode;
         }
         public void Notice(string text,float time=2.1f){ note=text;noteTime=time;blink++; }
         public void Impact(float impulse) {
@@ -46,7 +47,7 @@ namespace Dustbound
             if(Timed){seconds+=4;Notice("RECOVERY     +4.0 S");}
             else if(Endless||DriftMode)Notice("BACK ON TRACK");
         }
-        void Cancel(){pending=drift=driftElapsed=driftGrace=chain=driftSign=0;}
+        void Cancel(){pending=drift=driftGrace=chain=driftSign=0;}
         void CashSlide(){
             if(pending>=28) {
                 style+=pending;drifts++;
@@ -57,6 +58,7 @@ namespace Dustbound
         }
         public void Tick(float dt,RallyCar car,Location where,Highway road) {
             if(done)return;
+            ready=false;
             seconds+=dt;
             noteTime=Max(0,noteTime-dt); checkpointClock=Max(0,checkpointClock-dt);
             float speed=car.speed, kmh=speed*3.6f;
@@ -89,7 +91,7 @@ namespace Dustbound
             } else {
                 combo=Max(1,combo-dt*.17f); clean=0;
             }
-            if(where.distance>=sector*500 && !DriftMode) {
+            if(where.distance>=sector*500 && (Timed||Endless)) {
                 if(near && where.distance<sector*500+8) {
                     gates++;checkpointClock=1.8f;
                     if(Endless){bonus+=400*combo;combo=Min(5,combo+.48f);career.Earn(49);Notice("CHECKPOINT  "+gates.ToString("00")+"     +49 CR");}
@@ -100,7 +102,7 @@ namespace Dustbound
             bool sliding=near && travelling && speed>6.7f && car.forward>3 && yaw>10.5f && yaw<77;
             if(sliding) {
                 if(driftSign!=0&&Sign(car.angle)!=driftSign && drift>.31f) chain=Min(4,chain+1);
-                driftSign=Sign(car.angle); drift+=dt;driftElapsed+=dt;driftGrace=.51f;
+                driftSign=Sign(car.angle); drift+=dt;driftGrace=.51f;
                 float angle=Clamp01((yaw-6)/31),fast=Clamp(speed/20,.4f,2);
                 pending+=dt*(56+angle*172)*fast*(1+Min(.84f,drift*.14f)+chain*.31f)*(Endless?combo:1);
                 highestDrift=Max(highestDrift,drift);

@@ -61,7 +61,9 @@ namespace Dustbound
                 case Weather.Overcast: skyCover=.84f;break;
                 case Weather.Rain: wet=1;skyCover=.96f;mist=.24f;break;
                 case Weather.Mist: skyCover=.76f;mist=1;wet=.23f;break;
-                case Weather.Snow: flurry=1;skyCover=.58f;mist=.39f;break;
+                case Weather.Snow:
+                    if(plan.Region((int)distance)==Biome.Desert) { skyCover=.50f;mist=.18f;break; }
+                    flurry=1;skyCover=.58f;mist=.39f;break;
                 case Weather.Changing:
                     skyCover=SmoothStep(0,1,.54f+.53f*Sin(distance*.0039f+plan.seed));mist=skyCover*.19f;
                     if(high) flurry=InverseLerp(.48f,.95f,skyCover);else wet=InverseLerp(.64f,.94f,skyCover);

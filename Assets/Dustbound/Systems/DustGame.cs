@@ -41,13 +41,22 @@ namespace Dustbound
         float sinceSave,stuck,solar,refresh,season;
         int previousGoal;
         string saveFile;
+        #if DUSTBOUND_QA
+        Driver bench;
+        #endif
         bool started;
         public static readonly int[] Limits={60,90,120,144,165,240,-1,1};
         public static readonly Vector2Int[] Sizes={new(0,0),new(1280,720),new(1600,900),new(1920,1080),new(2560,1440),new(2560,1080),new(3440,1440),new(3840,2160)};
         public void Start() {
             if(started)return; started=true;
             saveFile=Career.FileName;
-            career=Career.Load(saveFile); preview=career.selected;
+            
+            #if DUSTBOUND_QA
+            bench=gameObject.AddComponent<Driver>();saveFile=Driver.Sandbox;career=Career.Fresh();
+            #else
+            career=Career.Load(saveFile);
+            #endif
+             preview=career.selected;
             view=Camera.main;
             rig=new FollowRig(view); lightRig=new Look(view,Object.FindAnyObjectByType<Light>());
             podium=new GameObject("Show car").transform;
@@ -66,7 +75,10 @@ namespace Dustbound
         public void Resolution(){
             if(Application.isEditor)return;
             var sz=Sizes[prefs.resolution];
-            if(sz.x==0)sz=new Vector2Int(Display.main.systemWidth,Display.main.systemHeight);
+            if(sz.x==0) {
+                sz=new Vector2Int(Display.main.systemWidth,Display.main.systemHeight);
+                if(prefs.screen==1)sz=new Vector2Int(RoundToInt(sz.x*.85f),RoundToInt(sz.y*.85f));
+            }
             Screen.SetResolution(sz.x,sz.y,prefs.screen==0?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed);
         }
         public void Say(string text){notice=text;noticeTime=2.15f;}
@@ -77,7 +89,12 @@ namespace Dustbound
         }
         void OnApplicationQuit()=>Save();
         void OnApplicationFocus(bool focused){
+            
+            #if DUSTBOUND_QA
+            return;
+            #else
             if(!focused && started && !Application.isEditor && page==Page.Race)Switch(Page.Pause);
+            #endif
         }
         public void Generate() {
             if(road!=null)road.Dispose();
@@ -104,6 +121,7 @@ namespace Dustbound
             Background();
         }
         public void Switch(Page to,int selection=0) {
+            if(to==Page.Pause)Save();
             if(to==Page.Photo){cameraReturn=page;rig.BeginPhoto();visible=true;}
             if(to==Page.Home || to==Page.Play){
                 if(InRun) Leave();
@@ -125,6 +143,14 @@ namespace Dustbound
             car.Prepare(handling,preview,road,trim.parts,trim.Ride);car.Hit=run.Impact;car.Hit+=sounds.Crash;
             shell=new Coachwork(car.transform,car.spec,preview,trim,lightRig);
             ApplyPreferences();ResetAt(0);
+            if(run.ready) {
+                car.body.position-=car.transform.up*.064f;
+                car.body.isKinematic=true;
+                for(int i=0;i<4;i++){
+                    car.wheels[i].surface=plan.SurfaceAt(0);
+                    car.wheels[i].extension=trim.Ride;
+                }
+            }
             Switch(Page.Race);lightRig.Set(plan,0);Save();
         }
         void Leave() {
@@ -143,6 +169,7 @@ namespace Dustbound
             loc=road.Locate(row.p);
         }
         public void Recover(){
+            if(run.ready)return;
             run.Recover();ResetAt(FloorToInt(loc.distance)-2);
         }
         public void Back() {
@@ -213,13 +240,22 @@ namespace Dustbound
         void FixedUpdate(){
             if(page!=Page.Race || !car)return;
             float dt=Time.fixedDeltaTime;
-            car.wet=lightRig.wet;car.Step(input,dt);
+            
+            #if DUSTBOUND_QA
+            input=bench.Follow();
+            #endif
+            if(run.ready) {
+                if(input.gas<.08f && input.brake<.08f)return;
+                car.body.isKinematic=false;
+            }
+            car.wet=Max(lightRig.wet,lightRig.flurry*.68f);car.Step(input,dt);
             loc=road.Locate(car.body.position);
             var shift=road.Stream(loc.distance,car.body.position,prefs.quality);
             if(shift!=Vector3.zero){
-                spray.Clear();car.body.position+=shift;
-                Physics.SyncTransforms();
-                rig.Follow(car,0,true);
+                spray.ShiftOrigin(shift);
+                car.ShiftOrigin(shift);
+                var local=loc;local.p+=shift;loc=local;
+                Physics.SyncTransforms();rig.ShiftOrigin(shift);
             }
             if(Abs(loc.offset)>54 || car.body.position.y<loc.p.y-18 || Vector3.Dot(car.transform.up,Vector3.up)<.24f)stuck+=dt;
             else stuck=0;

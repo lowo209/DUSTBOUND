@@ -53,6 +53,10 @@ public class Handling:IGround
                     for(int n=0;n<55;n++) tick(0,0,1);
                     report.AppendLine($"Split {car.wheels[0].surface}/{car.wheels[1].surface}, yaw {Mathf.DeltaAngle(0,car.body.rotation.eulerAngles.y):F2}");
                 }
+                reset(Surface.Asphalt);
+                int runUp=0;
+                do {tick(0,1);runUp++;}while(car.speed*3.6f<100 && runUp<2000);
+                if(runUp==2000) throw new Exception("Car could not reach 100 km/h.");
                 reset(Surface.Gravel);
                 float best=0;
                 for(int n=0;n<600;n++) tick(0,1);
@@ -62,7 +66,7 @@ public class Handling:IGround
                     tick(n<58?.83f:n<105?-.48f:0,n<45?.28f:.77f,0,n>12&&n<44?1:0);
                     best=Max(best,Abs(car.angle));
                 }
-                report.AppendLine($"{car.spec.name} gravel 6s {accel:F1} km/h, drift {best:F1}, exit {car.angle:F1}, {car.speed*3.6f:F1} km/h, heading {DeltaAngle(0,car.body.rotation.eulerAngles.y):F0}");
+                report.AppendLine($"{car.spec.name} asphalt 0-100 {dt*runUp:F2}s, gravel 6s {accel:F1} km/h, drift {best:F1}, exit {car.angle:F1}, {car.speed*3.6f:F1} km/h, heading {DeltaAngle(0,car.body.rotation.eulerAngles.y):F0}");
                 Object.DestroyImmediate(go);
             }
             return report.ToString();

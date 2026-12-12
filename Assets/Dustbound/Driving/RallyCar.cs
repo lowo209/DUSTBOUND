@@ -59,6 +59,13 @@ namespace Dustbound
             for (int i=0;i<4;i++) wheels[i]=default;
             impactDelay=.3f;
         }
+        // Keep the interpolated chassis, contacts and camera in the same local frame.
+        public void ShiftOrigin(Vector3 delta) {
+            var target=body.position+delta;
+            body.position=target;
+            transform.SetPositionAndRotation(target,body.rotation);
+            for(int i=0;i<4;i++)wheels[i].contact+=delta;
+        }
         void OnCollisionEnter(Collision c) {
             if(c.gameObject.layer==RoadLayer || impactDelay>0) return;
             float kick=c.impulse.magnitude/spec.mass;
@@ -83,7 +90,7 @@ namespace Dustbound
             float turn=steer*Max(4.5f,turnLimit);
             // Countersteer assistance retains authority to unwind a slide even at high speed.
             turn+=Clamp(angle,-34,34)*assist*.38f*InverseLerp(2,12,forward);
-            if(steer*angle>0) turn+=steer*Min(Abs(angle)*.29f,13);
+            if(steer*angle>0 && forward>1) turn+=steer*Min(Abs(angle)*.29f,13);
             turn=Clamp(turn,-spec.steer,spec.steer);
             if(input.brake>.1f && forward<.6f) reversing+=dt;
             else reversing=0;
@@ -171,7 +178,11 @@ namespace Dustbound
                 body.AddTorque(top*((align+recover-yaw*excess*1.25f+pivot)*roadContact*library.yawControl),ForceMode.Acceleration);
                 // Small anti-roll and anti-pitch dampers, only while supported.
                 body.AddTorque(-Vector3.ProjectOnPlane(body.angularVelocity,top)*(1.7f*roadContact),ForceMode.Acceleration);
-                if(speed<.35f && Abs(throttle)<.01f) body.AddForce(-Vector3.ProjectOnPlane(v,up)*14,ForceMode.Acceleration);
+                if(speed<.37f && Abs(throttle)<.01f && planted>=3) {
+                    var creep=Vector3.ProjectOnPlane(v,up);
+                    var slope=Vector3.ProjectOnPlane(Physics.gravity,up);
+                    body.AddForce((-creep*19-slope)*InverseLerp(.37f,.12f,speed),ForceMode.Acceleration);
+                }
             } else {
                 airborne+=dt;
                 body.AddTorque(Vector3.Cross(top,Vector3.up)*3-body.angularVelocity*1.3f,ForceMode.Acceleration);

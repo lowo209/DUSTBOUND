@@ -60,7 +60,7 @@ namespace Dustbound
             if(typing){
                 if(Controls.Back){typing=false;return;}
                 for(int n=0;n<10;n++){
-                    if((Controls.Press((Key)((int)Key.Digit0+n))||Controls.Press((Key)((int)Key.Numpad0+n)))&&seedBuffer.Length<7)seedBuffer+=n;
+                    if((Controls.Press(n==0?Key.Digit0:(Key)((int)Key.Digit1+n-1))||Controls.Press((Key)((int)Key.Numpad0+n)))&&seedBuffer.Length<7)seedBuffer+=n;
                 }
                 if(Controls.Press(Key.Backspace)&&seedBuffer.Length>0)seedBuffer=seedBuffer.Substring(0,seedBuffer.Length-1);
                 if(Controls.Accept){
@@ -71,6 +71,8 @@ namespace Dustbound
             }
             if(Controls.Back){ClearPreview();g.Back();return;}
             if(count==0)return;
+            // Keep the hold duration when a menu changes beneath a held key.
+            if(focus>=count)focus=count-1;
             int x=(Controls.Held(Key.RightArrow)||Controls.Held(Key.D)?1:0)-(Controls.Held(Key.LeftArrow)||Controls.Held(Key.A)?1:0);
             int y=(Controls.Held(Key.DownArrow)||Controls.Held(Key.S)?1:0)-(Controls.Held(Key.UpArrow)||Controls.Held(Key.W)?1:0);
             if(x!=0||y!=0||Controls.Press(Key.Enter))padActive=false;
@@ -129,7 +131,7 @@ namespace Dustbound
                             g.lightRig.Set(plan,0);return;
                         case 7:plan.light=(Sun)Loop((int)plan.light+dx,3);g.lightRig.Set(plan,0);return;
                         case 8:
-                            if(confirm){typing=true;seedBuffer="";return;}
+                            if(confirm&&!padActive){typing=true;seedBuffer="";return;}
                             plan.seed=Loop(plan.seed+dx,10000000);break;
                     }
                     g.RedrawRoute();break;

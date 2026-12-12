@@ -39,21 +39,29 @@ namespace Dustbound
                     art.Rect(56,205,311,5,A(night,.78f));art.Rect(56,205,311*Clamp01(where.distance/2000),5,vermilion);
                 }
             }
+            if(run.Endless||run.DriftMode) {
+                art.Rect(55,207,233,38,A(night,.65f),7);
+                Label((run.metres/1000).ToString("F2")+" KM",81,225,19,paper);
+                if(run.Endless)Label(run.gates+"   GATES",272,225,18,steel,0,2);
+            }
             if(o.notes) {
                 Pace(where.distance);
                 Map(where);
             }
-            if(run.pending>13){
-                float scale=Min(1,run.pending/45);
+            if(run.ready){
+                art.Rect(W*.5f-238,172,476,61,A(night,.87f),12);
+                Label(padActive?"RT    ACCELERATE TO START":"W    ACCELERATE TO START",W*.5f,201,30,paper,1,1);
+            } else if(run.pending>13){
+
                 art.Rect(W*.5f-157,183,300,67,A(night,.84f),14);
-                Label("DRIFT",W*.5f-129,216,25,amber,2);
+                Label(run.chain>0?"LINK  ×"+(run.chain+1):"DRIFT",W*.5f-129,216,25,amber,2);
                 Label("+"+RoundToInt(run.pending),W*.5f+113,212,44,paper,1,2);
                 art.Rect(W*.5f-157,249,300*Clamp01(run.driftGrace/.51f),4,amber);
             } else if(run.noteTime>0||run.wrongWay>.9f) {
                 string note=run.wrongWay>.9f?"WRONG WAY":run.note;
                 art.Rect(W*.5f-251,184,486,56,A(night,.83f),11);Label(note,W*.5f,211,22,paper,0,1);
             }
-            if(g.elapsed<6 && g.career.odometer<1200){
+            if((run.ready || run.seconds<6) && g.career.odometer<1200){
                 string keys=padActive?"RT   Gas       LT   Brake       A   Handbrake       Y   Reset       MENU   Pause":"W   Gas       S   Brake       SPACE   Handbrake       R   Reset       ESC   Pause";
                 art.Rect(W*.5f-367,H-111,734,51,A(night,.72f),10);
                 Label(keys,W*.5f,H-86,20,paper,0,1);
@@ -75,25 +83,27 @@ namespace Dustbound
                 art.Line(a.x,a.y,b.x,b.y,6,i<=21?A(steel,.61f):paper);
             }
             var mid=centre+Vector2.right*(loc.offset*.685f);
-            var rot=Quaternion.Euler(0,0,plan.Heading((int)loc.distance)-g.car.transform.eulerAngles.y);
+            var rot=Quaternion.Euler(0,0,g.car.transform.eulerAngles.y-plan.Heading((int)loc.distance));
             Vector2 Point(float x,float y)=>mid+(Vector2)(rot*new Vector3(x,y,0));
             art.Tri(Point(-11,11),Point(0,-15),Point(11,11),vermilion);
         }
         void Pace(float distance){
-            int horizon=Clamp((int)(g.car.speed*2.35f),24,79);
-            int start=(int)distance+6;
-            for(int ahead=0;ahead<horizon;ahead+=6) {
-                float turn=g.road.Bend(start+ahead,36);
-                if(Abs(turn)<15)continue;
-                int side=turn<0?-1:1;
-                float x=W*.5f,y=86;
-                int grade=Abs(turn)>57?1:Abs(turn)>36?2:Abs(turn)>25?3:4;
-                Color tag=grade==1?vermilion:grade==2?amber:mint;
-                art.Rect(x-103,y-34,196,67,A(night,.8f),11);
-                art.Rect(x-103,y-34,71,67,tag,11);
-                ink.Arrow(x-62,y,19,night,side);
-                Label(grade.ToString(),x-3,y-3,42,paper,1,1);Label((ahead+6)+" M",x+44,y,20,paper,0,1);break;
-            }
+            if(!plan.NextCorner(distance,g.car.speed,out int side,out int grade,out int toGo))return;
+            float x=W*.5f,y=86;
+            Color tag=grade==1?vermilion:grade==2?amber:mint;
+            art.Rect(x-115,y-34,220,67,A(night,.8f),11);
+            art.Rect(x-115,y-34,70,67,tag,11);
+            if(grade==1) {
+                float a=x-75-side*14,b=a+side*28;
+                art.Line(a,y+14,a,y-10,4,night);
+                art.Line(a,y-10,a+side*6,y-16,4,night);
+                art.Line(a+side*6,y-16,b-side*6,y-16,4,night);
+                art.Line(b-side*6,y-16,b,y-10,4,night);
+                art.Line(b,y-10,b,y+14,4,night);
+                art.Line(b,y+14,b+8,y+5,4,night);art.Line(b,y+14,b-8,y+5,4,night);
+            } else ink.Arrow(x-75,y,19,night,side);
+            Label(grade.ToString(),x-12,y-3,42,paper,1,1);
+            Label(toGo==0?"NOW":toGo+" M",x+50,y,21,paper,0,1);
         }
     }
 }

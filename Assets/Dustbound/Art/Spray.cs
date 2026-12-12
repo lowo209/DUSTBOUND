@@ -77,6 +77,18 @@ namespace Dustbound
             var e=new ParticleSystem.EmitParams{position=p,velocity=v,startColor=c,startSize=sz,startLifetime=time,rotation=r.R(-162,162)};
             sys.Emit(e,1);
         }
+        readonly ParticleSystem.Particle[] moving=new ParticleSystem.Particle[1800];
+        public void ShiftOrigin(Vector3 delta){
+            for(int i=0;i<4;i++) if(last[i]!=Vector3.zero) last[i]+=delta;
+            for(int j=0;j<vertices.Length;j++)vertices[j]+=delta;
+            tracks.vertices=vertices;tracks.bounds=new Bounds(Vector3.zero,Vector3.one*6500);
+            void Shift(ParticleSystem ps) {
+                int n=ps.GetParticles(moving);
+                for(int i=0;i<n;i++)moving[i].position+=delta;
+                ps.SetParticles(moving,n);
+            }
+            Shift(dust);Shift(chips);Shift(drops);Shift(flakes);
+        }
         public void Clear() {
             System.Array.Clear(last,0,4);System.Array.Clear(vertices,0,vertices.Length);
             tracks.vertices=vertices;tracks.bounds=new Bounds(Vector3.zero,Vector3.one*6500);
@@ -88,7 +100,7 @@ namespace Dustbound
             float quality=g.prefs.quality==0?.48f:1;
             if(!g.InBay && (!g.InRun||racing)){
                 bool snow=g.lightRig.flurry>.02f;
-                float factor=snow?g.lightRig.flurry:g.lightRig.wet;
+                float factor=snow?g.lightRig.flurry:g.plan.weather==Weather.Mist?0:g.lightRig.wet;
                 var eye=g.rig.camera.transform;
                 water+=Min(dt,.05f)*quality*factor*(snow?720:1500);
                 while(water>=1) {

@@ -24,6 +24,7 @@ namespace Dustbound
         readonly List<BoxCollider> obstacles=new(64);
         int obstacleCount;
         bool activeObstacles=true;
+        bool fineVisible=true,largeVisible=true,casts=true;
         const int BandCount=13;
         static readonly float[] bands={0,.48f,1.36f,2.7f,4.7f,7.3f,11.5f,18,29,44,74,130,280};
         readonly Vector3[,,] land=new Vector3[2,Steps+1,BandCount];
@@ -72,9 +73,15 @@ namespace Dustbound
         public void Lod(Vector3 car,int here,int quality) {
             int range=Abs(here-number);
             float dist=(origin+rows[24].p-car).sqrMagnitude;
-            fine.enabled=range<=3 && dist<(quality==2?29000:quality==1?18225:10000);
-            large.enabled=range<=(quality==0?5:9);
-            large.shadowCastingMode=range<=3?UnityEngine.Rendering.ShadowCastingMode.On:UnityEngine.Rendering.ShadowCastingMode.Off;
+            bool nearby=range<=3 && dist<(quality==2?29000:quality==1?18225:10000);
+            bool show=range<=(quality==0?5:9);
+            bool shadow=range<=3;
+            if(nearby!=fineVisible)fine.enabled=fineVisible=nearby;
+            if(show!=largeVisible)large.enabled=largeVisible=show;
+            if(shadow!=casts){
+                casts=shadow;
+                large.shadowCastingMode=casts?UnityEngine.Rendering.ShadowCastingMode.On:UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
             bool need=range<3;
             if(activeObstacles!=need){
                 activeObstacles=need;

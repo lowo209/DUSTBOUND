@@ -62,6 +62,7 @@ namespace Dustbound
             t.rotation=Quaternion.LookRotation(target-eye,up);
             camera.fieldOfView=fov+(mode==2?-6:0)+km*6;
         }
+        public void ShiftOrigin(Vector3 delta) {focus+=delta;t.position+=delta;}
         public void BeginPhoto() {
             orbit=t.eulerAngles.y; tilt=DeltaAngle(0,t.eulerAngles.x); zoom=camera.fieldOfView;
         }

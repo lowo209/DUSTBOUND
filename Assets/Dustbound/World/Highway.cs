@@ -62,7 +62,10 @@ namespace Dustbound
         public Location Locate(Vector3 p) {
             float best=float.MaxValue;
             Location result=default;
-            for(int q=0;q<track.Count;q++) {
+            // The player is normally in slot 4 or 3. Establish an early distance
+            // bound there before visiting the other 13 sectors.
+            for(int jx=0;jx<track.Count;jx++) {
+                int q=jx<5?4-jx:jx;
                 Sector sector=track[q];
                 Vector3 test=p-sector.origin;
                 float z=Max(-test.z,test.z-sector.rows[Steps].p.z);
