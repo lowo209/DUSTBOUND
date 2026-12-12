@@ -7,48 +7,116 @@ namespace Dustbound
     // Silhouettes are assembled in tile buffers, with no behaviours or renderers per plant.
     public static class Botany
     {
+        // Build irregular branch skirts out of interleaving fans. The silhouette has
+        // individual downward tips near the road and two simple tiers on the skyline.
         public static void Fir(Shapes b,Vector3 p,float h,Color c,bool snow,ref Dice r,bool far=false) {
-            var top=new Vector3(r.R(-.033f,.033f),1,r.R(-.033f,.033f))*h;
-            b.Tube(p-Vector3.up*.27f,p+top*.62f,h*.027f,h*.015f,Hex(0x563e31),far?3:5,false);
-            int lobes=far?2:r.N(2)+3;
-            float width=r.R(.148f,.249f);
+            var top=new Vector3(r.R(-.047f,.047f),1,r.R(-.047f,.047f))*h;
+            b.Tube(p-Vector3.up*.39f,p+top*.70f,h*.024f,h*.012f,Hex(0x563e31),far?3:5,false);
+            int lobes=far?3:r.N(2)+4;
+            float width=r.R(.148f,.234f), ankle=r.R(.136f,.282f);
             float a=r.R(0,6);
             for(int j=0;j<lobes;j++) {
                 float t=j/(float)lobes;
-                float y=.17f+t*.68f;
-                Vector3 peak=p+top*(j==lobes-1?1:y+(.39f-t*.09f));
-                float sz=h*width*(1-.72f*t);
-                int verts=far?5:7;
-                Color leaf=Color.Lerp(c*.76f,c*1.22f,t);
-                Vector3 first=default,last=default;
+                float y=ankle+t*(.92f-ankle);
+                Vector3 peak=p+top*(j==lobes-1?1:y+(.388f-t*.094f));
+                float sz=h*width*Pow(1-.8f*t,1.18f);
+                int verts=far?6:14;
+                Color leaf=Color.Lerp(c*.81f,c*1.27f,t);
+                Vector3 first=default,last=default,firstCap=default,oldCap=default;
                 for(int i=0;i<=verts;i++){
-                    float angle=a+i*2*PI/verts;
-                    Vector3 branch=p+top*(y+r.R(-.04f,.035f))+new Vector3(Cos(angle),0,Sin(angle))*(sz*r.R(.77f,1.22f));
-                    if(i==verts) branch=first;
-                    if(i==0) first=branch;
+                    float angle=a+(i+r.R(-.15f,.15f))*2*PI/verts;
+                    bool tip=(i&1)==0;
+                    var outwards=new Vector3(Cos(angle),0,Sin(angle));
+                    Vector3 branch=p+top*(y+r.R(-.025f,.021f)+(tip?-.022f:.029f)*(1-.47f*t))+
+                        outwards*(sz*r.R(.88f,1.14f)*(tip?1.06f:.78f));
+                    var cap=Vector3.Lerp(branch,peak,r.R(.09f,.20f));
+                    if(i==verts){branch=first;cap=firstCap;}
+                    if(i==0){first=branch;firstCap=cap;}
                     else {
                         if(snow){
-                            var u=Vector3.Lerp(last,peak,.21f); var v=Vector3.Lerp(branch,peak,.18f);
-                            b.Quad(last,u,v,branch,leaf);b.Tri(u,peak,v,Hex(0xe4f0f3));
-                        } else b.Tri(last,peak,branch,leaf*r.R(.94f,1.06f));
-                        if(!far)b.Tri(branch,p+top*(y-.025f),last,c*.55f);
+                            b.Quad(last,oldCap,cap,branch,leaf);
+                            b.Tri(oldCap,peak,cap,Color.Lerp(Hex(0xc8dae3),Hex(0xfafdfb),.34f+.66f*t));
+                        }else b.Tri(last,peak,branch,leaf*r.R(.95f,1.066f));
+                        if(!far)b.Tri(branch,p+top*(y+.047f),last,c*.61f);
                     }
-                    last=branch;
+                    last=branch; oldCap=cap;
                 }
-                a+=.61f;
+                a+=.68f;
             }
         }
-        public static void Deciduous(Shapes b,Vector3 p,float h,Color c,ref Dice r) {
+
+        // Two irregular rings with offset vertices give trees and scrub a rounded crown.
+        public static void Crown(Shapes b,Vector3 p,Vector3 size,Color c,ref Dice r,int sides=7){
+            var up=Vector3.up*size.y;
+            var high=p+up+new Vector3(size.x*r.R(-.29f,.27f),0,size.z*r.R(-.27f,.32f));
+            var low=p-up*.91f;
+            Vector3 a0=default,b0=default,a=default,v=default;
+            float phase=r.R(-3,3);
+            Color tip=Color.Lerp(c,Hex(0xffdb71),.093f)*1.046f;
+            for(int i=0;i<=sides;i++){
+                float angle=(phase+i)*2*PI/sides;
+                var bot=p+new Vector3(Cos(angle)*size.x,size.y*r.R(-.55f,-.062f),Sin(angle)*size.z)*r.R(.82f,1.1f);
+                angle+=PI/sides;
+                var upper=p+new Vector3(Cos(angle)*size.x,size.y*r.R(.43f,.85f),Sin(angle)*size.z)*r.R(.71f,.97f);
+                if(i==0){a0=bot;b0=upper;}
+                else{
+                    if(i==sides){bot=a0;upper=b0;}
+                    b.Tri(a,bot,low,c*.74f);
+                    b.Tri(a,v,bot,c*r.R(.84f,1.01f));
+                    b.Tri(v,upper,bot,c*r.R(.95f,1.07f));
+                    b.Tri(v,high,upper,tip*r.R(.97f,1.039f));
+                }
+                a=bot;v=upper;
+            }
+        }
+        public static void Deciduous(Shapes b,Vector3 p,float h,Color c,ref Dice r,bool far=false) {
             Color wood=Hex(0x644539);
             var u=Vector3.up*h;
-            b.Tube(p-Vector3.up*.34f,p+u*.72f,h*.035f,h*.012f,wood,5,false);
-            for(int i=0;i<4;i++) {
-                float a=i*2.35f;
-                var t=p+u*(i==0?.79f:r.R(.5f,.69f))+new Vector3(Cos(a),0,Sin(a))*h*(i==0?0:.19f);
-                if(i!=0)b.Tube(p+u*.28f,t,h*.017f,h*.008f,wood,4,false);
-                var sz=new Vector3(.26f,.265f,.236f)*h*r.R(.77f,1.15f);
-                b.Boulder(t,sz,c*r.R(.9f,1.14f),7,.31f);
-                b.Boulder(t-Vector3.up*h*.062f,sz*.94f,c*.91f,5,-.4f);
+            var fork=p+u*.36f;
+            b.Tube(p-Vector3.up*.41f,fork,h*.037f,h*.023f,wood,5,false);
+            float phase=r.R(0,2*PI);
+            int branches=far?3:5;
+            for(int i=0;i<branches;i++) {
+                float a=i*2.35f+phase;
+                var dir=new Vector3(Cos(a),0,Sin(a));
+                var t=p+u*(i==0?.774f:r.R(.506f,.70f))+dir*h*(i==0?.024f:r.R(.12f,.231f));
+                var joint=Vector3.Lerp(fork,t,.61f)+dir*h*.033f;
+                b.Tube(fork,joint,h*.019f,h*.012f,wood,4,false);
+                b.Tube(joint,t,h*.013f,h*.006f,wood,4,false);
+                var sz=new Vector3(.21f,.206f,.213f)*h*r.R(.83f,1.18f)*(i==0?1.23f:1);
+                Crown(b,t,sz,c*r.R(.89f,1.09f),ref r,far?5:7);
+            }
+        }
+
+        // Eroded slabs with broken upper faces. Only the near rocks get a second outcrop.
+        public static void Stone(Shapes b,Vector3 p,Vector3 size,Color c,bool snow,bool sandstone,ref Dice r){
+            const int sides=7;
+            var peak=p+Vector3.up*size.y;
+            Vector3 a0=default,b0=default,a=default,v=default;
+            float phase=r.R(-PI,PI);
+            float tilt=r.R(-.33f,.33f);
+            Vector3 lean=new Vector3(r.R(-.3f,.33f)*size.x,0,r.R(-.26f,.26f)*size.z);
+            for(int i=0;i<=sides;i++){
+                float angle=phase+(i+r.R(-.19f,.19f))*2*PI/sides;
+                var dir=new Vector3(Cos(angle)*size.x,0,Sin(angle)*size.z);
+                var bottom=p+dir*r.R(.85f,1.21f)-Vector3.up*(size.y*.77f+.21f);
+                var upper=p+dir*(sandstone?r.R(.54f,.79f):r.R(.28f,.82f))+lean+
+                    Vector3.up*size.y*(r.R(.49f,.95f)+Sin(angle)*tilt);
+                if(i==0){a0=bottom;b0=upper;}
+                else {
+                    if(i==sides) {bottom=a0;upper=b0;}
+                    var shade=c*r.R(.79f,1.14f);
+                    if(sandstone){
+                        var m0=Vector3.Lerp(a,v,.7f); var m1=Vector3.Lerp(bottom,upper,.7f);
+                        b.Quad(a,m0,m1,bottom,shade*.82f);
+                        b.Quad(m0,v,upper,m1,shade);
+                    } else {
+                        b.Tri(a,v,bottom,shade*.78f);
+                        b.Tri(v,upper,bottom,shade);
+                    }
+                    b.Tri(v,peak+lean,upper,snow?Hex(0xf4f8ff):Color.Lerp(c,Hex(0xffcc89),sandstone?.37f:.13f));
+                }
+                a=bottom;v=upper;
             }
         }
         public static void Cactus(Shapes b,Vector3 p,float h,ref Dice r) {

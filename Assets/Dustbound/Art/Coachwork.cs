@@ -130,7 +130,13 @@ namespace Dustbound
                         }
                         last=edge;lastLip=lip;
                     }
-                    Box((w-.082f)*side,radius*.53f,centre-arch-.008f,.246f,radius*.7f,.037f,look.Flap);
+                    float flapX=side*(model.track*.5f+.027f);
+                    float flapZ=centre-arch-.039f;
+                    Box(flapX,radius*.55f,flapZ,kind==4?.33f:.266f,radius*.89f,.033f,look.Flap,0,Quaternion.Euler(10,0,0));
+                    if(axle<0) {
+                        for(int k=-1;k<=1;k++)
+                            Box(flapX+k*.038f,radius*.26f,flapZ-.037f,.022f,.04f,.008f,look.flap==2?InkBlue:cream,0,Quaternion.Euler(10,0,-18));
+                    }
                 }
                 Panel(V(x,deck-.064f,back+.05f),V(x,deck-.064f,front-.05f),V(x*.89f,deck+.022f,front-.04f),V(x*.89f,deck+.022f,back+.04f),body);
                 SideGraphics(side);
@@ -139,7 +145,7 @@ namespace Dustbound
                 Box(x*1.006f,deck-.339f,-.58f,.012f,deck-sill-.128f,.009f,body*.48f);
             }
             Box(0,deck-.015f,0,w*1.8f,.068f,model.length-.08f,body,4);
-            Box(0,sill-.017f,0,w*1.54f,.13f,model.length-.18f,black);
+            Box(0,sill-.01f,0,w*1.31f,.1f,model.length-.23f,black);
         }
         void SideGraphics(int side) {
             float x=side*(width+.005f);

@@ -34,7 +34,8 @@ namespace Dustbound
             float grade=Clamp(car.planted>1?-Vector3.Dot(car.up,heading):0,-.22f,.22f);
             slope=Lerp(slope,grade,1-Exp(-dt*5.2f));
             lift=Lerp(lift,car.landing*.14f-car.impact*.14f,1-Exp(-dt*15));
-            if(mode==3) {
+            bool rear=Controls.Rear;
+            if(mode==3 && !rear) {
                 t.position=tr.TransformPoint(0,car.spec.height*.87f,car.spec.wheelbase*.35f);
                 t.rotation=Quaternion.LookRotation(Vector3.Slerp(tr.forward,h,.25f),Vector3.Slerp(tr.up,up,.5f))*Quaternion.Euler(2,0,0);
                 camera.fieldOfView=fov+10+km*6;
@@ -42,7 +43,9 @@ namespace Dustbound
             }
             float d=((mode==2?10.3f:mode==1?5.1f:7.58f)+km*.92f)*scale;
             float y=((mode==2?6.6f:mode==1?2.04f:3.04f)+km*.54f)*scale;
-            Vector3 eye=focus-heading*d+up*(y-slope*d+lift);
+            Vector3 behind=rear?-h:heading;
+            if(rear) {d=6.9f*scale;y=2.74f*scale;}
+            Vector3 eye=focus-behind*d+up*(y+(rear?1:-1)*slope*d+lift);
             Vector3 anchor=desired+up*1.2f;
             Vector3 dir=eye-anchor;
             if(Physics.SphereCast(anchor,.19f,dir.normalized,out var hit,dir.magnitude,(1<<8)|(1<<9),QueryTriggerInteraction.Ignore))
@@ -56,9 +59,10 @@ namespace Dustbound
                 bias=Clamp(Vector3.Dot(Vector3.Cross(up,heading),ahead.normalized)*4,-1.15f,1.15f);
             }
             float steerBias=car.steer*.58f;
-            float aim=activity*(bias*lookAhead+steerBias)*(mode==1?.61f:1);
+            float aim=activity*lookAhead*(bias+steerBias*1.52f)*(mode==1?.61f:1);
             apex=Lerp(apex,aim,1-Exp(-dt*4.8f));
             var target=focus+heading*(mode==2?4.5f:4.08f)+up*(1.22f+slope*4.08f)+Vector3.Cross(up,heading)*apex;
+            if(rear)target=focus+behind*3.47f+up*(1.15f-slope*3.47f);
             t.rotation=Quaternion.LookRotation(target-eye,up);
             camera.fieldOfView=fov+(mode==2?-6:0)+km*6;
         }

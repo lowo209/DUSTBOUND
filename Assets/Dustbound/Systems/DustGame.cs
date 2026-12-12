@@ -64,12 +64,15 @@ namespace Dustbound
             sounds=new Soundscape(prefs);spray=new Spray(lightRig);
             menus=new RallyUI(this,ui);
             ApplyPreferences();
-            if(prefs.resolution!=0||prefs.screen!=0)Resolution();
+            #if !DUSTBOUND_QA
+            Resolution();
+            #endif
             Generate();Preview();Switch(Page.Home);
         }
         public void ApplyPreferences() {
             lightRig.Quality(prefs.quality,prefs.limit);
             rig.mode=prefs.camera;rig.fov=prefs.fov;
+            rig.scale=prefs.chaseDistance;rig.lookAhead=prefs.cornerLook;
             if(car){car.sensitivity=prefs.steering;car.assist=prefs.assist;car.damageOn=prefs.damage;}
         }
         public void Resolution(){
@@ -230,12 +233,31 @@ namespace Dustbound
                 menus.Input(dt);
             }
         }
+        bool capturing;
         void Snap() {
-            visible=false;
-            var folder=System.IO.Path.Combine(Application.persistentDataPath,"Photos");
-            System.IO.Directory.CreateDirectory(folder);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(folder,"DB-"+System.DateTime.Now.ToString("yyyyMMdd-HHmmssfff")+".png"));
-            Say("Photo saved");
+            if(capturing)return;
+            try {
+                var folder=System.IO.Path.Combine(Application.persistentDataPath,"Photos");
+                System.IO.Directory.CreateDirectory(folder);
+                var path=System.IO.Path.Combine(folder,"DB-"+System.DateTime.Now.ToString("yyyyMMdd-HHmmssfff")+".png");
+                bool showTools=visible;
+                visible=false;noticeTime=0;
+                ScreenCapture.CaptureScreenshot(path);
+                StartCoroutine(PhotoResult(path,showTools));
+            } catch(System.Exception ex) {
+                Debug.LogWarning("Photo unavailable. "+ex.Message);
+                Say("Could not save photo");
+            }
+        }
+        System.Collections.IEnumerator PhotoResult(string path,bool showTools){
+            capturing=true;
+            yield return new WaitForEndOfFrame();
+            float start=Time.realtimeSinceStartup;
+            while(!System.IO.File.Exists(path)&&Time.realtimeSinceStartup-start<5)yield return null;
+            capturing=false;
+            if(page!=Page.Photo)yield break;
+            visible=showTools;
+            Say(System.IO.File.Exists(path)?"Photo saved    /    "+System.IO.Path.GetFileName(path):"Could not save photo");
         }
         void FixedUpdate(){
             if(page!=Page.Race || !car)return;

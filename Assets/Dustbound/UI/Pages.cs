@@ -11,6 +11,10 @@ namespace Dustbound
             ink.Begin();count=0;
             if(g.page==Page.Race) Hud();
             else if(g.page==Page.Photo){
+                if(g.noticeTime>0){
+                    art.Rect(W*.5f-279,64,558,61,A(night,.85f),10);
+                    Label(g.notice,W*.5f,94,23,paper,0,1);
+                }
                 if(g.visible){
                     art.Wash(0,H-200,W,200,A(night,0),A(night,.85f),true);
                     Label("PHOTO MODE",L,H-64,35,paper,1);
@@ -127,7 +131,7 @@ namespace Dustbound
             Row("Weather",Skies[(int)plan.weather],y+345);
             Row("Light",Times[(int)plan.light],y+414);
             Row("Route seed",typing?seedBuffer+"_":plan.seed.ToString("D4"),y+483);
-            Label(typing?"Type up to 7 digits and press Enter":"Select the seed to type a route number",L+5,922,21,steel,3);
+            Label(typing?"Type up to 7 digits and press Enter":padActive?"D-pad to adjust the seed or X to randomize":"Select the seed to type a route number",L+5,922,21,steel,3);
             string caption=plan.mode switch{
                 EventType.TimeAttack=>"2.0 KM    /    GOLD  "+RallyRun.Clock(plan.profile==Route.Scenic?75:plan.profile==Route.Rally?94:119),
                 EventType.DriftChallenge=>"90 SECONDS    /    LINK YOUR SLIDES",
@@ -137,7 +141,15 @@ namespace Dustbound
             Label(Caps(Areas[(int)plan.start])+"    /    "+Caps(Routes[(int)plan.profile]),W-L,H-254,21,paper,0,2);
             Label(Caps(Modes[(int)plan.mode]),W-L,H-202,61,paper,1,2);
             Label(caption,W-L,H-151,22,paper,0,2);
+            if(plan.mode==EventType.TimeAttack && c.Best(plan) is Record best){
+                var x=W-L;
+                art.Rect(x-310,H-352,305,53,A(night,.8f),11);
+                Label("BEST    "+RallyRun.Clock(best.seconds)+"    /    "+Caps(RallyRun.Medals[best.medal]),x-16,H-327,21,amber,0,2);
+            }
         }
+        // Standing start on a dry, level road. Recorded from the stock physics
+        // tests in AgentScripts/Handling.cs, separate from fitted performance parts.
+        static readonly string[] Hundred={"5.33","4.45","3.92","3.57","3.52","2.70"};
         void Garage(){
             float y=247;
             var car=g.machine.Tune(g.trim.parts);
@@ -152,10 +164,12 @@ namespace Dustbound
                 Action("PLAY",y+357,-1,rowWidth-16);
                 Label(Caps(car.category)+"    /    "+car.drive,L+2,749,32,amber,2);
                 Label(car.character,L+2,794,24,paper,3);
-                Label(RoundToInt(car.hp)+" HP",L,870,41,paper,1);
-                Label(RoundToInt(car.mass)+" KG",L+178,870,41,paper,1);
-                Label(RoundToInt(car.vmax)+" KM/H",L+381,870,41,paper,1);
-                Label("POWER",L,915,18,steel);Label("WEIGHT",L+178,915,18,steel);Label("TOP SPEED",L+381,915,18,steel);
+                Label(RoundToInt(car.hp)+" HP",L,870,37,paper,1);
+                Label(RoundToInt(car.mass)+" KG",L+137,870,37,paper,1);
+                Label(RoundToInt(car.vmax)+" KM/H",L+288,870,37,paper,1);
+                Label(Hundred[g.preview]+" S",L+463,870,37,paper,1);
+                Label("POWER",L,915,17,steel);Label("WEIGHT",L+137,915,17,steel);
+                Label("TOP SPEED",L+288,915,17,steel);Label("0–100  STOCK",L+463,915,17,steel);
                 if(!g.isOwned) ink.Icon(7,W-L-26,H-310,1.1f,amber);
             } else if(g.page==Page.Paint){
                 Title("CUSTOMIZE");
@@ -206,15 +220,26 @@ namespace Dustbound
                 Row("Camera",Cameras[o.camera],y+225);
                 Row("Field of view",RoundToInt(o.fov)+"°",y+300);
                 Row("Pace notes",o.notes?"On":"Off",y+375);
+                Row("Chase distance",Pct(o.chaseDistance),y+450);
+                Row("Look into turns",Pct(o.cornerLook),y+525);
+                string info=focus switch {
+                    1=>"Ignore small stick movements near the centre",
+                    2=>"Adds countersteer to help catch a slide",
+                    5=>"Corner grades run from 1 (tight) to 4 (fast)",
+                    6=>"Changes the distance of all three chase views",
+                    7=>"Shift the view gently toward the next corner",
+                    _=>"Hold V or LB to look behind you"
+                };
+                Label(info,L+4,907,22,steel,3);
                 Help();
             }
         }
         void Help(){
             float x=W*.51f;
             Label("DRIVING",x,179,42,paper,1);
-            string[] a={"Accelerate","Brake / reverse","Steer","Handbrake","Change camera","Reset car","Photo mode","Pause"};
-            string[] b={"W / UP","S / DOWN","A D / ARROWS","SPACE","C","R","P","ESC"};
-            string[] d={"RT","LT","LEFT STICK","A / X","RB","Y","VIEW","MENU"};
+            string[] a={"Accelerate","Brake / reverse","Steer","Handbrake","Change camera","Reset car","Photo mode","Pause","Look behind"};
+            string[] b={"W / UP","S / DOWN","A D / ARROWS","SPACE","C","R","P","ESC","V"};
+            string[] d={"RT","LT","LEFT STICK","A / X","RB","Y","VIEW","MENU","LB"};
             for(int i=0;i<a.Length;i++){
                 float y=270+i*75;
                 Label(a[i],x,y,25,paper,3);Label(b[i],x+264,y,23,amber);Label(d[i],x+487,y,23,steel);
@@ -261,12 +286,19 @@ namespace Dustbound
                 Action("RESUME",356);Action("RESTART",445);Action("PHOTO MODE",534);Action("SETTINGS",623);Action("MAIN MENU",712);
                 Label("+"+run.Earned.ToString("N0")+" CR    /    SAVED TO PROFILE",L+4,868,21,amber);
             } else {
-                Title(run.Timed?Caps(RallyRun.Medals[run.medal])+"   /   FINISH":"DRIFT COMPLETE");
+                Title(run.Timed?run.medal==0?"STAGE FINISH":Caps(RallyRun.Medals[run.medal])+"   /   FINISH":"DRIFT COMPLETE");
                 Label(run.Timed?RallyRun.Clock(run.seconds):run.Total.ToString("N0")+" PTS",L,315,111,paper,1);
                 Label(run.personalBest?"NEW PERSONAL BEST":"STAGE COMPLETE",L,405,25,amber);
                 Label("+"+run.Earned+" CR     /     "+run.bestSpeed.ToString("F0")+" KM/H     /     "+run.crashes+" IMPACTS",L,479,23,paper);
                 if(run.Timed)Label("GOLD  "+RallyRun.Clock(run.Gold)+"    SILVER  "+RallyRun.Clock(run.Silver)+"    BRONZE  "+RallyRun.Clock(run.Bronze),L,538,21,steel,2);
                 else Label(run.drifts+" DRIFTS     /     "+run.highestDrift.ToString("F2")+" S LONGEST",L,538,24,steel);
+                if(run.Timed) {
+                    var x=W-L;
+                    Label("STAGE LOG",x,H-438,42,paper,1,2);
+                    Label("GATES    "+run.gates+" / 4       RECOVERIES    "+run.recoveries,x,H-369,23,paper,0,2);
+                    Label("PREVIOUS BEST    "+(run.previousBest>0?RallyRun.Clock(run.previousBest):"—"),x,H-316,23,paper,0,2);
+                    Label("SEED    "+plan.seed.ToString("D4"),x,H-263,23,steel,0,2);
+                }
                 Action("RETRY",618);Action("CHANGE ROUTE",707);Action("MAIN MENU",796);
             }
         }

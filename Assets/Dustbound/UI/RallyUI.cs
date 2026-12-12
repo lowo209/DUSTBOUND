@@ -174,6 +174,8 @@ namespace Dustbound
                         case 3:o.camera=Loop(o.camera+dx,4);break;
                         case 4:o.fov=Clamp(o.fov+dx*2,44,78);break;
                         case 5:o.notes=!o.notes;break;
+                        case 6:o.chaseDistance=Clamp((Round(o.chaseDistance*20)+dx)*.05f,.8f,1.3f);break;
+                        case 7:o.cornerLook=Step(o.cornerLook,dx);break;
                     }
                     g.ApplyPreferences();g.Save();break;
                 case Page.Challenges:g.Back();break;

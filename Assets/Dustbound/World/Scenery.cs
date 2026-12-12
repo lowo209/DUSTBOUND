@@ -36,7 +36,7 @@ namespace Dustbound
                         var p=Land(side,n,d)-up*(t==2?1:.25f);
                         if(desert) {Botany.Cactus(b,p,h*.31f,ref rng);continue;}
                         if(field || (!snow && rng.Next()<(t==0?.29f:.13f))) {
-                            h*=.81f;Botany.Deciduous(b,p,h,Leaves[rng.N(Leaves.Length)],ref rng);
+                            h*=.81f;Botany.Deciduous(b,p,h,Leaves[rng.N(Leaves.Length)],ref rng,t!=0);
                         } else Botany.Fir(b,p,h,Pines[rng.N(Pines.Length)],snow,ref rng,t!=0);
                         if(d<20) Block(p+up*h*.26f,new Vector3(h*.049f,h*.67f,h*.049f),Quaternion.identity);
                     }
@@ -46,8 +46,9 @@ namespace Dustbound
                         Vector3 p=Land(side,n,d);
                         Color stone=Hex(desert?0xb75c37:0x777371)*rng.R(.76f,1.32f);
                         var extent=new Vector3(size,size*rng.R(.65f,1.8f),size*.87f);
-                        b.Boulder(p,extent,stone,6,rng.R(-.25f,.31f));
-                        if(snow)b.Boulder(p+up*extent.y*.25f,extent*.87f,cream,6);
+                        Botany.Stone(b,p,extent,stone,snow,desert,ref rng);
+                        if(size>1.3f)
+                            Botany.Stone(b,p+row.fwd*size*.8f,extent*.46f,stone*.91f,snow,desert,ref rng);
                         if(d<20)Block(p,extent*1.27f,Quaternion.identity);
                     }
                     var dir=row.Facing(plan);
@@ -123,7 +124,7 @@ namespace Dustbound
                     float sz=rng.R(.34f,1.18f);
                     Color c=(cold?Hex(0xc8dbe2):rng.Next()<.1f?Leaves[rng.N(3)]:Hex(0x6e9937))*rng.R(.86f,1.12f);
                     for(int j=0;j<3;j++)
-                        b.Boulder(p+row.fwd*((j-1)*sz*.71f),new Vector3(sz*.77f,sz*rng.R(.48f,1.24f),sz*.69f),c*rng.R(.89f,1.11f),5);
+                        Botany.Crown(b,p+row.fwd*((j-1)*sz*.71f),new Vector3(sz*.77f,sz*rng.R(.48f,1.24f),sz*.69f),c*rng.R(.89f,1.11f),ref rng,5);
                 }
                 if(!cold)for(int j=0;j<(arid?3:15);j++) {
                     var p=Land(side,n,rng.R(1.25f,7.5f))+row.fwd*rng.R(-.82f,.83f)-Vector3.up*.063f;

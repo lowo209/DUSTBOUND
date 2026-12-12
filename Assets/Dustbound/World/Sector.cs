@@ -129,7 +129,14 @@ namespace Dustbound
                 var paint=roads[(int)road];
                 b.finish=road==Surface.Asphalt?2:1;
                 float v=(a.s%4096);
-                b.Patch(a.At(-a.half),e.At(-e.half),e.At(e.half),a.At(a.half),paint,paint,-a.half,a.half,v,v+Stride);
+                Color pavement=paint;
+                if(!collision) {
+                    var before=plan.SurfaceAt(a.s-8);
+                    var after=plan.SurfaceAt(e.s+8);
+                    if(before!=road)paint=Color.Lerp(paint,roads[(int)before],.32f);
+                    if(after!=road)pavement=Color.Lerp(pavement,roads[(int)after],.32f);
+                }
+                b.Road(a,e,paint,pavement,v);
                 for(int side=0;side<2;side++) {
                     float sign=side==0?-1:1;
                     if(!collision) {
@@ -148,11 +155,22 @@ namespace Dustbound
                         Vector3 l=land[side,n,k], r=land[side,n,k+1], l2=land[side,n+1,k],r2=land[side,n+1,k+1];
                         if(side==0){(l,r)=(r,l);(l2,r2)=(r2,l2);}
                         if(collision){b.Quad(l,l2,r2,r,paint);continue;}
-                        b.finish=k<2?0:3;
+                        b.finish=3;
                         var shoulder=road==Surface.Asphalt?Hex(0xae967c):paint;
-                        Color color=k==0?shoulder*.81f:k==1?Color.Lerp(shoulder,green,.41f):green;
-                        float stripeTone=1+.045f*Sin((a.s%2048)*.081f+side+k*.64f);
-                        color*=rng.R(.966f,1.022f)*stripeTone;
+                        Color color=green;
+                        if(k<3){
+                            float mix=.18f*Sin((a.s%2048)*.16f+sign*.86f)+rng.R(-.15f,.15f);
+                            Color edge=shoulder*(road==Surface.Asphalt?.89f:.82f);
+                            Color middle=Color.Lerp(shoulder,green,Clamp01(.34f+mix));
+                            Color joint=Color.Lerp(shoulder,green,Clamp01(.73f+mix));
+                            Color inner=k==0?edge:k==1?middle:joint;
+                            Color outer=k==0?middle:k==1?joint:green;
+                            b.Patch(land[side,n,k],land[side,n,k+1],land[side,n+1,k+1],land[side,n+1,k],
+                                inner,outer,0,1,0,1);
+                            continue;
+                        }
+                        float stripeTone=1+.033f*Sin((a.s%2048)*.081f+side+k*.64f);
+                        color*=rng.R(.98f,1.016f)*stripeTone;
                         b.Tri(l,l2,r2,color);b.Tri(l,r2,r,color*rng.R(.978f,1.025f));
                     }
                 }

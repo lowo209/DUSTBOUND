@@ -22,8 +22,8 @@ Shader "Dustbound/Enamel"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            struct V { float4 position:POSITION; float3 normal:NORMAL; float4 tint:COLOR; float3 uv:TEXCOORD0; };
-            struct F { float4 position:SV_POSITION; float3 n:TEXCOORD0; half3 c:COLOR; float3 uv:TEXCOORD1; float3 world:TEXCOORD2; float3 local:TEXCOORD3; };
+            struct V { float4 position:POSITION; float3 normal:NORMAL; float4 tint:COLOR; float4 uv:TEXCOORD0; };
+            struct F { float4 position:SV_POSITION; float3 n:TEXCOORD0; half3 c:COLOR; float4 uv:TEXCOORD1; float3 world:TEXCOORD2; float3 local:TEXCOORD3; };
             TEXTURE2D(_Grain); SAMPLER(sampler_Grain);
             CBUFFER_START(UnityPerMaterial)
                 float _Dust, _Stop, _Polish, _Cull;
@@ -59,15 +59,19 @@ Shader "Dustbound/Enamel"
                     float2 uv=f.uv.xy;
                     float3 grit=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,uv*float2(.21,.12)).rgb;
                     float3 large=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,uv*float2(.038,.024)).rgb;
-                    float trace=abs(frac((uv.x+(large.g-.5)*.24)/1.66)-.5);
-                    float track=smoothstep(.09,.24,trace);
-                    float fleck=(grit.r-.5)*.57+(grit.g-.5)*.44+(large.g-.5)*.36;
-                    c*=1+(fleck+(track-.65)*.152)*(type<1.5?1:.48);
+                    float ruts=abs(uv.x+(large.g-.5)*.51+(grit.g-.5)*.16);
+                    float trace=min(abs(ruts-.815),abs(ruts-2.95)+.072);
+                    float worn=1-smoothstep(.082,.42,trace);
+                    float edge=smoothstep(.83,1.01,abs(f.uv.w)+.16*(grit.g-.5)+.074*(grit.r-.5));
+                    float fleck=(grit.r-.5)*.64+(grit.g-.5)*.47+(large.g-.5)*.41;
+                    float scatter=smoothstep(.77,.89,grit.r)*.35;
+                    c*=1+(fleck+scatter-(worn-.27)*.178-edge*.24)*(type<1.5?1:.445);
                     c*=1-_DBRain*.30;
                     glint=_DBRain*smoothstep(.51,.68,large.g)*.42;
                 } else if(type>2.5 && type<3.5) {
-                    float mottling=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,f.world.xz*.052).g;
-                    c*=.93+.18*mottling;
+                    float mottling=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,f.world.xz*.0625).g;
+                    float fleck=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,f.world.xz*.25).r;
+                    c*=.88+.20*smoothstep(.28,.71,mottling)+.055*fleck;
                 }
                 float3 ambient=_DBFill.rgb*lerp(.57,1.05,n.y*.5+.5);
                 float3 color=c*(ambient+sun.color*light);
@@ -76,7 +80,14 @@ Shader "Dustbound/Enamel"
                     float3 refl=reflect(-view,n);
                     float edge=pow(1-saturate(dot(view,n)),3);
                     float3 sky=lerp(float3(.047,.065,.078),lerp(_DBFog.rgb,_DBZenith.rgb,saturate(refl.y*2)),smoothstep(-.09,.14,refl.y));
-                    if(type>4.5) color=lerp(c*.44,sky,.18+.53*edge);
+                    if(type>4.5) {
+                        float2 rf=refl.xz*float2(.89,.63)+float2(.41,.19);
+                        float ridge=.24*SAMPLE_TEXTURE2D(_Grain,sampler_Grain,rf).b-.038;
+                        float reflectedHills=1-smoothstep(ridge-.016,ridge+.05,refl.y);
+                        sky=lerp(sky,float3(.028,.073,.098),reflectedHills*.76);
+                        sky+=.29*pow(saturate(1-abs(refl.y-.24)*2.8),4);
+                        color=lerp(c*.39,sky,.17+.5*edge);
+                    }
                     else color+=sky*(.052+.25*edge)*_Polish;
                     glint=type>4.5?1:_Polish;
                     if(type<4.5 && _Dust>.001) {
@@ -88,8 +99,8 @@ Shader "Dustbound/Enamel"
                 if(type<3.5) {
                     float3 rel=f.world-_DBCar;
                     float2 carSpace=float2(dot(rel,_DBRight),dot(rel,_DBForward));
-                    float2 edge=max(abs(carSpace)-float2(.7,1.46),0);
-                    float ao=1-smoothstep(0,.69,length(edge));
+                    float2 edge=max(abs(carSpace)-float2(.725,1.64),0);
+                    float ao=1-smoothstep(0,.68,length(edge));
                     color*=1-.69*ao*(1-smoothstep(.03,.34,abs(rel.y)));
                 }
                 if(type>5.5&&type<6.5) color=c*2.7;

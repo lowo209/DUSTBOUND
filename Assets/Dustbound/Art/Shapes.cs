@@ -25,14 +25,15 @@ namespace Dustbound
     // Reused scratch buffers. Flat face normals preserve the painted planes at a distance.
     public sealed class Shapes
     {
-        readonly List<Vector3> pos=new(8192), normal=new(8192), tex=new(8192);
+        readonly List<Vector3> pos=new(8192), normal=new(8192);
+        readonly List<Vector4> tex=new(8192);
         readonly List<Color32> tint=new(8192);
         readonly List<int> indices=new(12288);
         public int Count=>pos.Count;
         public float finish;
         public void Clear(){pos.Clear();normal.Clear();tex.Clear();tint.Clear();indices.Clear();finish=0;}
-        void Vertex(Vector3 p,Vector3 n,Color c,float u=0,float v=0) {
-            pos.Add(p); normal.Add(n); tint.Add(c); tex.Add(new Vector3(u,v,finish));
+        void Vertex(Vector3 p,Vector3 n,Color c,float u=0,float v=0,float side=0) {
+            pos.Add(p); normal.Add(n); tint.Add(c); tex.Add(new Vector4(u,v,finish,side));
         }
         public void Tri(Vector3 a,Vector3 b,Vector3 c,Color col) {
             int n=Count; Vector3 face=Vector3.Cross(b-a,c-a).normalized;
@@ -40,6 +41,14 @@ namespace Dustbound
             indices.Add(n);indices.Add(n+1);indices.Add(n+2);
         }
         public void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Color col) => Patch(a,b,c,d,col,col,0,1,0,1);
+        public void Road(in Knot a,in Knot e,Color c0,Color c1,float v) {
+            var l=a.At(-a.half);var s=e.At(-e.half);var t=e.At(e.half);var r=a.At(a.half);
+            int i=Count;
+            var n=Vector3.Cross(s-r,t-l).normalized;
+            Vertex(l,n,c0,-a.half,v,-1);Vertex(s,n,c1,-e.half,v+Itinerary.Stride,-1);
+            Vertex(t,n,c1,e.half,v+Itinerary.Stride,1);Vertex(r,n,c0,a.half,v,1);
+            indices.Add(i);indices.Add(i+1);indices.Add(i+2);indices.Add(i);indices.Add(i+2);indices.Add(i+3);
+        }
         public void Patch(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Color c0,Color c1,float x0,float x1,float y0,float y1) {
             int n=Count;
             Vector3 face=Vector3.Cross(b-d,c-a).normalized;

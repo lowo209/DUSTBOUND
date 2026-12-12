@@ -11,6 +11,7 @@ namespace Dustbound
         public static bool Held(Key key) => Keys!=null && Keys[key].isPressed;
         public static bool Reset => Press(Key.R) || Pad!=null && Pad.buttonNorth.wasPressedThisFrame;
         public static bool View => Press(Key.C) || Pad!=null && Pad.rightShoulder.wasPressedThisFrame;
+        public static bool Rear => Held(Key.V) || Pad!=null && Pad.leftShoulder.isPressed;
         public static bool Back => Press(Key.Escape) || Pad!=null && (Pad.startButton.wasPressedThisFrame || Pad.buttonEast.wasPressedThisFrame);
         public static bool Accept => Press(Key.Enter) || Press(Key.NumpadEnter) || Pad!=null && Pad.buttonSouth.wasPressedThisFrame;
         public static bool Photo => Press(Key.P) || Pad!=null && Pad.selectButton.wasPressedThisFrame;

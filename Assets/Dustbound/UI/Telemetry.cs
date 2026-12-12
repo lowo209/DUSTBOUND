@@ -44,7 +44,7 @@ namespace Dustbound
                 Label((run.metres/1000).ToString("F2")+" KM",81,225,19,paper);
                 if(run.Endless)Label(run.gates+"   GATES",272,225,18,steel,0,2);
             }
-            if(o.notes) {
+            if(o.notes&&!Controls.Rear) {
                 Pace(where.distance);
                 Map(where);
             }

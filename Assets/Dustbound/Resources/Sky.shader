@@ -24,9 +24,12 @@ Shader "Dustbound/Daylight"
                 col=lerp(col,_DBSun.rgb,.44*pow(sun,6));
                 col+=_DBSun.rgb*(pow(sun,174)*.46+smoothstep(.9987,.99895,sun)*2.8)*(1-_DBCloud);
                 float2 uv=dir.xz/max(.055,dir.y+.08)*float2(.062,.13)+_Time.y*float2(.00068,.0002);
-                float noise=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,uv).b*.68+SAMPLE_TEXTURE2D(_Grain,sampler_Grain,uv*2.6).b*.32;
-                float mist=smoothstep(.57,.65,noise+_DBCloud*.16);
-                half3 cloud=lerp(_DBFog.rgb*.93,_DBSun.rgb*1.14,smoothstep(.62,.85,noise));
+                float noise=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,uv).b*.62+
+                    SAMPLE_TEXTURE2D(_Grain,sampler_Grain,uv*2.9).b*.25+
+                    SAMPLE_TEXTURE2D(_Grain,sampler_Grain,uv*6.4).b*.13;
+                float mist=smoothstep(.555,.594,noise+_DBCloud*.155);
+                float bottom=smoothstep(.563,.65,noise);
+                half3 cloud=lerp(_DBFog.rgb*.86,_DBSun.rgb*1.22,bottom);
                 return half4(lerp(col,cloud,mist*smoothstep(.018,.19,h)*.88),1);
             }
             ENDHLSL

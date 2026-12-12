@@ -126,9 +126,18 @@ namespace Dustbound
             float w=width,y=deck,z=back, baseY=radius*.69f;
             Box(0,y-.278f,z+.066f,w*1.928f,.48f,.19f,body,4);
             Box(0,y-.042f,z+.021f,w*1.806f,.128f,.113f,body,4);
-            Box(0,baseY+.115f,z+.018f,w*2.002f,.217f,.201f,body,4);
-            Box(0,baseY+.208f,z-.058f,w*1.995f,.068f,.097f,black);
-            Box(0,baseY-.036f,z+.032f,w*1.98f,.121f,.235f,rubber);
+            // The outer corners kick up over the wheels. Keep the hanging red
+            // flaps and the undertray visible from the normal chase height.
+            Box(0,baseY+.128f,z+.018f,w*1.94f,.172f,.201f,body,4);
+            Box(0,baseY+.206f,z-.055f,w*1.976f,.053f,.097f,black);
+            Box(0,baseY+.026f,z+.032f,w*1.36f,.092f,.196f,rubber);
+            Box(0,baseY+.096f,z-.091f,w*.82f,.052f,.015f,body*.72f,4);
+            for(int side=-1;side<=1;side+=2) {
+                Box(w*.939f*side,baseY+.124f,z+.026f,w*.104f,.151f,.205f,body,4,Quaternion.Euler(0,side*27,0));
+                Box(.63f*w*side,baseY+.12f,z-.083f,.267f,.075f,.023f,black);
+                Box(.63f*w*side,baseY+.12f,z-.101f,.167f,.043f,.018f,red,7);
+                Box(w*.598f*side,baseY+.04f,z-.032f,.13f,.073f,.067f,black);
+            }
             Box(0,y-.205f,z-.043f,w*1.888f,.204f,.059f,black);
             Box(0,y-.213f,z-.08f,.52f,.131f,.027f,Hex(0xf4db98));
             // Original rear plate with twin diagonal insignia and number.
@@ -151,15 +160,22 @@ namespace Dustbound
                     Box(w*.916f*s,y-.184f,z-.11f,.064f,.129f,.028f,orange);
                     for(int j=0;j<4;j++)Box(w*(.56f+j*.07f)*s,y-.16f,z-.131f,.008f,.084f,.008f,Hex(0x982e1c));
                 }
-                Box(w*.726f*s,baseY+.077f,z-.087f,.178f,.046f,.012f,red);
+
                 if(s==-1 || kind>1) {
-                    var p=V(s*w*.62f,baseY-.063f,z-.031f);
+                    var p=V(s*w*.517f,baseY-.002f,z-.031f);
                     b.finish=0;b.Tube(p,p+Vector3.back*.129f,.073f,.073f,steel,12);
                     b.Tube(p+Vector3.back*.13f,p+Vector3.back*.136f,.059f,.059f,black,12);
                 }
             }
             if(kind==5||kind==3)for(int i=-3;i<=3;i++)
                 Box(i*.112f,baseY-.053f,z-.062f,.023f,.132f,.21f,black);
+            // Tow loop, hatch latch, side reflectors and the top edge of the bumper.
+            var hook=V(.25f,baseY+.011f,z-.094f);
+            for(int j=0;j<8;j++){
+                var a=Quaternion.Euler(0,0,j*45)*Vector3.up*.039f;
+                var e=Quaternion.Euler(0,0,(j+1)*45)*Vector3.up*.039f;
+                Bar(hook+a,hook+e,.008f,orange);
+            }
             Box(0,y-.068f,z-.039f,.099f,.043f,.016f,steel);
             Box(0,y-.071f,z-.049f,.052f,.019f,.014f,black);
         }
@@ -174,6 +190,18 @@ namespace Dustbound
                     b.finish=0;b.Tube(a,a+Vector3.forward*.072f,.095f,.095f,rubber,12);
                     b.finish=6;b.Tube(a,a+Vector3.forward*.09f,.074f,.074f,cream,12);
                 }
+            }
+            if(kind==5){
+                // Finned side intakes and short rear deck strakes.
+                for(int s=-1;s<=1;s+=2){
+                    for(int i=0;i<4;i++)Box(s*(width+.023f),deck-.134f,-.79f-i*.07f,.033f,.14f,.041f,black,0,Quaternion.Euler(24,0,0));
+                    Box(s*(width+.038f),deck-.03f,-wheel,.139f,.083f,.81f,alternate,4);
+                    Box(s*(width-.049f),deck+.038f,back+.44f,.039f,.105f,.81f,black,0,Quaternion.Euler(-7,0,0));
+                }
+            }
+            if(kind==3)for(int side=-1;side<=1;side+=2){
+                Box(width*side,deck-.166f,-.656f,.13f,.265f,.236f,body,4,Quaternion.Euler(0,side*14,0));
+                for(int j=0;j<4;j++)Box(side*(width+.072f),deck-.081f-j*.051f,-.639f,.025f,.027f,.18f,black);
             }
             if(look.spoiler==0)return;
             bool upper=kind==0||kind==3||kind==4;
@@ -217,7 +245,7 @@ namespace Dustbound
                     if(look.wheel==3)b.Box(c,V(.024f,rimR*.79f,.029f),look.Rim,q*Quaternion.Euler(-17,0,0));
                 }
             }
-            if(look.wheel==2)Disk(rimR*.90f,.038f,look.Rim);
+            if(look.wheel==2)Disk(rimR*.90f,.037f,look.Rim);
             Disk(rimR*.351f,.051f,look.Rim,12); Disk(.035f,.055f,black,10);
             for(int j=0;j<5;j++){
                 var c=axis*(half+.051f)+Quaternion.Euler(72*j,0,0)*Vector3.up*.051f;

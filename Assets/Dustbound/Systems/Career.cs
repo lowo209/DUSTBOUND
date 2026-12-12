@@ -12,6 +12,7 @@ namespace Dustbound
         public int quality=2,limit=120,resolution=0,camera,screen;
         public float steering=1,deadZone=.12f,assist=.75f,fov=56,volume=.72f,music=.37f,effects=.83f;
         public bool damage,notes=true;
+        public float chaseDistance=1, cornerLook=.65f;
     }
     [Serializable]
     public sealed class Record { public string key; public float seconds; public int medal; }
@@ -72,20 +73,34 @@ namespace Dustbound
         }
         public static Career Fresh() {
             var c=new Career();
-            int[] paints={0,3,2,1,3,2};
-            for(int i=0;i<6;i++)c.outfits[i]=new Outfit{paint=paints[i],number=27+i*9,pattern=1,spoiler=i==1?0:1,wheel=i%2};
+            int[] paints={0,3,2,1,3,2},liveries={1,1,2,3,1,4};
+            for(int i=0;i<6;i++)c.outfits[i]=new Outfit{paint=paints[i],number=27+i*9,pattern=liveries[i],ownedLiveries=3|(1<<liveries[i]),spoiler=i==1?0:i==5?2:1,wheel=i%2,rim=i==2?2:i==5?1:0};
             return c;
+        }
+        static bool Valid(Career c) {
+            if(c==null||c.version!=1||c.outfits?.Length!=6||c.driven?.Length!=6||c.regions?.Length!=5||
+               c.selected<0||c.selected>5||!c.Own(c.selected)||c.options==null||c.route==null||c.records==null)return false;
+            foreach(var r in c.records)if(r==null||r.key==null||r.medal<0||r.medal>3||!float.IsFinite(r.seconds)||r.seconds<0)return false;
+            foreach(var v in c.outfits) if(v==null || (uint)v.paint>=Outfit.Colours.Length || (uint)v.number>99 ||
+                (uint)v.wheel>=Outfit.WheelNames.Length || (uint)v.finish>=Outfit.Finishes.Length ||
+                (uint)v.rim>=Outfit.RimNames.Length || (uint)v.flap>=Outfit.Flaps.Length ||
+                (uint)v.spoiler>=Outfit.Wings.Length || (uint)v.decal>=Outfit.Decals.Length ||
+                (uint)v.pattern>=Outfit.LiveryNames.Length || (uint)v.lift>=Outfit.Heights.Length) return false;
+            var o=c.options;var p=c.route;
+            if(o.chaseDistance<.8f || o.chaseDistance>1.3f)o.chaseDistance=1;
+            if(!(o.cornerLook>=0 && o.cornerLook<=1))o.cornerLook=.65f;
+            if((uint)o.quality>2 || (uint)o.resolution>=DustGame.Sizes.Length|| (uint)o.screen>1 || (uint)o.camera>3 ||
+                Array.IndexOf(DustGame.Limits,o.limit)<0||!(o.deadZone>=0&&o.deadZone<=.4f)||
+                !(o.fov>=44&&o.fov<=78)||!(o.steering>=.4f&&o.steering<=1.8f))return false;
+            return (uint)p.mode<=3 && (uint)p.start<=4 && (uint)p.profile<=2 && (uint)p.weather<=5 &&
+                   (uint)p.light<=2 && (uint)p.seed<10000000;
         }
         public static Career Load(string file) {
             foreach(string path in new[]{file,file+".bak"}) {
                 try{
                     if(!File.Exists(path))continue;
                     var c=JsonUtility.FromJson<Career>(File.ReadAllText(path));
-                    if(c==null||c.version!=1||c.outfits?.Length!=6||c.driven?.Length!=6||c.regions?.Length!=5||
-                       c.selected<0||c.selected>5||!c.Own(c.selected)||c.options==null||c.route==null) continue;
-                    bool valid=true;
-                    foreach(var v in c.outfits) if(v==null || v.paint<0 || v.paint>=Outfit.Colours.Length || v.number<0||v.number>99) valid=false;
-                    if(valid)return c;
+                    if(Valid(c))return c;
                 }catch(Exception e){Debug.LogWarning("Cannot read rally profile: "+e.Message);}
             }
             return Fresh();
