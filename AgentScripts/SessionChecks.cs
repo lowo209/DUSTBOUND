@@ -168,6 +168,13 @@ public static class SessionChecks
                     }
                 }
             }
+            var odometer=Career.Fresh();
+            odometer.odometer=10000000;
+            var trip=new RallyRun(odometer,new Itinerary(),0);
+            car.speed=car.forward=10;car.planted=4;
+            for(int i=0;i<1000;i++)trip.Tick(.01f,car,waypoint,g.road);
+            Check(System.Math.Abs(odometer.odometer-10000100)<.001,"Precision after 10,000 km");
+            car.speed=car.forward=0;car.planted=0;
             var run=new RallyRun(Career.Fresh(),new Itinerary{mode=EventType.TimeAttack},0);
             waypoint.distance=0;
             for(int i=0;i<360000;i++)run.Tick(.01f,car,waypoint,g.road);

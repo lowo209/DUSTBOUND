@@ -191,7 +191,7 @@ namespace Dustbound
                     string cost=(g.trim.ownedParts&m)==0?Outfit.Prices[i]+" CR":equipped?"Installed":"Fit part";
                     Row(Outfit.Workshop[i],cost,y+79*i,false,70,equipped?mint:amber);
                 }
-                string hint=focus switch {0=>"More power and stronger acceleration",1=>"Firmer damping and more wheel travel",2=>"Extra grip on every surface",3=>"More stopping force under heavy braking",4=>"Lower mass and quicker acceleration",_=>"More rear grip and quicker steering"};
+                string hint=focus switch {0=>"More power and stronger acceleration",1=>"Firmer damping and more wheel travel",2=>"Extra grip on every surface",3=>"More stopping force under heavy braking",4=>"Lower mass and quicker acceleration",_=>"Send more torque to the tyre with better grip"};
                 Label(hint,L+5,771,24,steel,3);
                 Label(RoundToInt(car.hp)+" HP   /   "+RoundToInt(car.mass)+" KG   /   "+RoundToInt(car.vmax)+" KM/H",L+5,835,39,paper,1);
                 Label("Select to buy, install or remove a part",L+5,908,22,steel,3);
@@ -268,7 +268,7 @@ namespace Dustbound
                 float y=275+i*68;
                 Label(title,x,y,23,steel,3);Label(value,W-L,y,26,paper,0,2);art.Rect(x,y+30,W-L-x,1,A(paper,.19f));
             }
-            Stat(0,"Distance",(c.odometer*.001f).ToString("N2")+" km");Stat(1,"Top speed",c.fastest.ToString("F0")+" km/h");
+            Stat(0,"Distance",(c.odometer*.001).ToString("N2")+" km");Stat(1,"Top speed",c.fastest.ToString("F0")+" km/h");
             Stat(2,"Longest drift",c.longest.ToString("F2")+" s");Stat(3,"Stages finished",c.stages.ToString());
             Stat(4,"Best on current route",c.Best(plan) is Record best?RallyRun.Clock(best.seconds):"—");
             Stat(5,"Endless best",c.bestScore.ToString("N0"));Stat(6,"Drift best",c.bestDriftScore.ToString("N0"));

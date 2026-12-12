@@ -12,7 +12,7 @@ namespace Dustbound
             public Rubber tyre;
             public Vector3 contact, normal;
             public bool grounded;
-            public float extension, slip, spin, steering, roll, load;
+            public float extension, slip, spin, steering, roll, load, driveShare;
         }
         public const int RoadLayer=8;
         [System.NonSerialized] public Wheel[] wheels = new Wheel[4];
@@ -74,6 +74,17 @@ namespace Dustbound
             if(damageOn) damage=Clamp01(damage+Max(0,kick-3)*.016f);
             Hit?.Invoke(kick);
         }
+        // Use the last complete contact pair for both wheels. With the optional
+        // limited-slip differential the better loaded tyre gets more of the
+        // same axle torque. The bias is bounded even when a wheel lifts.
+        float TorqueBias(int index) {
+            if((parts&32)==0)return 0;
+            ref var l=ref wheels[index];
+            ref var r=ref wheels[index+1];
+            float left=l.load*l.tyre.longitudinal*(1-.45f*l.spin);
+            float right=r.load*r.tyre.longitudinal*(1-.45f*r.spin);
+            return Clamp((left-right)/Max(.1f,left+right),-.52f,.52f);
+        }
         public void Step(DriveInput input, float dt) {
             var rot=body.rotation;
             Vector3 right=rot*Vector3.right, nose=rot*Vector3.forward, top=rot*Vector3.up;
@@ -109,10 +120,13 @@ namespace Dustbound
             float quarter=spec.mass*.25f;
             Vector3 sum=Vector3.zero;
             planted=0; float spin=0;
+            float frontBias=TorqueBias(0),rearBias=TorqueBias(2);
             // Each contact owns its surface blend, normal force and friction ellipse.
             for(int i=0;i<4;i++) {
                 ref Wheel w=ref wheels[i];
                 bool front=i<2;
+                float bias=front?frontBias:rearBias;
+                w.driveShare=.5f*(front?spec.frontSplit:1-spec.frontSplit)*(i%2==0?1+bias:1-bias);
                 Vector3 hub=body.position+rot*Hub(i);
                 float origin=spec.radius+.46f;
                 Vector3 start=hub+top*.46f;
@@ -138,7 +152,7 @@ namespace Dustbound
                     var longitudinal=Quaternion.AngleAxis(w.steering,hit.normal)*Vector3.ProjectOnPlane(nose,hit.normal).normalized;
                     var lateral=Vector3.Cross(hit.normal,longitudinal);
                     float u=Vector3.Dot(vel,longitudinal), l=Vector3.Dot(vel,lateral);
-                    float drive=throttle*thrust*2*(front?spec.frontSplit:1-spec.frontSplit);
+                    float drive=throttle*thrust*4*w.driveShare;
                     float brake=braking*library.brakeStrength*((parts&8)!=0?1.26f:1)*(front?1.12f:.88f);
                     float lockRear=front?0:hand;
                     brake+=lockRear*library.handbrakeBite;

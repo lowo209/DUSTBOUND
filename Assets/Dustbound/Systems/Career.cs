@@ -22,8 +22,11 @@ namespace Dustbound
     {
         public int version=1,selected,garage=1,credits=400,earned,badges,stages,gold,cleanStages;
         public int bestScore,bestDriftScore;
-        public float odometer,endless,fastest,longest;
-        public float[] driven=new float[6], regions=new float[5];
+        // The per-step increments are centimetres. Double precision keeps the
+        // odometer moving accurately even after thousands of kilometres.
+        public double odometer,endless;
+        public float fastest,longest;
+        public double[] driven=new double[6], regions=new double[5];
         public Outfit[] outfits=new Outfit[6];
         public List<Record> records=new List<Record>();
         public Preferences options=new Preferences();

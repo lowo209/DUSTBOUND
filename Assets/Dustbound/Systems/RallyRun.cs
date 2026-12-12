@@ -14,7 +14,8 @@ namespace Dustbound
         double clock;
         public float seconds { get => (float)clock; set => clock=value; }
         public float lastSplit {get; private set;}
-        public float metres,progress,drift,chain,combo=1,clean,style,points,bonus,bestSpeed,previousBest;
+        public double metres {get; private set;}
+        public float progress,drift,chain,combo=1,clean,style,points,bonus,bestSpeed,previousBest;
         public float pending,driftGrace,cleanMetres,checkpointClock,wrongWay,highestDrift;
         public int gates,crashes,recoveries,medal,banked,sector=1,drifts;
         public bool done,personalBest,ready;
@@ -90,7 +91,7 @@ namespace Dustbound
                 clean+=dt; cleanMetres+=credit;
                 if(Endless) {
                     var swift=Clamp01((kmh-32)/92);
-                    var average=Clamp01(metres/Max(1,seconds)/30);
+                    var average=Clamp01((float)(metres/Max(1,seconds)/30));
                     var value=credit*(1+.87f*swift+.35f*average+Min(clean/70,.44f));
                     points+=value*combo;
                     if(speed>14)combo=Min(5,combo+dt*.044f);

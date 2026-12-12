@@ -21,8 +21,10 @@ namespace Dustbound
             for(int side=0;side<2;side++) {
                 int sign=side==0?-1:1;
                 for(int n=0;n<Steps;n++) {
-                    if(crossing && n>1 && n<Steps-2)continue;
                     var row=rows[n];
+                    if(row.s%500==0 && row.s>0 && (plan.mode==EventType.TimeAttack || plan.mode==EventType.EndlessRally))
+                        Gate(b,row,n,side);
+                    if(crossing && n>1 && n<Steps-2)continue;
                     var biome=plan.Region(row.s,out var next,out float blend);
                     if(rng.Next()<blend) biome=next;
                     bool snow=biome==Biome.Snow,desert=biome==Biome.Desert, forest=biome==Biome.Forest;
@@ -82,15 +84,6 @@ namespace Dustbound
                         if(side==0)Botany.Hut(b,p,dir,1.23f,Hex(0xc25638));
                         else if(field)Botany.Wind(b,p,ref rng);
                     }
-                    if(row.s%500==0&&row.s>0&&plan.mode!=EventType.FreeDrive) {
-                        Vector3 p=Land(side,n,.7f);
-                        bool finish=plan.mode==EventType.TimeAttack && row.s==StageLength;
-                        b.Box(p+up*2,new Vector3(.072f,4.3f,.072f),InkBlue);
-                        var off=row.side*sign*.44f;
-                        b.Box(p+up*2.66f+off,new Vector3(.87f,2.85f,.03f),finish?InkBlue:signal,dir);
-                        for(int k=0;k<3;k++)b.Box(p+up*(2.5f+k*.38f)+off-row.fwd*.04f,new Vector3(.89f,.16f,.05f),cream,dir*Quaternion.Euler(0,0,15*sign));
-                        if(finish && side==0) Finish(b,row);
-                    }
                     if(row.s%800==28 && side==1) {
                         Vector3 p=Land(side,n,2.7f);
                         b.Tube(p-up*.2f,p+up*4.6f,.042f,.035f,InkBlue,6);
@@ -107,6 +100,19 @@ namespace Dustbound
             b.Box(p,new Vector3(.93f,.81f,.068f),Hex(0xffb52b),q);
             for(int i=-1;i<=1;i+=2)
                 b.Box(p+q*new Vector3(0,i*.16f,-.05f),new Vector3(.54f,.17f,.04f),InkBlue,q*Quaternion.Euler(0,0,-i*sign*43));
+        }
+        void Gate(Shapes b,Knot row,int n,int side) {
+            var up=Vector3.up;
+            int sign=side==0?-1:1;
+            var dir=row.Facing(plan);
+            Vector3 p=Land(side,n,crossing?.40f:.7f);
+            bool finish=plan.mode==EventType.TimeAttack && row.s==StageLength;
+            b.Box(p+up*2,new Vector3(.072f,4.3f,.072f),InkBlue);
+            // Keep the flag on the driver's side of a bridge's truss.
+            var off=row.side*sign*(crossing?-.44f:.44f);
+            b.Box(p+up*2.66f+off,new Vector3(.87f,2.85f,.03f),finish?InkBlue:signal,dir);
+            for(int k=0;k<3;k++)b.Box(p+up*(2.5f+k*.38f)+off-row.fwd*.04f,new Vector3(.89f,.16f,.05f),cream,dir*Quaternion.Euler(0,0,15*sign));
+            if(finish && side==0)Finish(b,row);
         }
         void Finish(Shapes b,Knot row) {
             Quaternion q=Quaternion.LookRotation(row.fwd);

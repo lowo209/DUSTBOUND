@@ -7,8 +7,8 @@ using Object=UnityEngine.Object;
 
 public class Handling:IGround
 {
-    Surface s; bool split;
-    public Surface Sample(Vector3 p)=>split && p.x>0?Surface.Grass:s;
+    Surface s; bool split; float seam;
+    public Surface Sample(Vector3 p)=>split && p.x>seam?Surface.Grass:s;
     const float dt=.01f;
     static Vector3 start=new Vector3(0,1200,0);
     public static string Measure() {
@@ -40,6 +40,7 @@ public class Handling:IGround
                     if(!float.IsFinite(car.speed) || car.body.position.y<1199 || car.body.position.y>1201) throw new Exception("Stability failure");
                 }
                 if(i==0) {
+                    float shortest=0;
                     foreach(Surface kind in Enum.GetValues(typeof(Surface))) {
                         reset(kind);
                         for (int n=0;n<500;n++) tick(0,1);
@@ -47,6 +48,8 @@ public class Handling:IGround
                         reset(kind,20);
                         int ticks=0;
                         do { tick(0,0,1); } while(car.speed>.45f && ++ticks<1000);
+                        if(kind==Surface.Asphalt)shortest=car.body.position.z;
+                        else if(car.body.position.z<=shortest||ticks>=1000)throw new Exception("Unexpected stopping distance "+kind);
                         report.AppendLine($"{kind}: {kph:F1} km/h at 5s, 72-0 {car.body.position.z:F1}m");
                     }
                     reset(Surface.Asphalt,15);map.split=true;
@@ -66,7 +69,32 @@ public class Handling:IGround
                     tick(n<58?.83f:n<105?-.48f:0,n<45?.28f:.77f,0,n>12&&n<44?1:0);
                     best=Max(best,Abs(car.angle));
                 }
+                float carExit=car.angle;
                 report.AppendLine($"{car.spec.name} asphalt 0-100 {dt*runUp:F2}s, gravel 6s {accel:F1} km/h, drift {best:F1}, exit {car.angle:F1}, {car.speed*3.6f:F1} km/h, heading {DeltaAngle(0,car.body.rotation.eulerAngles.y):F0}");
+                Object.DestroyImmediate(go);
+                if(best<22 || best>72 || Abs(carExit)>6)throw new Exception("Unstable drift recovery");
+            }
+            // Repeat identical mixed-surface launches with and without the differential.
+            // Keep each side on a fixed surface even if the car yaws away from the seam.
+            for(int k=0;k<2;k++){
+                go=new GameObject("Mixed traction");
+                var car=go.AddComponent<RallyCar>();car.Prepare(library,0,map,k==0?0:32);
+                car.body.interpolation=RigidbodyInterpolation.None;
+                map.s=Surface.Asphalt;map.split=true;
+                car.Place(start,Quaternion.identity);
+                Physics.SyncTransforms();
+                float share=0;
+                for(int n=0;n<100;n++){
+                    map.seam=car.body.position.x;
+                    car.Step(new DriveInput(0,.61f),dt);
+                    float sum=0;
+                    foreach(var wheel in car.wheels)sum+=wheel.driveShare;
+                    if(Abs(1-sum)>.0001f)throw new Exception("Lost drive torque");
+                    share+=car.wheels[0].driveShare/100;
+                    Physics.Simulate(dt);
+                }
+                report.AppendLine($"Split launch LSD={k} left share {share:P1}, at 1s {car.speed*3.6f:F1} km/h");
+                if(k==0?Abs(share-.5f)>.001f:share<.55f)throw new Exception("Unexpected torque bias");
                 Object.DestroyImmediate(go);
             }
             return report.ToString();
