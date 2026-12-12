@@ -1,0 +1,75 @@
+using UnityEngine;
+using Dustbound;
+using System.Text;
+using System;
+using static UnityEngine.Mathf;
+using Object=UnityEngine.Object;
+
+public class Handling:IGround
+{
+    Surface s; bool split;
+    public Surface Sample(Vector3 p)=>split && p.x>0?Surface.Grass:s;
+    const float dt=.01f;
+    static Vector3 start=new Vector3(0,1200,0);
+    public static string Measure() {
+        var report=new StringBuilder();
+        var library=UnityEditor.AssetDatabase.LoadAssetAtPath<RallyTuning>("Assets/Dustbound/Resources/Handling.asset");
+        bool temporary=!library;
+        if(!library) library=ScriptableObject.CreateInstance<RallyTuning>();
+        var road=new GameObject("Test path");
+        road.layer=RallyCar.RoadLayer;road.transform.position=start-Vector3.up;
+        road.AddComponent<BoxCollider>().size=new Vector3(1500,2,1500);
+        var original=Physics.simulationMode;
+        Physics.simulationMode=SimulationMode.Script;
+        GameObject go=null;
+        try {
+            var map=new Handling();
+            for(int i=0;i<6;i++) {
+                go=new GameObject("Chassis");
+                var car=go.AddComponent<RallyCar>();car.Prepare(library,i,map);
+                car.body.interpolation=RigidbodyInterpolation.None;
+                void reset(Surface kind,float velocity=0) {
+                    map.s=kind;map.split=false;
+                    car.Place(start,Quaternion.identity);
+                    Physics.SyncTransforms();
+                    car.body.linearVelocity=new Vector3(0,0,velocity);
+                }
+                void tick(float x,float y,float b=0,float h=0) {
+                    car.Step(new DriveInput(x,y,b,h),dt);
+                    Physics.Simulate(dt);
+                    if(!float.IsFinite(car.speed) || car.body.position.y<1199 || car.body.position.y>1201) throw new Exception("Stability failure");
+                }
+                if(i==0) {
+                    foreach(Surface kind in Enum.GetValues(typeof(Surface))) {
+                        reset(kind);
+                        for (int n=0;n<500;n++) tick(0,1);
+                        float kph=car.speed*3.6f;
+                        reset(kind,20);
+                        int ticks=0;
+                        do { tick(0,0,1); } while(car.speed>.45f && ++ticks<1000);
+                        report.AppendLine($"{kind}: {kph:F1} km/h at 5s, 72-0 {car.body.position.z:F1}m");
+                    }
+                    reset(Surface.Asphalt,15);map.split=true;
+                    for(int n=0;n<55;n++) tick(0,0,1);
+                    report.AppendLine($"Split {car.wheels[0].surface}/{car.wheels[1].surface}, yaw {Mathf.DeltaAngle(0,car.body.rotation.eulerAngles.y):F2}");
+                }
+                reset(Surface.Gravel);
+                float best=0;
+                for(int n=0;n<600;n++) tick(0,1);
+                float accel=car.speed*3.6f;
+                reset(Surface.Gravel,18);
+                for(int n=0;n<340;n++){
+                    tick(n<58?.83f:n<105?-.48f:0,n<45?.28f:.77f,0,n>12&&n<44?1:0);
+                    best=Max(best,Abs(car.angle));
+                }
+                report.AppendLine($"{car.spec.name} gravel 6s {accel:F1} km/h, drift {best:F1}, exit {car.angle:F1}, {car.speed*3.6f:F1} km/h, heading {DeltaAngle(0,car.body.rotation.eulerAngles.y):F0}");
+                Object.DestroyImmediate(go);
+            }
+            return report.ToString();
+        } finally {
+            if(go) Object.DestroyImmediate(go);
+            Object.DestroyImmediate(road); if(temporary) Object.DestroyImmediate(library);
+            Physics.simulationMode=original;
+        }
+    }
+}

@@ -1,0 +1,220 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d3aef3841711e8f4481818698d2c3db8, type: 3}
+  m_Name: Handling
+  m_EditorClassIdentifier: Assembly-CSharp::Dustbound.RallyTuning
+  surfaces:
+  - name: Asphalt
+    longitudinal: 1.33
+    lateral: 1.42
+    braking: 1.43
+    drag: 0.16
+    cornering: 10
+    roughness: 0
+    slide: 0.9
+  - name: Gravel
+    longitudinal: 1.04
+    lateral: 1.09
+    braking: 1.02
+    drag: 0.37
+    cornering: 7.4
+    roughness: 0.42
+    slide: 0.8
+  - name: Dirt
+    longitudinal: 0.92
+    lateral: 0.91
+    braking: 0.88
+    drag: 0.54
+    cornering: 6.1
+    roughness: 0.5
+    slide: 0.77
+  - name: Sand
+    longitudinal: 0.76
+    lateral: 0.76
+    braking: 0.77
+    drag: 1.85
+    cornering: 5.6
+    roughness: 0.24
+    slide: 0.74
+  - name: Grass
+    longitudinal: 0.74
+    lateral: 0.64
+    braking: 0.69
+    drag: 1.1
+    cornering: 4.7
+    roughness: 0.73
+    slide: 0.7
+  - name: Mud
+    longitudinal: 0.57
+    lateral: 0.62
+    braking: 0.6
+    drag: 1.52
+    cornering: 4.5
+    roughness: 0.95
+    slide: 0.65
+  - name: Snow
+    longitudinal: 0.65
+    lateral: 0.59
+    braking: 0.54
+    drag: 0.45
+    cornering: 3.8
+    roughness: 0.17
+    slide: 0.74
+  cars:
+  - name: KITE 16
+    category: Compact hatch
+    character: Light steering, forgiving on loose roads
+    drive: 0
+    price: 0
+    mass: 955
+    hp: 162
+    launch: 8.35
+    vmax: 181
+    boost: 0
+    frontSplit: 1
+    wheelbase: 2.37
+    track: 1.48
+    radius: 0.315
+    length: 3.74
+    height: 1.43
+    steer: 35
+    response: 3.4
+    grip: 1.04
+    rearBite: 1.09
+    spring: 209
+    damper: 19
+    travel: 0.19
+    balance: 1.02
+  - name: RIVA S
+    category: Classic coupe
+    character: Rear-drive balance for long slides
+    drive: 1
+    price: 700
+    mass: 1090
+    hp: 212
+    launch: 8.6
+    vmax: 206
+    boost: 0.08
+    frontSplit: 0
+    wheelbase: 2.54
+    track: 1.54
+    radius: 0.325
+    length: 4.28
+    height: 1.31
+    steer: 38
+    response: 3.85
+    grip: 1.01
+    rearBite: 0.91
+    spring: 226
+    damper: 18
+    travel: 0.17
+    balance: 0.74
+  - name: VANTA 4
+    category: Rally sedan
+    character: Planted through fast sweeping turns
+    drive: 2
+    price: 1400
+    mass: 1320
+    hp: 286
+    launch: 9.25
+    vmax: 220
+    boost: 0.15
+    frontSplit: 0.46
+    wheelbase: 2.63
+    track: 1.59
+    radius: 0.34
+    length: 4.49
+    height: 1.43
+    steer: 33
+    response: 3.6
+    grip: 1.09
+    rearBite: 1.025
+    spring: 248
+    damper: 21
+    travel: 0.19
+    balance: 0.99
+  - name: TEMPEST T
+    category: Turbo special
+    character: Late turbo surge, lively rear axle
+    drive: 1
+    price: 2100
+    mass: 1050
+    hp: 331
+    launch: 11.4
+    vmax: 231
+    boost: 0.52
+    frontSplit: 0
+    wheelbase: 2.41
+    track: 1.62
+    radius: 0.34
+    length: 4.01
+    height: 1.35
+    steer: 37
+    response: 4.3
+    grip: 1.06
+    rearBite: 0.94
+    spring: 251
+    damper: 19
+    travel: 0.18
+    balance: 0.73
+  - name: MESA X
+    category: Trail buggy
+    character: Long travel and low-end punch
+    drive: 2
+    price: 2600
+    mass: 821
+    hp: 198
+    launch: 10.15
+    vmax: 174
+    boost: 0.04
+    frontSplit: 0.36
+    wheelbase: 2.59
+    track: 1.71
+    radius: 0.413
+    length: 3.86
+    height: 1.61
+    steer: 39
+    response: 3.15
+    grip: 1.03
+    rearBite: 1.04
+    spring: 141
+    damper: 16
+    travel: 0.31
+    balance: 0.89
+  - name: ION RS
+    category: Works prototype
+    character: Rapid changes of direction, high grip
+    drive: 2
+    price: 4200
+    mass: 1190
+    hp: 407
+    launch: 12.6
+    vmax: 256
+    boost: 0.29
+    frontSplit: 0.42
+    wheelbase: 2.65
+    track: 1.69
+    radius: 0.355
+    length: 4.45
+    height: 1.26
+    steer: 32
+    response: 4.55
+    grip: 1.17
+    rearBite: 1
+    spring: 305
+    damper: 23
+    travel: 0.16
+    balance: 0.98
+  yawControl: 1
+  brakeStrength: 15
+  handbrakeBite: 9.8
+  aeroLoad: 0.0023
