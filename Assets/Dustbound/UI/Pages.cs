@@ -222,15 +222,17 @@ namespace Dustbound
                 Row("Pace notes",o.notes?"On":"Off",y+375);
                 Row("Chase distance",Pct(o.chaseDistance),y+450);
                 Row("Look into turns",Pct(o.cornerLook),y+525);
+                Row("Time Attack ghost",o.ghost?"On":"Off",y+600);
                 string info=focus switch {
                     1=>"Ignore small stick movements near the centre",
                     2=>"Adds countersteer to help catch a slide",
                     5=>"Corner grades run from 1 (tight) to 4 (fast)",
                     6=>"Changes the distance of all three chase views",
                     7=>"Shift the view gently toward the next corner",
+                    8=>"Follow your fastest drive on this route",
                     _=>"Hold V or LB to look behind you"
                 };
-                Label(info,L+4,907,22,steel,3);
+                Label(info,L+4,936,21,steel,3);
                 Help();
             }
         }

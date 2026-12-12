@@ -176,6 +176,7 @@ namespace Dustbound
                         case 5:o.notes=!o.notes;break;
                         case 6:o.chaseDistance=Clamp((Round(o.chaseDistance*20)+dx)*.05f,.8f,1.3f);break;
                         case 7:o.cornerLook=Step(o.cornerLook,dx);break;
+                        case 8:o.ghost=!o.ghost;break;
                     }
                     g.ApplyPreferences();g.Save();break;
                 case Page.Challenges:g.Back();break;

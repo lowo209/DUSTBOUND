@@ -47,6 +47,7 @@ namespace Dustbound
                 for(int s=96;s<section;s+=96)g.road.Stream(s,g.road.Get(s).p,2);
                 g.ResetAt(section);
             }
+            if(g.reference!=null)Save($"Ghost available={g.reference.Available} previous={g.run.previousBest:F2}");
             float before=g.run.seconds;
             while((g.loc.distance<captureAt||g.run.seconds<warm)&&g.run.seconds-before<65)yield return null;
             var song=GameObject.Find("Wayward").GetComponent<AudioSource>();
@@ -79,7 +80,7 @@ namespace Dustbound
                 }
                 drift=Max(drift,Abs(g.car.angle));if(g.car.planted==0)air++;
                 if(Abs(g.loc.offset)>g.loc.half)off+=Time.deltaTime;
-                if(k%Max(1,fps/6)==0)Save($"t={g.run.seconds-t0:F2} {k} s={g.loc.distance:F1} v={g.car.speed*3.6f:F1} x={g.loc.offset:F1} slip={g.car.angle:F1} turn={g.car.steer:F2} h={g.car.hand:F1} planted={g.car.planted} damage={g.car.damage:F2} prog={g.run.Total}");
+                if(k%Max(1,fps/6)==0)Save($"t={g.run.seconds-t0:F2} {k} s={g.loc.distance:F1} v={g.car.speed*3.6f:F1} x={g.loc.offset:F1} slip={g.car.angle:F1} turn={g.car.steer:F2} h={g.car.hand:F1} planted={g.car.planted} damage={g.car.damage:F2} prog={g.run.Total} ghost={g.reference?.Visible} delta={g.reference?.delta:F2}");
                 k++;
             }
             if(film){

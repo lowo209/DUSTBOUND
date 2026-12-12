@@ -39,6 +39,21 @@ namespace Dustbound
                     art.Rect(56,205,311,5,A(night,.78f));art.Rect(56,205,311*Clamp01(where.distance/2000),5,vermilion);
                 }
             }
+            if(run.Timed){
+                string line="GATES   "+run.gates+" / 4";
+                Color pace=paper;
+                if(g.reference!=null && g.reference.Available && !run.ready && where.distance>=5){
+                    float gap=g.reference.delta;
+                    line="PB   "+(gap>=0?"+":"−")+Abs(gap).ToString("F2")+" S";
+                    pace=gap<=0?mint:amber;
+                }
+                art.Rect(55,216,243,40,A(night,.73f),8);
+                Label(line,79,235,20,pace);
+                if(run.checkpointClock>0 && run.gates>0) {
+                    art.Rect(W*.5f-214,268,421,48,A(night,.84f),10);
+                    Label("GATE  "+run.gates+" / 4      "+RallyRun.Clock(run.seconds-(1.8f-run.checkpointClock)),W*.5f,291,22,mint,0,1);
+                }
+            }
             if(run.Endless||run.DriftMode) {
                 art.Rect(55,207,233,38,A(night,.65f),7);
                 Label((run.metres/1000).ToString("F2")+" KM",81,225,19,paper);

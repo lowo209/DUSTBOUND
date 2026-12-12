@@ -56,6 +56,3 @@ public static class RoadChecks {
         return dump.ToString()+string.Join(" ",hist)+"|"+string.Join(" ",misses)+"|"+$"{joints} wheel probes, {gaps} missed, peak height error {maxError:F3}m, {road.Count} sectors, shifts={road.shifts}, {sw.ElapsedMilliseconds}ms total, worst stream {max*1000d/System.Diagnostics.Stopwatch.Frequency:F2}ms";
     }
 }
-
-
-

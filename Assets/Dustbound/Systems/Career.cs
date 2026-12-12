@@ -11,7 +11,7 @@ namespace Dustbound
     {
         public int quality=2,limit=120,resolution=0,camera,screen;
         public float steering=1,deadZone=.12f,assist=.75f,fov=56,volume=.72f,music=.37f,effects=.83f;
-        public bool damage,notes=true;
+        public bool damage,notes=true,ghost=true;
         public float chaseDistance=1, cornerLook=.65f;
     }
     [Serializable]

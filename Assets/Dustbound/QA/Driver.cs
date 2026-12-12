@@ -128,9 +128,10 @@ namespace Dustbound
                 g.plan.profile=(Route)int.Parse(Arg("-dustProfile","1"));
                 g.plan.weather=(Weather)int.Parse(Arg("-dustWeather","0"));
                 g.plan.start=(Biome)int.Parse(Arg("-dustBiome","0"));
-                g.career.selected=int.Parse(Arg("-dustCar","0"));
+                g.career.selected=int.Parse(Arg("-dustCar","0"));g.career.garage|=1<<g.career.selected;
                 g.prefs.quality=int.Parse(Arg("-dustQuality","2"));g.prefs.limit=-1;
                 g.Generate();g.StartRun();steer=true;
+                Save($"Start stage ghost={g.reference.Available} previousBest={g.run.previousBest:F2} first={g.road.First}");
                 int seconds=int.Parse(Arg("-dustLength","55"));
                 yield return new WaitForSecondsRealtime(3);
                 start=Time.realtimeSinceStartup;
@@ -153,6 +154,7 @@ namespace Dustbound
                 Save($"RESULT {Screen.width}x{Screen.height} quality={g.prefs.quality} duration={duration:F2}s frames={frames.Count} rendered={rendered} mean={frames.Count/duration:F1}fps p50={pct(.50f):F2}ms p95={pct(.95f):F2}ms p99={pct(.99f):F2}ms worst={pct(1):F2}ms >16.67ms={frames.FindAll(t=>t>16.667f).Count} gc={System.GC.CollectionCount(0)-gc}");
                 Save($"distance={g.loc.distance:F1}m time={g.run.seconds:F2}s gates={g.run.gates} crashes={g.run.crashes} recovery={g.run.recoveries} airframes={air} peakDrift={drift:F1} offroad={off:F2}s streamed={g.road.streamed} finish={g.run.done}");
             }
+            if(g.reference!=null) Save($"Replay ghost={g.reference.Available} delta={g.reference.delta:F2} PB={g.run.personalBest}");
             Save($"Audio end playing={channel.isPlaying} t={channel.time:F2}");
             g.Save();
             yield return new WaitForSecondsRealtime(.7f);

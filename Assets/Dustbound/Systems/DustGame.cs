@@ -18,6 +18,7 @@ namespace Dustbound
         public Look lightRig {get;private set;}
         public Ridges hills {get;private set;}
         public RallyRun run {get;private set;}
+        public BestDrive reference {get;private set;}
         public Location loc {get;private set;}
         public Page page {get;private set;}
         public bool InBay=>page==Page.Garage || page==Page.Paint || page==Page.Tune;
@@ -52,7 +53,7 @@ namespace Dustbound
             saveFile=Career.FileName;
             
             #if DUSTBOUND_QA
-            bench=gameObject.AddComponent<Driver>();saveFile=Driver.Sandbox;career=Career.Fresh();
+            bench=gameObject.AddComponent<Driver>();saveFile=Driver.Sandbox;career=Career.Load(saveFile);
             #else
             career=Career.Load(saveFile);
             #endif
@@ -145,6 +146,7 @@ namespace Dustbound
             car=new GameObject(machine.name).AddComponent<RallyCar>();
             car.Prepare(handling,preview,road,trim.parts,trim.Ride);car.Hit=run.Impact;car.Hit+=sounds.Crash;
             shell=new Coachwork(car.transform,car.spec,preview,trim,lightRig);
+            if(run.Timed)reference=new BestDrive(this,saveFile);
             ApplyPreferences();ResetAt(0);
             if(run.ready) {
                 car.body.position-=car.transform.up*.064f;
@@ -161,6 +163,7 @@ namespace Dustbound
             Save();
             if(car){car.gameObject.SetActive(false);Destroy(car.gameObject);}
             shell?.Dispose();shell=null;car=null;
+            reference?.Dispose();reference=null;
             run=null;podium.gameObject.SetActive(true);
             if(road.First!=-4)Generate();
             preview=career.selected;
@@ -283,6 +286,7 @@ namespace Dustbound
             else stuck=0;
             if(stuck>1.8f || car.body.position.y<loc.p.y-30)Recover();
             run.Tick(dt,car,loc,road);
+            reference?.Record();
             if(run.done){Switch(Page.Results);Save();}
         }
         void LateUpdate(){
@@ -303,6 +307,7 @@ namespace Dustbound
                     hills.Move(view.transform.position);
                 }
             }
+            reference?.Follow();
             var subject=InRun?car.transform:podium;
             Shader.SetGlobalVector("_DBCar",subject.position);Shader.SetGlobalVector("_DBRight",subject.right);
             Shader.SetGlobalVector("_DBForward",subject.forward);
@@ -311,7 +316,7 @@ namespace Dustbound
         }
         void OnDestroy(){
             Time.timeScale=1;Cursor.visible=true;
-            sounds?.Release();spray?.Release();shell?.Dispose();road?.Dispose();hills?.Release();bay?.Release();lightRig?.Release();
+            reference?.Dispose();sounds?.Release();spray?.Release();shell?.Dispose();road?.Dispose();hills?.Release();bay?.Release();lightRig?.Release();
         }
     }
 }
