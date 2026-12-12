@@ -144,7 +144,9 @@ namespace Dustbound
             if (done)
                 return;
             ready = false;
-            clock += dt;
+            // The engine serializes 0.01 s a few nanoseconds below 10 ms.
+            // Quantize only the stopwatch so an event ends on the intended tick.
+            clock += System.Math.Round((double)dt, 6);
             noteTime = Max(0, noteTime - dt);
             checkpointClock = Max(0, checkpointClock - dt);
             float speed = car.speed,

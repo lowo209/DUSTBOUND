@@ -110,7 +110,14 @@ namespace Dustbound
             }
             if (run.ready)
             {
-                float prompt = g.rig.mode == 3 ? 204 : 87;
+                // Project the starting arch so the instruction never covers its lights.
+                float prompt = 85;
+                var header = g.road.Get(6).p;
+                var lens = g.rig.camera;
+                float high = H * (1 - lens.WorldToViewportPoint(header + Vector3.up * 4.86f).y);
+                float low = H * (1 - lens.WorldToViewportPoint(header + Vector3.up * 3.60f).y);
+                if (high < prompt + 49 && low > prompt - 49)
+                    prompt = Min(low + 54, H * .38f);
                 art.Rect(W * .5f - 238, prompt - 30, 476, 61, A(night, .91f), 12);
                 Label(
                     padActive ? "RT    ACCELERATE TO START" : "W    ACCELERATE TO START",
@@ -145,7 +152,7 @@ namespace Dustbound
                 string keys = padActive
                     ? "RT   Gas       LT   Brake       A   Handbrake       Y   Reset       MENU   Pause"
                     : "W   Gas       S   Brake       SPACE   Handbrake       R   Reset       ESC   Pause";
-                float hint = H - (g.rig.mode == 1 ? 47 : 86);
+                float hint = H - 63;
                 art.Rect(W * .5f - 367, hint - 25, 734, 51, A(night, .72f), 10);
                 Label(keys, W * .5f, hint, 20, paper, 0, 1);
             }

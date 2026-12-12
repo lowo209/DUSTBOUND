@@ -18,6 +18,8 @@ namespace Dustbound
         float slope,
             lift,
             apex;
+        float clearance = 1;
+        int previousRig = -1;
         public float lookAhead = .64f;
         public Highway route;
         public Location location;
@@ -54,9 +56,13 @@ namespace Dustbound
             focus = desired;
             focus.y -= Clamp(delta * Exp(-dt * 10), -.42f, .42f);
             float grade = Clamp(car.planted > 1 ? -Vector3.Dot(car.up, heading) : 0, -.22f, .22f);
-            slope = Lerp(slope, grade, 1 - Exp(-dt * 5.2f));
+            slope = Lerp(slope, car.body.isKinematic ? tr.forward.y : grade, 1 - Exp(-dt * 5.2f));
             lift = Lerp(lift, car.landing * .14f - car.impact * .14f, 1 - Exp(-dt * 15));
             bool rear = Controls.Rear;
+            int rig = rear ? 4 : mode;
+            if (snap || rig != previousRig)
+                clearance = 1;
+            previousRig = rig;
             if (mode == 3 && !rear)
             {
                 t.position = tr.TransformPoint(0, car.spec.height * .87f, car.spec.wheelbase * .35f);
@@ -66,33 +72,34 @@ namespace Dustbound
                 camera.fieldOfView = fov + 10 + km * 6;
                 return;
             }
-            float d =
-                (
-                    (
-                        mode == 2 ? 10.3f
-                        : mode == 1 ? 5.1f
-                        : 7.58f
-                    )
-                    + km * .92f
-                ) * scale;
-            float y =
-                (
-                    (
-                        mode == 2 ? 6.6f
-                        : mode == 1 ? 2.04f
-                        : 3.04f
-                    )
-                    + km * .54f
-                ) * scale;
-            Vector3 behind = rear ? -h : heading;
-            if (rear)
-            {
-                d = 6.9f * scale;
-                y = 2.74f * scale;
-            }
+            float setback =
+                rear ? 6.9f
+                : mode == 2 ? 10.3f
+                : mode == 1 ? 5.39f
+                : 7.58f;
+            float height =
+                rear ? 2.74f
+                : mode == 2 ? 6.6f
+                : mode == 1 ? 2.04f
+                : 3.04f;
+            float d = (setback + (rear ? 0 : km * .92f)) * scale;
+            float y = (height + (rear ? 0 : km * .54f)) * scale;
+            var behind = rear ? -h : heading;
+            camera.fieldOfView = fov + (rig == 2 ? -6 : 0) + km * 6;
+
+            // Reserve the bottom of the view for the tyre contact patch and hints.
+            // A narrower lens needs more room behind a long car. Calculate the
+            // framing in the road plane rather than reacting to individual bumps.
+            float tail = car.spec.length * .5f + .06f;
+            float bottomAngle = Atan(.705f * Tan(camera.fieldOfView * .5f * Deg2Rad));
+            float pitchLimit = (rig == 2 ? 29 : 13) * Deg2Rad;
+            if (rig == 1)
+                d += (car.spec.length - 3.74f) * .5f;
+            d = Max(d, tail + y / Tan(bottomAngle + pitchLimit));
             Vector3 eye = focus - behind * d + up * (y + (rear ? 1 : -1) * slope * d + lift);
             Vector3 anchor = desired + up * 1.2f;
             Vector3 dir = eye - anchor;
+            float available = 1;
             if (
                 Physics.SphereCast(
                     anchor,
@@ -104,7 +111,11 @@ namespace Dustbound
                     QueryTriggerInteraction.Ignore
                 )
             )
-                eye = anchor + dir.normalized * Max(1, hit.distance - .12f);
+                available = Clamp01(Max(1, hit.distance - .12f) / Max(.01f, dir.magnitude));
+            // Retract at once to avoid passing through a tree. Ease out after clearing it.
+            clearance = Min(available, Lerp(clearance, available, 1 - Exp(-dt * 9)));
+            if (clearance < .9999f)
+                eye = anchor + dir * clearance;
             t.position = eye;
             // Look a short way into a corner, without tethering the camera to the centreline.
             float activity = InverseLerp(2, 15, car.forward);
@@ -124,8 +135,12 @@ namespace Dustbound
                 + Vector3.Cross(up, heading) * apex;
             if (rear)
                 target = focus + behind * 3.47f + up * (1.15f - slope * 3.47f);
+            float tailDistance = d - tail;
+            float relativeHeight = y - (rear ? -slope : slope) * tailDistance;
+            float dip = Atan2(relativeHeight, tailDistance) - bottomAngle;
+            float horizontal = Vector3.ProjectOnPlane(target - eye, up).magnitude;
+            target.y = Min(target.y, eye.y - Tan(dip) * horizontal);
             t.rotation = Quaternion.LookRotation(target - eye, up);
-            camera.fieldOfView = fov + (mode == 2 ? -6 : 0) + km * 6;
         }
 
         public void ShiftOrigin(Vector3 delta)

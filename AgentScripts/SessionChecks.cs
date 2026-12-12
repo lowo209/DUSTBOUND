@@ -316,10 +316,16 @@ public static class SessionChecks
             Check(System.Math.Abs(odometer.odometer - 10000100) < .001, "Precision after 10,000 km");
             car.speed = car.forward = 0;
             car.planted = 0;
+            var drift = new RallyRun(Career.Fresh(), new Itinerary { mode = EventType.DriftChallenge }, 0);
+            for (int tick = 0; tick < 8999; tick++)
+                drift.Tick(Time.fixedDeltaTime, car, waypoint, g.road);
+            Check(!drift.done && RallyRun.Clock(drift.seconds) == "01:29.99", "Last playable tick");
+            drift.Tick(Time.fixedDeltaTime, car, waypoint, g.road);
+            Check(drift.done && drift.seconds == 90, "Drift ends at exactly 90 seconds");
             var run = new RallyRun(Career.Fresh(), new Itinerary { mode = EventType.TimeAttack }, 0);
             waypoint.distance = 0;
             for (int i = 0; i < 360000; i++)
-                run.Tick(.01f, car, waypoint, g.road);
+                run.Tick(Time.fixedDeltaTime, car, waypoint, g.road);
             Check(RallyRun.Clock(run.seconds) == "60:00.00", "One hour clock");
             waypoint.distance = 500;
             run.Tick(.01f, car, waypoint, g.road);
