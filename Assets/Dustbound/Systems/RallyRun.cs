@@ -285,10 +285,23 @@ namespace Dustbound
 
         public static int Hundredths(float t) => Max(0, RoundToInt(t * 100));
 
-        public static string Clock(float t)
+        public static string Clock(float t) => FormatClock(Hundredths(t));
+
+        // The HUD can advance a hundred times per second. Write all three fields
+        // directly into the final string, including the leading zeroes.
+        public static string FormatClock(int ticks)
         {
-            int n = Hundredths(t);
-            return $"{n / 6000:00}:{n / 100 % 60:00}.{n % 100:00}";
+            if (ticks >= 600000)
+                return $"{ticks / 6000:00}:{ticks / 100 % 60:00}.{ticks % 100:00}";
+
+            return string.Create(8, ticks, static (s, n) =>
+            {
+                (n / 6000).TryFormat(s, out _, "D2");
+                s[2] = ':';
+                (n / 100 % 60).TryFormat(s.Slice(3), out _, "D2");
+                s[5] = '.';
+                (n % 100).TryFormat(s.Slice(6), out _, "D2");
+            });
         }
     }
 }

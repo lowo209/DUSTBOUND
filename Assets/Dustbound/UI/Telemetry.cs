@@ -9,6 +9,44 @@ namespace Dustbound
     {
         readonly Vector2[] trace = new Vector2[72];
 
+        // Keep only the last displayed value of each instrument. A long drive
+        // uses the same amount of storage as a short one.
+        struct Readout<T>
+            where T : struct, System.IEquatable<T>
+        {
+            T last;
+            string text;
+
+            public string Show(T value, System.Func<T, string> format)
+            {
+                if (text == null || !last.Equals(value))
+                {
+                    last = value;
+                    text = format(value);
+                }
+                return text;
+            }
+        }
+
+        Readout<int> gear,
+            speed,
+            revs,
+            damage,
+            modeName,
+            time,
+            score,
+            kilometres,
+            toFinish,
+            gateCount,
+            gatesPassed,
+            linked,
+            points,
+            difficulty,
+            bendDistance;
+        Readout<(int, int)> comboDistance,
+            split;
+        Readout<(bool, int)> gapLine;
+
         void Hud()
         {
             var car = g.car;
@@ -20,8 +58,8 @@ namespace Dustbound
             art.Wash(W - 499, H - 274, 499, 274, A(night, 0), A(night, .34f), true);
             art.Rect(x - 357, y - 149, 350, 153, A(night, .82f), 28);
             art.Rect(x - 342, y - 129, 62, 70, vermilion, 12);
-            Label(car.gear < 0 ? "R" : car.gear.ToString(), x - 304, y - 97, 49, paper, 1, 1);
-            Label(kph.ToString("000"), x - 112, y - 102, 91, paper, 1, 2);
+            Label(gear.Show(car.gear, static v => v < 0 ? "R" : v.ToString()), x - 304, y - 97, 49, paper, 1, 1);
+            Label(speed.Show(kph, static v => v.ToString("000")), x - 112, y - 102, 91, paper, 1, 2);
             Label("KM/H", x - 93, y - 80, 23, steel, 2);
             for (int i = 0; i < 20; i++)
                 art.Rect(
@@ -36,28 +74,57 @@ namespace Dustbound
                     3
                 );
             Label(Surfaces[(int)car.wheels[0].surface], x - 330, y - 14, 17, steel);
-            Label(RoundToInt(car.rpm / 10) * 10 + " RPM", x - 29, y - 14, 17, paper, 0, 2);
+            Label(
+                revs.Show(RoundToInt(car.rpm / 10) * 10, static v => v + " RPM"),
+                x - 29,
+                y - 14,
+                17,
+                paper,
+                0,
+                2
+            );
             if (o.damage && car.damage > .035f)
-                Label("DAMAGE   " + Pct(car.damage), x - 28, y - 177, 21, amber, 0, 2);
+                Label(
+                    damage.Show(RoundToInt(car.damage * 100), static v => "DAMAGE   " + v + "%"),
+                    x - 28,
+                    y - 177,
+                    21,
+                    amber,
+                    0,
+                    2
+                );
             art.Rect(59, 55, 315, 91, A(night, .82f), 17);
             art.Rect(59, 55, 6, 91, vermilion, 17);
-            Label(Caps(Modes[(int)plan.mode]), 94, 79, 20, steel);
+            Label(modeName.Show((int)plan.mode, static v => Caps(Modes[v])), 94, 79, 20, steel);
+            string distance = run.Timed
+                ? null
+                : kilometres.Show((int)System.Math.Round(run.metres / 10), static v =>
+                    (v / 100d).ToString("F2") + " KM"
+                );
+            string total =
+                run.Endless || run.DriftMode ? score.Show(run.Total, static v => v.ToString("N0") + " PTS") : null;
             string main =
-                run.Timed ? RallyRun.Clock(run.seconds)
-                : run.DriftMode ? RallyRun.Clock(RallyRun.DriftSeconds - run.seconds)
-                : run.Endless ? run.Total.ToString("N0") + " PTS"
-                : (run.metres / 1000).ToString("F2") + " KM";
+                run.Timed || run.DriftMode
+                    ? time.Show(
+                        RallyRun.Hundredths(run.Timed ? run.seconds : RallyRun.DriftSeconds - run.seconds),
+                        static v => RallyRun.FormatClock(v)
+                    )
+                : run.Endless ? total
+                : distance;
             Label(main, 88, 113, 41, paper, 1);
             if (run.Timed || run.DriftMode || run.Endless)
             {
                 art.Rect(55, 152, 311, 49, A(night, .78f), 8);
                 Label(
-                    run.Timed ? Max(0, 2000 - (int)where.distance) + " M TO FINISH"
-                        : run.DriftMode ? run.Total.ToString("N0") + " PTS"
-                        : run.combo.ToString("F1")
-                            + "×      /      "
-                            + Max(0, run.sector * 500 - (int)where.distance)
-                            + " M",
+                    run.Timed
+                            ? toFinish.Show(Max(0, Itinerary.StageLength - (int)where.distance), static v =>
+                                v + " M TO FINISH"
+                            )
+                        : run.DriftMode ? total
+                        : comboDistance.Show(
+                            (RoundToInt(run.combo * 10), Max(0, run.sector * 500 - (int)where.distance)),
+                            static v => (v.Item1 / 10f).ToString("F1") + "×      /      " + v.Item2 + " M"
+                        ),
                     83,
                     176,
                     23,
@@ -71,12 +138,14 @@ namespace Dustbound
             }
             if (run.Timed)
             {
-                string line = "GATES   " + run.gates + " / 4";
+                string line = gateCount.Show(run.gates, static v => "GATES   " + v + " / 4");
                 Color pace = paper;
                 if (g.reference != null && g.reference.Available && !run.ready && where.distance >= 5)
                 {
                     float gap = g.reference.delta;
-                    line = "PB   " + (gap >= 0 ? "+" : "−") + Abs(gap).ToString("F2") + " S";
+                    line = gapLine.Show((gap >= 0, RallyRun.Hundredths(Abs(gap))), static v =>
+                        "PB   " + (v.Item1 ? "+" : "−") + (v.Item2 / 100d).ToString("F2") + " S"
+                    );
                     pace = gap <= 0 ? mint : amber;
                 }
                 art.Rect(55, 216, 243, 40, A(night, .73f), 8);
@@ -85,7 +154,9 @@ namespace Dustbound
                 {
                     art.Rect(W * .5f - 214, 268, 421, 48, A(night, .84f), 10);
                     Label(
-                        "GATE  " + run.gates + " / 4      " + RallyRun.Clock(run.lastSplit),
+                        split.Show((run.gates, RallyRun.Hundredths(run.lastSplit)), static v =>
+                            "GATE  " + v.Item1 + " / 4      " + RallyRun.FormatClock(v.Item2)
+                        ),
                         W * .5f,
                         291,
                         22,
@@ -98,9 +169,9 @@ namespace Dustbound
             if (run.Endless || run.DriftMode)
             {
                 art.Rect(55, 207, 233, 38, A(night, .65f), 7);
-                Label((run.metres / 1000).ToString("F2") + " KM", 81, 225, 19, paper);
+                Label(distance, 81, 225, 19, paper);
                 if (run.Endless)
-                    Label(run.gates + "   GATES", 272, 225, 18, steel, 0, 2);
+                    Label(gatesPassed.Show(run.gates, static v => v + "   GATES"), 272, 225, 18, steel, 0, 2);
             }
             if (o.notes && !Controls.Rear)
             {
@@ -137,8 +208,23 @@ namespace Dustbound
             else if (run.pending > 13)
             {
                 art.Rect(W * .5f - 157, 183, 300, 67, A(night, .84f), 14);
-                Label(run.chain > 0 ? "LINK  ×" + (run.chain + 1) : "DRIFT", W * .5f - 129, 216, 25, amber, 2);
-                Label("+" + RoundToInt(run.pending), W * .5f + 113, 212, 44, paper, 1, 2);
+                Label(
+                    linked.Show((int)run.chain, static v => v > 0 ? "LINK  ×" + (v + 1) : "DRIFT"),
+                    W * .5f - 129,
+                    216,
+                    25,
+                    amber,
+                    2
+                );
+                Label(
+                    points.Show(RoundToInt(run.pending), static v => "+" + v),
+                    W * .5f + 113,
+                    212,
+                    44,
+                    paper,
+                    1,
+                    2
+                );
                 art.Rect(W * .5f - 157, 249, 300 * Clamp01(run.driftGrace / .51f), 4, amber);
             }
             else if (run.noteTime > 0 || run.wrongWay > .9f)
@@ -217,8 +303,8 @@ namespace Dustbound
             }
             else
                 ink.Arrow(x - 75, y, 19, night, side);
-            Label(grade.ToString(), x - 12, y - 3, 42, paper, 1, 1);
-            Label(toGo == 0 ? "NOW" : toGo + " M", x + 50, y, 21, paper, 0, 1);
+            Label(difficulty.Show(grade, static v => v.ToString()), x - 12, y - 3, 42, paper, 1, 1);
+            Label(bendDistance.Show(toGo, static v => v == 0 ? "NOW" : v + " M"), x + 50, y, 21, paper, 0, 1);
         }
     }
 }
