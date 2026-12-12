@@ -6,7 +6,9 @@ namespace Dustbound
     public sealed class Ridges
     {
         readonly MeshFilter hills;
+        public readonly int seed;
         public Ridges(Look look,int seed) {
+            this.seed=seed;
             var b=new Shapes();var rng=new Dice(seed+5623);
             int steps=112;
             Vector3[,] rim=new Vector3[steps+1,6];

@@ -101,9 +101,13 @@ namespace Dustbound
             #endif
         }
         public void Generate() {
-            if(road!=null)road.Dispose();
-            if(hills!=null)hills.Release();
-            road=new Highway(plan,lightRig);rig.route=road; hills=new Ridges(lightRig,plan.seed);
+            if(road==null)road=new Highway(plan,lightRig);
+            else road.Regenerate();
+            if(hills==null||hills.seed!=plan.seed){
+                hills?.Release();
+                hills=new Ridges(lightRig,plan.seed);
+            }
+            rig.route=road;
             road.Stream(0,Vector3.zero,prefs.quality);
             refresh=0;Background();
         }
@@ -290,6 +294,7 @@ namespace Dustbound
             if(run.done){Switch(Page.Results);Save();}
         }
         void LateUpdate(){
+            if(!InBay && refresh<=0)road.Decorate(InRun?car.transform.position:Vector3.zero,prefs.quality);
             if(InRun) {
                 if(page==Page.Race){
                     shell.Animate(car);

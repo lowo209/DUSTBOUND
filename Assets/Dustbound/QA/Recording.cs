@@ -58,6 +58,10 @@ namespace Dustbound
                 Save("Audio "+AudioSettings.outputSampleRate+" x "+channelCount+" st="+AudioRenderer.Start());
                 song.time=Value("MusicTime",10);g.prefs.music=Value("Music",60)*.01f;
             }
+            int shifts=g.road.shifts;
+            var region=g.plan.Region(0);
+            float maxGap=0,peakStep=0;
+            Vector3 prevCam=lens.transform.position-g.car.transform.position;
             float t0=g.run.seconds;
             int k=0;
             var eof=new WaitForEndOfFrame();
@@ -80,13 +84,25 @@ namespace Dustbound
                 }
                 drift=Max(drift,Abs(g.car.angle));if(g.car.planted==0)air++;
                 if(Abs(g.loc.offset)>g.loc.half)off+=Time.deltaTime;
-                if(k%Max(1,fps/6)==0)Save($"t={g.run.seconds-t0:F2} {k} s={g.loc.distance:F1} v={g.car.speed*3.6f:F1} x={g.loc.offset:F1} slip={g.car.angle:F1} turn={g.car.steer:F2} h={g.car.hand:F1} planted={g.car.planted} damage={g.car.damage:F2} prog={g.run.Total} ghost={g.reference?.Visible} delta={g.reference?.delta:F2}");
+                if(g.run.blocked>2.1f && !film)g.Recover();
+                var cameraRel=lens.transform.position-g.car.transform.position;
+                float camStep=(cameraRel-prevCam).magnitude;
+                peakStep=Max(peakStep,camStep);maxGap=Max(maxGap,cameraRel.magnitude);
+                if(shifts!=g.road.shifts) {
+                    shifts=g.road.shifts;
+                    Save($"Origin {shifts} at {g.loc.distance:F1} planted={g.car.planted} gap={cameraRel.magnitude:F3} change={camStep:F3}");
+                }
+                prevCam=cameraRel;
+                var area=g.plan.Region((int)g.loc.distance);
+                if(region!=area){region=area;Save($"Tour {area} {g.loc.distance:F1} count={g.road.Count} ms={System.GC.GetTotalMemory(false)/1048576d:F1}");}
+                if(k%Max(1,duration>=100?fps*4:fps/6)==0)Save($"t={g.run.seconds-t0:F2} {k} s={g.loc.distance:F1} v={g.car.speed*3.6f:F1} x={g.loc.offset:F1} slip={g.car.angle:F1} turn={g.car.steer:F2} h={g.car.hand:F1} planted={g.car.planted} damage={g.car.damage:F2} prog={g.run.Total} ghost={g.reference?.Visible} delta={g.reference?.delta:F2}");
                 k++;
             }
             if(film){
                 AudioRenderer.Stop();soundtrack.Dispose();Destroy(frame);
             }
             Time.captureFramerate=0;
+            Save($"Route shifts={shifts}, sectors={g.road.Count}, builds={g.road.streamed}, max camera distance={maxGap:F2}, peak rel. camera step={peakStep:F2}");
             Save($"FINAL {k} frames: peak={drift:F1} slide={g.run.highestDrift:F2} bank={g.run.style:F1} hits={g.run.crashes} damage={g.car.damage:F2} recovery={g.run.recoveries} airframes={air} off={off:F2}s s={g.loc.distance:F1}");
         }
     }

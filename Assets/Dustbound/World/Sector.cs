@@ -23,7 +23,20 @@ namespace Dustbound
         bool swap;
         readonly List<BoxCollider> obstacles=new(64);
         int obstacleCount;
-        bool activeObstacles=true;
+        bool activeObstacles;
+        public int stage {get;private set;}
+        const int ContactColumns=(BandCount-1)*2;
+        static readonly int[] groundFaces=GroundTopology();
+        readonly Vector3[] samples=new Vector3[(Steps+1)*ContactColumns];
+        static int[] GroundTopology(){
+            var ids=new int[Steps*(ContactColumns-1)*6];int cursor=0;
+            for(int n=0;n<Steps;n++) for(int k=0;k<ContactColumns-1;k++){
+                int a=n*ContactColumns+k, next=a+ContactColumns;
+                ids[cursor++]=a;ids[cursor++]=next;ids[cursor++]=next+1;
+                ids[cursor++]=a;ids[cursor++]=next+1;ids[cursor++]=a+1;
+            }
+            return ids;
+        }
         bool fineVisible=true,largeVisible=true,casts=true;
         const int BandCount=13;
         static readonly float[] bands={0,.48f,1.36f,2.7f,4.7f,7.3f,11.5f,18,29,44,74,130,280};
@@ -60,23 +73,40 @@ namespace Dustbound
                 for(int side=0;side<2;side++) for(int k=0;k<BandCount;k++)
                     land[side,n,k]=Bank(rows[n],side,bands[k]);
             }
-            b.Clear(); ShapeTrack(b,false);b.Apply(surface);
-            b.Clear(); ShapeTrack(b,true);
-            // Alternate buffers so the collision shape is never cleared while bound to PhysX.
+            b.Clear();ShapeTrack(b);b.Apply(surface);
+            // Share the adjoining strip vertices. Only positions change, so terrain
+            // cooking no longer has to weld four copies of most stations.
+            for(int n=0;n<=Steps;n++)for(int k=0;k<BandCount-1;k++){
+                int centre=n*ContactColumns+BandCount-1;
+                samples[centre-1-k]=land[0,n,k];
+                samples[centre+k]=land[1,n,k];
+            }
             swap=!swap;
             var target=swap?terrain:alternate;
-            b.Apply(target,"",true);
+            bool first=target.vertexCount==0;
+            target.vertices=samples;
+            if(first)target.triangles=groundFaces;
+            else target.RecalculateBounds();
             physical.sharedMesh=target;
-            obstacleCount=0;
-            b.Clear(); Scenery(b); b.Apply(props);
-            b.Clear(); Verge(b); b.Apply(details);
-            for(int i=obstacleCount;i<obstacles.Count;i++) obstacles[i].enabled=false;
+            if(activeObstacles) for(int i=0;i<obstacleCount;i++)obstacles[i].enabled=false;
+            activeObstacles=false;obstacleCount=0;
+            stage=0;
+            fine.enabled=fineVisible=false;
+            large.enabled=largeVisible=false;
+        }
+        public void Decorate(Shapes b){
+            b.Clear();
+            if(stage==0){
+                Scenery(b);b.Apply(props);stage=1;
+            }else if(stage==1){
+                Verge(b);b.Apply(details);stage=2;
+            }
         }
         public void Lod(Vector3 car,int here,int quality) {
             int range=Abs(here-number);
             float dist=(origin+rows[24].p-car).sqrMagnitude;
-            bool nearby=range<=3 && dist<(quality==2?29000:quality==1?18225:10000);
-            bool show=range<=(quality==0?5:9);
+            bool nearby=stage>1 && range<=3 && dist<(quality==2?29000:quality==1?18225:10000);
+            bool show=stage>0 && range<=(quality==0?5:9);
             bool shadow=range<=3;
             if(nearby!=fineVisible)fine.enabled=fineVisible=nearby;
             if(show!=largeVisible)large.enabled=largeVisible=show;
@@ -122,7 +152,7 @@ namespace Dustbound
             p.y=RiverBed(s,d,p.y+y);
             return p;
         }
-        void ShapeTrack(Shapes b,bool collision) {
+        void ShapeTrack(Shapes b) {
             var rng=new Dice(unchecked(plan.seed+number*171));
             var up=Vector3.up;
             for(int n=0;n<Steps;n++){
@@ -132,7 +162,7 @@ namespace Dustbound
                 b.finish=road==Surface.Asphalt?2:1;
                 float v=(a.s%4096);
                 Color pavement=paint;
-                if(!collision) {
+                {
                     var before=plan.SurfaceAt(a.s-8);
                     var after=plan.SurfaceAt(e.s+8);
                     if(before!=road)paint=Color.Lerp(paint,roads[(int)before],.32f);
@@ -141,7 +171,7 @@ namespace Dustbound
                 b.Road(a,e,paint,pavement,v);
                 for(int side=0;side<2;side++) {
                     float sign=side==0?-1:1;
-                    if(!collision) {
+                    {
                         b.finish=0;
                         if(road==Surface.Asphalt) {
                             void stripe(float start,float end,float width,Color color) {
@@ -153,10 +183,9 @@ namespace Dustbound
                         }
                     }
                     var green=Grass(a.s);
-                    for(int k=0;k<(collision?BandCount-2:BandCount-1);k++){
+                    for(int k=0;k<BandCount-1;k++){
                         Vector3 l=land[side,n,k], r=land[side,n,k+1], l2=land[side,n+1,k],r2=land[side,n+1,k+1];
                         if(side==0){(l,r)=(r,l);(l2,r2)=(r2,l2);}
-                        if(collision){b.Quad(l,l2,r2,r,paint);continue;}
                         b.finish=3;
                         var shoulder=road==Surface.Asphalt?Hex(0xae967c):paint;
                         Color color=green;

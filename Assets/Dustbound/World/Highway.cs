@@ -17,12 +17,44 @@ namespace Dustbound
         readonly List<Sector> track=new(18);
         readonly Shapes builder=new();
         public int streamed, shifts;
+        int tile, busyFrame=-1;
+        bool pending;
         public Highway(Itinerary source,Look look) {
             plan=source;style=look;parent=new GameObject("Route "+source.seed).transform;
             for(int i=-4;i<=10;i++) track.Add(new Sector(this,i,builder));
+            Centre();
+        }
+        public void Regenerate(){
+            parent.name="Route "+plan.seed;
+            for(int i=0;i<Count;i++)track[i].Reuse(i-4,i==0?Vector3.zero:track[i-1].End,builder);
+            Centre();
+        }
+        void Centre(){
+            streamed=shifts=tile=0;pending=true;
             var delta=-track[4].origin;
             for(int i=0;i<track.Count;i++) track[i].Shift(delta);
+            for(int i=1;i<=7;i++){
+                track[i].Decorate(builder);
+                if(Abs(i-4)<=2)track[i].Decorate(builder);
+            }
             Physics.SyncTransforms();
+        }
+        // Spread the scenery work over render frames. It runs in the distance,
+        // hundreds of metres before the active physics window reaches a tile.
+        public void Decorate(Vector3 position,int quality){
+            if(!pending || busyFrame==Time.frameCount)return;
+            int closest=999;Sector next=null;
+            for(int i=0;i<Count;i++){
+                var sector=track[i];
+                int range=Abs(sector.number-tile);
+                if(sector.stage==2 || sector.stage==1 && range>4)continue;
+                int priority=range+sector.stage*2;
+                if(priority<closest){next=sector;closest=priority;}
+            }
+            if(next==null){pending=false;return;}
+            next.Decorate(builder);
+            next.Lod(position,tile,quality);
+            busyFrame=Time.frameCount;
         }
         public Vector3 Tail=>Count==0?Vector3.zero:track[Count-1].End;
         public void Dispose() {
@@ -32,17 +64,24 @@ namespace Dustbound
         }
         public void Hide(bool hide) => parent.gameObject.SetActive(!hide);
         public Vector3 Stream(float at,Vector3 car,int quality) {
-            int tile=FloorToInt(at/Length);
+            int previous=tile;
+            tile=FloorToInt(at/Length);
+            if(tile!=previous)pending=true;
             if(tile>First+4) {
                 var old=track[0];track.RemoveAt(0);
-                old.Reuse(Last+1,Tail,builder); track.Add(old);streamed++;
+                old.Reuse(Last+1,Tail,builder); track.Add(old);streamed++;busyFrame=Time.frameCount;pending=true;
             }
             if(tile<First+3) {
                 var old=track[Count-1]; track.RemoveAt(Count-1);
                 old.Reuse(First-1,Vector3.zero,builder);
-                old.Shift(Vector3.ProjectOnPlane(track[0].origin-old.End,Vector3.up));track.Insert(0,old);streamed++;
+                old.Shift(Vector3.ProjectOnPlane(track[0].origin-old.End,Vector3.up));track.Insert(0,old);streamed++;busyFrame=Time.frameCount;pending=true;
             }
-            for(int i=0;i<track.Count;i++) track[i].Lod(car,tile,quality);
+            for(int i=0;i<track.Count;i++){
+                var sector=track[i];
+                // A teleport or a debugger may skip the distant loading window.
+                if(sector.stage==0 && Abs(tile-sector.number)<3)sector.Decorate(builder);
+                sector.Lod(car,tile,quality);
+            }
             if(Abs(car.z)<1800 && Abs(car.x)<1800) return Vector3.zero;
             Vector3 shift=new Vector3(-Round(car.x/256)*256,0,-Round(car.z/256)*256);
             for(int i=0;i<Count;i++) track[i].Shift(shift);
