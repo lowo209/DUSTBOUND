@@ -36,6 +36,6 @@ namespace Dustbound
         }
         public void Move(Vector3 p)=>hills.transform.position=new Vector3(p.x,-2,p.z);
         public void Hide(bool hide)=>hills.gameObject.SetActive(!hide);
-        public void Release(){Object.Destroy(hills.sharedMesh);Object.Destroy(hills.gameObject);}
+        public void Release(){if(!hills)return;Object.Destroy(hills.sharedMesh);Object.Destroy(hills.gameObject);}
     }
 }

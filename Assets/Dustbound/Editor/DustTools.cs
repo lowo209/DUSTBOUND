@@ -13,6 +13,11 @@ public static class DustTools
         var game=Object.FindAnyObjectByType<DustGame>();
         if(!game) game=new GameObject("DUSTBOUND").AddComponent<DustGame>();
         game.handling=config;
+        var ui=Object.FindAnyObjectByType<Canvas>();
+        if(!ui)ui=new GameObject("Rally interface",typeof(RectTransform),typeof(Canvas)).GetComponent<Canvas>();
+        ui.renderMode=RenderMode.ScreenSpaceOverlay;
+        ui.pixelPerfect=false;
+        game.ui=ui;
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);AssetDatabase.SaveAssets();
         return scene.path+" "+game.handling.cars.Length+" vehicles, "+game.handling.surfaces.Length+" surfaces";

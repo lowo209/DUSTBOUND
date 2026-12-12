@@ -88,7 +88,7 @@ namespace Dustbound
         public void Release() {
             if(RenderSettings.skybox==sky) RenderSettings.skybox=null;
             Object.Destroy(paint);Object.Destroy(sky);Object.Destroy(spray);
-            foreach(var item in profile.components)Object.Destroy(item);
+            if(profile)foreach(var item in profile.components)Object.Destroy(item);
             Object.Destroy(profile);
         }
     }

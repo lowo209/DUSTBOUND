@@ -1,0 +1,99 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+using static Dustbound.Print;
+using static Dustbound.Ink;
+
+namespace Dustbound
+{
+    public sealed partial class RallyUI
+    {
+        readonly Vector2[] trace=new Vector2[72];
+        void Hud(){
+            var car=g.car;
+            var run=g.run;
+            var where=g.loc;
+            float x=W-78, y=H-62;
+            int kph=RoundToInt(car.speed*3.6f);
+            art.Wash(W-499,H-274,499,274,A(night,0),A(night,.34f),true);
+            art.Rect(x-357,y-149,350,153,A(night,.82f),28);
+            art.Rect(x-342,y-129,62,70,vermilion,12);
+            Label(car.gear<0?"R":car.gear.ToString(),x-304,y-97,49,paper,1,1);
+            Label(kph.ToString("000"),x-112,y-102,91,paper,1,2);
+            Label("KM/H",x-93,y-80,23,steel,2);
+            for(int i=0;i<20;i++)art.Rect(x-330+i*15.3f,y-43,12,9,
+                i>car.rpm/8100*20?A(paper,.18f):i>=16?vermilion:i>13?amber:paper,3);
+            Label(Surfaces[(int)car.wheels[0].surface],x-330,y-14,17,steel);
+            Label(RoundToInt(car.rpm/10)*10+" RPM",x-29,y-14,17,paper,0,2);
+            if(o.damage&&car.damage>.035f)Label("DAMAGE   "+Pct(car.damage),x-28,y-177,21,amber,0,2);
+            art.Rect(59,55,315,91,A(night,.82f),17);
+            art.Rect(59,55,6,91,vermilion,17);
+            Label(Caps(Modes[(int)plan.mode]),94,79,20,steel);
+            string main=run.Timed?RallyRun.Clock(run.seconds):run.DriftMode?RallyRun.Clock(RallyRun.DriftSeconds-run.seconds):
+                run.Endless?run.Total.ToString("N0")+" PTS":(run.metres/1000).ToString("F2")+" KM";
+            Label(main,88,113,41,paper,1);
+            if(run.Timed||run.DriftMode||run.Endless){
+                art.Rect(55,152,311,49,A(night,.78f),8);
+                Label(run.Timed?Max(0,2000-(int)where.distance)+" M TO FINISH":run.DriftMode?run.Total.ToString("N0")+" PTS":
+                    run.combo.ToString("F1")+"×      /      "+Max(0,run.sector*500-(int)where.distance)+" M",83,176,23,run.DriftMode?paper:amber);
+                if(run.Timed){
+                    art.Rect(56,205,311,5,A(night,.78f));art.Rect(56,205,311*Clamp01(where.distance/2000),5,vermilion);
+                }
+            }
+            if(o.notes) {
+                Pace(where.distance);
+                Map(where);
+            }
+            if(run.pending>13){
+                float scale=Min(1,run.pending/45);
+                art.Rect(W*.5f-157,183,300,67,A(night,.84f),14);
+                Label("DRIFT",W*.5f-129,216,25,amber,2);
+                Label("+"+RoundToInt(run.pending),W*.5f+113,212,44,paper,1,2);
+                art.Rect(W*.5f-157,249,300*Clamp01(run.driftGrace/.51f),4,amber);
+            } else if(run.noteTime>0||run.wrongWay>.9f) {
+                string note=run.wrongWay>.9f?"WRONG WAY":run.note;
+                art.Rect(W*.5f-251,184,486,56,A(night,.83f),11);Label(note,W*.5f,211,22,paper,0,1);
+            }
+            if(g.elapsed<6 && g.career.odometer<1200){
+                string keys=padActive?"RT   Gas       LT   Brake       A   Handbrake       Y   Reset       MENU   Pause":"W   Gas       S   Brake       SPACE   Handbrake       R   Reset       ESC   Pause";
+                art.Rect(W*.5f-367,H-111,734,51,A(night,.72f),10);
+                Label(keys,W*.5f,H-86,20,paper,0,1);
+            }
+        }
+        void Map(Location loc) {
+            var centre=new Vector2(178,H-149);
+            for(int j=0;j<20;j++){
+                float a=j*PI*.1f;float b=(j+1)*PI*.1f;
+                art.Tri(centre,centre+new Vector2(Cos(a),Sin(a))*106,centre+new Vector2(Cos(b),Sin(b))*106,A(night,.56f));
+            }
+            var angle=plan.Heading((int)loc.distance)*Deg2Rad;
+            float c=Cos(angle),s=Sin(angle);
+            for(int i=0;i<72;i++){
+                var rel=g.road.Point(loc.distance+(i-21)*3)-loc.p;
+                trace[i]=centre+new Vector2(rel.x*c-rel.z*s,-rel.x*s-rel.z*c)*.685f;
+                if(i==0)continue;
+                var a=trace[i-1];var b=trace[i];
+                art.Line(a.x,a.y,b.x,b.y,6,i<=21?A(steel,.61f):paper);
+            }
+            var mid=centre+Vector2.right*(loc.offset*.685f);
+            var rot=Quaternion.Euler(0,0,plan.Heading((int)loc.distance)-g.car.transform.eulerAngles.y);
+            Vector2 Point(float x,float y)=>mid+(Vector2)(rot*new Vector3(x,y,0));
+            art.Tri(Point(-11,11),Point(0,-15),Point(11,11),vermilion);
+        }
+        void Pace(float distance){
+            int horizon=Clamp((int)(g.car.speed*2.35f),24,79);
+            int start=(int)distance+6;
+            for(int ahead=0;ahead<horizon;ahead+=6) {
+                float turn=g.road.Bend(start+ahead,36);
+                if(Abs(turn)<15)continue;
+                int side=turn<0?-1:1;
+                float x=W*.5f,y=86;
+                int grade=Abs(turn)>57?1:Abs(turn)>36?2:Abs(turn)>25?3:4;
+                Color tag=grade==1?vermilion:grade==2?amber:mint;
+                art.Rect(x-103,y-34,196,67,A(night,.8f),11);
+                art.Rect(x-103,y-34,71,67,tag,11);
+                ink.Arrow(x-62,y,19,night,side);
+                Label(grade.ToString(),x-3,y-3,42,paper,1,1);Label((ahead+6)+" M",x+44,y,20,paper,0,1);break;
+            }
+        }
+    }
+}

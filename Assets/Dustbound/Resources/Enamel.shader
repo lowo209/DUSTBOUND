@@ -30,6 +30,7 @@ Shader "Dustbound/Enamel"
             CBUFFER_END
             float4 _DBFog, _DBZenith, _DBFill, _DBSun;
             float _DBRain;
+            float3 _DBCar, _DBRight, _DBForward;
             F Vert(V v) {
                 F o;
                 o.world=TransformObjectToWorld(v.position.xyz);
@@ -84,6 +85,13 @@ Shader "Dustbound/Enamel"
                     }
                 }
                 if(glint>0) color+=sun.color*pow(saturate(dot(reflect(-view,n),sun.direction)),76)*glint*shadow*.85;
+                if(type<3.5) {
+                    float3 rel=f.world-_DBCar;
+                    float2 carSpace=float2(dot(rel,_DBRight),dot(rel,_DBForward));
+                    float2 edge=max(abs(carSpace)-float2(.7,1.46),0);
+                    float ao=1-smoothstep(0,.69,length(edge));
+                    color*=1-.69*ao*(1-smoothstep(.03,.34,abs(rel.y)));
+                }
                 if(type>5.5&&type<6.5) color=c*2.7;
                 if(type>6.5&&type<7.5) color=c*(.77+_Stop*4);
                 if(type>7.5) color=c;

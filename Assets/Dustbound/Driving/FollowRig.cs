@@ -11,7 +11,10 @@ namespace Dustbound
         public float orbit, tilt, zoom;
         Transform t;
         Vector3 heading, focus;
-        float slope, lift;
+        float slope, lift, apex;
+        public float lookAhead=.64f;
+        public Highway route;
+        public Location location;
         public FollowRig(Camera view) {
             camera=view; t=view.transform; view.nearClipPlane=.075f; view.farClipPlane=1700;
         }
@@ -21,10 +24,10 @@ namespace Dustbound
             Vector3 h=Vector3.ProjectOnPlane(tr.forward,Vector3.up).normalized;
             if(h.sqrMagnitude<.01f) h=Vector3.forward;
             Vector3 vel=Vector3.ProjectOnPlane(car.body.linearVelocity,Vector3.up);
-            var road=Vector3.Slerp(h,vel.normalized,InverseLerp(2,12,car.forward)*.48f);
+            var road=Vector3.Slerp(h,vel.normalized,InverseLerp(2,12,car.forward)*.58f);
             var desired=tr.position;
-            if (snap) { heading=road; focus=desired; slope=tr.forward.y; lift=0; }
-            heading=Vector3.Slerp(heading,road,1-Exp(-dt*7.9f));
+            if (snap) { apex=0;heading=road; focus=desired; slope=tr.forward.y; lift=0; }
+            heading=Vector3.Slerp(heading,road,1-Exp(-dt*7.1f));
             var up=Vector3.up;
             float delta=desired.y-focus.y;
             focus=desired; focus.y-=Clamp(delta*Exp(-dt*10),-.42f,.42f);
@@ -37,15 +40,25 @@ namespace Dustbound
                 camera.fieldOfView=fov+10+km*6;
                 return;
             }
-            float d=((mode==2?10.3f:mode==1?4.8f:6.7f)+km*1.12f)*scale;
-            float y=((mode==2?6.6f:mode==1?1.95f:3.05f)+km*.55f)*scale;
+            float d=((mode==2?10.3f:mode==1?5.1f:7.58f)+km*.92f)*scale;
+            float y=((mode==2?6.6f:mode==1?2.04f:3.04f)+km*.54f)*scale;
             Vector3 eye=focus-heading*d+up*(y-slope*d+lift);
             Vector3 anchor=desired+up*1.2f;
             Vector3 dir=eye-anchor;
             if(Physics.SphereCast(anchor,.19f,dir.normalized,out var hit,dir.magnitude,(1<<8)|(1<<9),QueryTriggerInteraction.Ignore))
                 eye=anchor+dir.normalized*Max(1,hit.distance-.12f);
             t.position=eye;
-            var target=focus+heading*(mode==2?4.5f:3.4f)+up*(1.07f+slope*3.4f)+tr.right*(car.steer*.46f);
+            // Look a short way into a corner, without tethering the camera to the centreline.
+            float activity=InverseLerp(2,15,car.forward);
+            float bias=0;
+            if(route!=null && activity>0 && Abs(location.offset)<location.half+2) {
+                Vector3 ahead=route.Point(location.distance+Clamp(car.speed*.96f,9,38))-location.p;
+                bias=Clamp(Vector3.Dot(Vector3.Cross(up,heading),ahead.normalized)*4,-1.15f,1.15f);
+            }
+            float steerBias=car.steer*.58f;
+            float aim=activity*(bias*lookAhead+steerBias)*(mode==1?.61f:1);
+            apex=Lerp(apex,aim,1-Exp(-dt*4.8f));
+            var target=focus+heading*(mode==2?4.5f:4.08f)+up*(1.22f+slope*4.08f)+Vector3.Cross(up,heading)*apex;
             t.rotation=Quaternion.LookRotation(target-eye,up);
             camera.fieldOfView=fov+(mode==2?-6:0)+km*6;
         }

@@ -26,9 +26,9 @@ namespace Dustbound
         }
         public Vector3 Tail=>Count==0?Vector3.zero:track[Count-1].End;
         public void Dispose() {
-            parent.gameObject.SetActive(false);
+            if(parent)parent.gameObject.SetActive(false);
             foreach(var sector in track) sector.Release();
-            Object.Destroy(parent.gameObject);
+            if(parent)Object.Destroy(parent.gameObject);
         }
         public void Hide(bool hide) => parent.gameObject.SetActive(!hide);
         public Vector3 Stream(float at,Vector3 car,int quality) {

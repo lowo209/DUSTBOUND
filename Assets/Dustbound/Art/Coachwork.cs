@@ -91,9 +91,9 @@ namespace Dustbound
             enamel.SetFloat("_Dust",car.grime);
         }
         public void Dispose(){
-            root.gameObject.SetActive(false);
+            if(root)root.gameObject.SetActive(false);
             foreach(var mesh in meshes)Object.Destroy(mesh);
-            Object.Destroy(root.gameObject); Object.Destroy(enamel);
+            if(root)Object.Destroy(root.gameObject); Object.Destroy(enamel);
         }
         void Bodywork() {
             float sill=radius*.69f, arch=radius*1.22f+.032f;
