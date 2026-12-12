@@ -1,11 +1,42 @@
 # DUSTBOUND · Build and test report
 
-**Windows x64 · 0.1.0 · 12 December 2026**  
+**Windows x64 · 0.1.1 · 12 December 2026**
+
 [Player guide](README.md) · [Handling library](Assets/Dustbound/Resources/Handling.asset) · [Sound sources](Tools/Audio/README.md)
 
 ![Time Attack in Cedar Valley](Documentation/Time-Attack.png)
 
-## Release
+## 0.1.1 · Shadow stability
+
+In clear afternoon light the sun direction was steady, but parts of tall trees could leave the nearest shadow map as the camera moved. DUSTBOUND now clamps those vertices to the light's near plane, blends overlapping cascades and starts the final fade farther from the edge of the shadow range. The atlas resolution and number of shadow passes are unchanged.
+
+To check the fix, start Free Drive on Rally seed **4317** with clear skies and afternoon light. In Cedar Valley, watch the tree shadows on the first right bend at 45–80 m. Repeat in Frostline using the close chase camera. The two Windows test runs recorded 270 and 240 frames respectively at 30 frames per simulated second.
+
+A separate GPU test sampled a fixed 18 × 10 m horizontal patch near the 64 m mark. The camera advanced 0.5 m per step from 75 m back to 6 m back, with field of view varying from 56.5° to 59.5°. Each of 139 positions sampled the same 384 × 216 world points. The table counts changes greater than 0.40 on a 0–1 shadow scale between successive positions, out of 11,446,272 comparisons per route. These are sample counts, not counts of affected frames.
+
+| High preset, clear weather | 0.1.0 | 0.1.1 |
+| --- | ---: | ---: |
+| Cedar Valley | 13,722 | 617 |
+| Frostline | 1,093 | 221 |
+
+Thin edges still vary slightly with map resolution. In Changing weather, cloud cover uses double precision for the route seed and distance, with more frequent updates during driving. Across 6,400 quarter-metre samples with seed 9999999 the largest change in shadow strength was below 0.0005.
+
+| Windows 1920 × 1080, High, 120 FPS limit | 0.1.0 | 0.1.1 |
+| --- | ---: | ---: |
+| Average FPS | 119.9 | 119.6 |
+| 95th percentile frame time | 8.36 ms | 8.47 ms |
+| 99th percentile frame time | 8.50 ms | 8.80 ms |
+| Frames above 16.67 ms | 0 | 0 |
+
+Both runs used the same instrumented Windows player setup on an RTX 5070 Ti, a 3 s warm-up and 20 s of automated driving in Cedar Valley. The camera rendered to an offscreen target with 4× MSAA. These results describe the capped test on this machine. Display presentation and input latency were outside the measurement.
+
+The Unity checks used `unity-cli.md`, `common-workflows.md`, Pipeline's `connectivity.md`, `editor-lifecycle-and-observability.md`, `scripts.md`, `runtime.md`, `capture.md` and `build-and-compilation.md`. The URP comparison used the project's installed `Shadows.hlsl` and `ShadowCasterPass.hlsl`.
+
+Unity 6000.7.0f1 built the Windows release in 27.76 s with zero warnings and zero errors. All 196 Windows archive entries were checked against the portable folder. The game assembly's debug record contains only the symbol filename. The capture driver and test profiles are excluded. The long batch editor session again logged a JobTempAlloc warning on exit. The two Windows drive logs and the timed player log were clear.
+
+## 0.1.0 · Original release and baseline tests
+
+The remaining sections describe the original build and its full test suite. The shadow update above was checked separately.
 
 The installed Unity plugin was enabled at version 0.1.10-beta. Unity CLI and the project's `com.unity.pipeline` 1.1.0 package connected to a live Unity 6000.7.0f1 editor. The connection was used for scene inspection, compilation, entering and leaving Play mode, sending keyboard input, executing tests, capturing frames and building the Windows player. Both the Hub CLI 1.0.1 and the local working copy of CLI 1.3.0 could query the editor. DUSTBOUND is registered in Unity Hub.
 

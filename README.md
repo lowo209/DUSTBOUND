@@ -1,6 +1,8 @@
 # DUSTBOUND
 
-An original Windows rally game built in Unity 6000.7.0f1 with URP, C# and the Input System. The six cars, landscapes, garage, effects and audio are made for this project.
+Race a two-kilometre time trial, chase your best ghost or pick a seed and drive as far as you like. DUSTBOUND is an offline arcade rally game with six cars, five landscapes and four event types.
+
+**[Download DUSTBOUND for Windows x64](https://github.com/lowo209/DUSTBOUND/releases/download/v0.1.1/Dustbound-Windows.zip)** · [Release notes and Unity project](https://github.com/lowo209/DUSTBOUND/releases/tag/v0.1.1)
 
 ![Kite 16 in Cedar Valley](Documentation/Menu.png)
 
@@ -8,7 +10,7 @@ An original Windows rally game built in Unity 6000.7.0f1 with URP, C# and the In
 
 ## First drive
 
-Run **Dustbound.exe** from the Windows folder. Keep the executable beside the Data folder and the DLLs. The packaged game is offline and runs without the Unity Editor.
+Extract **Dustbound-Windows.zip** and run **Dustbound.exe** inside the DUSTBOUND folder. Keep the Data folder and DLLs beside the executable. No Unity installation or account is required. If you played 0.1.0, extract the new version into a fresh folder. Your existing local career carries over.
 
 Choose **Play** and then **Start Engine**. The first route is Cedar Valley, Rally, seed **4317**. The opening gravel sweeper leads into a tighter sequence. A red 1 indicates a tight bend. Brake early and give the handbrake a short tap as you turn in. Ease the steering back toward the direction the car is travelling and feed the power back in when the nose points toward the exit.
 
@@ -64,7 +66,9 @@ High uses native rendering with 4× MSAA. Balanced reduces antialiasing and shad
 
 ## Open in Unity
 
-1. Open this folder in Unity Hub with **Unity 6000.7.0f1**. A clean checkout needs network access once for the packages listed in `Packages/manifest.json`.
+The project uses C#, the Universal Render Pipeline and Unity's Input System.
+
+1. Clone the repository or extract [Dustbound-Unity.zip](https://github.com/lowo209/DUSTBOUND/releases/download/v0.1.1/Dustbound-Unity.zip). Open the folder containing `Assets`, `Packages` and `ProjectSettings` in Unity Hub with **Unity 6000.7.0f1**. A clean checkout needs network access once for the packages listed in `Packages/manifest.json`.
 2. Open **Assets/Scenes/Dustbound.unity** or choose **Dustbound → Open driving scene**. Press Play and focus the Game view. The procedural world appears at runtime.
 3. Choose **Dustbound → Tune cars and surfaces**. The handling library lives at `Assets/Dustbound/Resources/Handling.asset`. Restart the drive after editing vehicle data. Each tyre samples its own material during the physics step.
 4. Choose **Dustbound → Build Windows** with Windows Build Support installed. The build target is a sibling Windows folder. Use a fresh output directory for distribution.
