@@ -101,7 +101,7 @@ namespace Dustbound
     {
         public int s; public Vector3 p,side,fwd;
         public float half,camber;
-        public Vector3 At(float x) => p+side*x-Vector3.up*(x*camber+.002f*x*x);
+        public Vector3 At(float x) => p+side*x-Vector3.up*(x*camber);
         public Quaternion Facing(Itinerary plan) => Quaternion.LookRotation(fwd+Vector3.up*((plan.Altitude(s+2)-plan.Altitude(s-2))*.25f),Vector3.up+side*camber);
     }
     public struct Location

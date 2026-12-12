@@ -12,6 +12,7 @@ namespace Dustbound
         [System.NonSerialized] public Ridges hills;
         [System.NonSerialized] public Location loc;
         DriveInput input;
+        Coachwork shell;
         void Start(){
             lightRig=new Look(Camera.main,Object.FindAnyObjectByType<Light>());
             lightRig.Quality(2,120); lightRig.Set(plan,0);
@@ -19,12 +20,7 @@ namespace Dustbound
             hills=new Ridges(lightRig,plan.seed);
             car=new GameObject("Kite 16").AddComponent<RallyCar>();car.Prepare(handling,0,road);
             rig=new FollowRig(Camera.main);
-            var b=new Shapes();
-            b.Box(new Vector3(0,.61f,0),new Vector3(1.59f,.61f,3.7f),Ink.signal);
-            b.Box(new Vector3(0,1.08f,-.2f),new Vector3(1.42f,.5f,1.9f),Ink.InkBlue);
-            for(int i=0;i<4;i++) b.Box(car.Hub(i),new Vector3(.26f,.61f,.61f),Ink.InkBlue);
-            b.Attach(car.transform,"Hatch",lightRig.paint);
-            ResetAt(0);
+            shell=new Coachwork(car.transform,car.spec,0,new Outfit(),lightRig);ResetAt(0);
         }
         public void ResetAt(int s){
             var row=road.Get(s);
@@ -43,7 +39,8 @@ namespace Dustbound
             if(Mathf.Abs(loc.offset)>54)ResetAt((int)loc.distance);
         }
         void LateUpdate(){
-            rig.Follow(car,Time.deltaTime);hills.Move(car.transform.position);
+            shell.Animate(car);rig.Follow(car,Time.deltaTime);hills.Move(car.transform.position);
         }
     }
 }
+
