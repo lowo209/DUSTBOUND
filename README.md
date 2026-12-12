@@ -2,6 +2,10 @@
 
 An original Windows rally game built in Unity 6000.7.0f1 with URP, C# and the Input System. The six cars, landscapes, garage, effects and audio are made for this project.
 
+![Kite 16 in Cedar Valley](Documentation/Menu.png)
+
+[Open in Unity](#open-in-unity) · [Build and test report](Verification.md) · [Audio sources](Tools/Audio/README.md)
+
 ## First drive
 
 Run **Dustbound.exe** from the Windows folder. Keep the executable beside the Data folder and the DLLs. The packaged game is offline and runs without the Unity Editor.
@@ -44,6 +48,8 @@ Select the route seed to enter up to seven digits and press Enter. On a controll
 
 ## Garage and progress
 
+![The garage](Documentation/Garage.png)
+
 Start with the front-drive **Kite 16** and 400 credits. The rear-drive **Riva S** costs 700 credits. **Vanta 4** is an all-wheel-drive sedan, **Tempest T** has a late turbo surge, **Mesa X** has long suspension travel and **Ion RS** is the fastest prototype. A purchased part can be removed or refitted freely. Stock acceleration times refer to a dry, level road.
 
 Use left and right to preview locked paint, liveries or wheels, then select to buy. The Sideways, Top Step and Postcards challenges unlock Petal, Glacier and Graphite paint respectively. The Challenges page includes your driver log. Damage is optional and affects power after hard impacts. Restart to repair the car.
@@ -62,6 +68,8 @@ High uses native rendering with 4× MSAA. Balanced reduces antialiasing and shad
 2. Open **Assets/Scenes/Dustbound.unity** or choose **Dustbound → Open driving scene**. Press Play and focus the Game view. The procedural world appears at runtime.
 3. Choose **Dustbound → Tune cars and surfaces**. The handling library lives at `Assets/Dustbound/Resources/Handling.asset`. Restart the drive after editing vehicle data. Each tyre samples its own material during the physics step.
 4. Choose **Dustbound → Build Windows** with Windows Build Support installed. The build target is a sibling Windows folder. Use a fresh output directory for distribution.
+
+Select **DUSTBOUND** in the Hierarchy to see the project inspector. It has a Play button, a tuning shortcut and live per-tyre information while driving. The Editor starts with just the controller, camera, light, volume and canvas. Use the Game tab in Play mode to drive.
 
 The live Unity connection uses the **Unity** Codex plugin, Unity CLI and the project's `com.unity.pipeline` package. Only the editor needs this connection. The project includes no paid asset packages or online game services.
 

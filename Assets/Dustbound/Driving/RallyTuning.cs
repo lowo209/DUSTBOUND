@@ -353,11 +353,11 @@ namespace Dustbound
                 37,
                 4.3f,
                 1.06f,
-                .94f,
+                1.08f,
                 251,
                 19,
                 .18f,
-                .73f
+                .96f
             ),
             new Machine(
                 "MESA X",

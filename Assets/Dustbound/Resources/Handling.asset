@@ -161,11 +161,11 @@ MonoBehaviour:
     steer: 37
     response: 4.3
     grip: 1.06
-    rearBite: 0.94
+    rearBite: 1.08
     spring: 251
     damper: 19
     travel: 0.18
-    balance: 0.73
+    balance: 0.96
   - name: MESA X
     category: Trail buggy
     character: Long travel and low-end punch
