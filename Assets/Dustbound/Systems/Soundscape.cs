@@ -10,9 +10,11 @@ namespace Dustbound
         readonly AudioSource music,coast,pull,wind,rain,skid,fx;
         readonly AudioSource[] tyres=new AudioSource[7];
         readonly AudioClip[] engines=new AudioClip[12];
-        readonly AudioClip click,select,impact,goal,shift;
+        readonly AudioClip click,select,impact,goal,shift,relief,burble;
+        static readonly float[] PulseRate={3190,3770,3560,3130,3960,3090};
+        static readonly float[] ExhaustMix={.81f,.94f,.91f,.80f,1,.76f};
         readonly float[] amount=new float[7];
-        float prevLanding;
+        float prevLanding,lastGas,loaded,popDelay;
         int gear,vehicle=-1,notice;
         Page last;
         readonly Preferences prefs;
@@ -32,6 +34,7 @@ namespace Dustbound
             for(int i=0;i<6;i++){engines[i]=Load("Coast"+i);engines[6+i]=Load("Pull"+i);}
             fx=Voice("Punctuation",null);fx.loop=false;fx.volume=1;
             click=Load("Tap");select=Load("Select");impact=Load("Impact");goal=Load("Goal");shift=Load("Shift");
+            relief=Load("Relief");burble=Load("Burble");
         }
         public void Tap()=>fx.PlayOneShot(click,prefs.effects*.21f);
         public void Select()=>fx.PlayOneShot(select,prefs.effects*.34f);
@@ -46,7 +49,7 @@ namespace Dustbound
                 if(game.page==Page.Results)fx.PlayOneShot(goal,prefs.effects*.51f);
                 last=game.page;
             }
-            music.volume=Lerp(music.volume,prefs.music*(driving?.42f:game.InRun?.50f:.87f),1-Exp(-dt*2.7f));
+            music.volume=Lerp(music.volume,prefs.music*(driving?.71f:game.InRun?.67f:.86f),1-Exp(-dt*2.7f));
             rain.volume=Lerp(rain.volume,game.lightRig.wet*prefs.effects*(game.InBay?.03f:.24f),t);
             float air=0,under=0,slide=0,gas=0,level=0;
             for(int i=0;i<7;i++)amount[i]=0;
@@ -54,14 +57,25 @@ namespace Dustbound
                 if(vehicle!=game.run.id){
                     vehicle=game.run.id;
                     coast.clip=engines[vehicle];pull.clip=engines[6+vehicle];
-                    coast.Play();pull.Play();gear=car.gear;
+                    coast.Play();pull.Play();gear=car.gear;popDelay=lastGas=loaded=0;
                 }
-                if(driving&&gear!=car.gear&&car.speed>5)fx.PlayOneShot(shift,prefs.effects*.32f);
+                if(driving&&gear!=car.gear&&car.speed>5){
+                    fx.PlayOneShot(shift,prefs.effects*.46f);
+                    if(car.gear>gear && car.spec.boost>.10f && loaded>.45f)
+                        fx.PlayOneShot(relief,prefs.effects*(.16f+.53f*car.spec.boost));
+                }
                 gear=car.gear;
                 if(prevLanding<.12f&&car.landing>.23f)fx.PlayOneShot(impact,prefs.effects*car.landing*.31f);
                 prevLanding=car.landing;
                 gas=Abs(car.throttle);
-                level=Clamp01(.34f+car.rpm/11000f);
+                if(driving && lastGas>.6f && gas<.23f && loaded>.55f && car.rpm>4850 && popDelay<=0) {
+                    popDelay=1.44f;
+                    fx.PlayOneShot(burble,prefs.effects*(car.spec.boost>.12f?.26f:.16f));
+                }
+                popDelay-=dt;lastGas=gas;
+                loaded=MoveTowards(loaded,gas,dt*(gas<loaded?4:1.55f));
+                level=Clamp01(.38f+car.rpm/12000f)*ExhaustMix[vehicle];
+                if(car.shift>.07f) level*=.39f;
                 air=InverseLerp(6,47,car.speed);
                 under=InverseLerp(0,21,car.speed);
                 for(int i=0;i<4;i++){
@@ -70,20 +84,20 @@ namespace Dustbound
                     amount[(int)w.surface]+=.25f;
                     slide=Max(slide,w.slip*(w.surface==Surface.Asphalt?1:.24f));
                 }
-                coast.pitch=Lerp(coast.pitch,Clamp(car.rpm/3020,.34f,2.4f),t);
-                pull.pitch=coast.pitch*1.003f;
+                coast.pitch=Lerp(coast.pitch,Clamp(car.rpm/PulseRate[vehicle],.31f,2.52f),t);
+                pull.pitch=coast.pitch*1.001f;
                 skid.pitch=1.09f-.24f*slide;
                 if(notice!=game.run.blink){
                     notice=game.run.blink;
                     if(game.run.noteTime>0 && game.run.note.Contains("CR"))fx.PlayOneShot(goal,prefs.effects*.36f);
                 }
             }
-            coast.volume=Lerp(coast.volume,gain*level*(.51f-.31f*gas),t);
-            pull.volume=Lerp(pull.volume,gain*level*gas*.54f,t);
-            wind.volume=Lerp(wind.volume,gain*air*.36f,t);
+            coast.volume=Lerp(coast.volume,gain*level*(.375f-.252f*gas),t);
+            pull.volume=Lerp(pull.volume,gain*level*gas*.418f,t);
+            wind.volume=Lerp(wind.volume,gain*air*.33f,t);
             skid.volume=Lerp(skid.volume,gain*InverseLerp(.16f,.82f,slide)*Min(1,under*3)*.26f,t);
             for(int i=0;i<7;i++){
-                tyres[i].volume=Lerp(tyres[i].volume,gain*amount[i]*(.23f*under+.15f*slide),t);
+                tyres[i].volume=Lerp(tyres[i].volume,gain*amount[i]*(.30f*under+.25f*slide),t);
                 tyres[i].pitch=.71f+under*.55f;
             }
         }

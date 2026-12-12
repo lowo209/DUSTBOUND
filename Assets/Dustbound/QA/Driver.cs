@@ -9,7 +9,7 @@ namespace Dustbound
 {
     // Compiled exclusively in the instrumented QA player. Never touches the driver's real profile.
     [DefaultExecutionOrder(800)]
-    public sealed class Driver:MonoBehaviour
+    public sealed partial class Driver:MonoBehaviour
     {
         static string Arg(string key,string alt=""){
             var a=System.Environment.GetCommandLineArgs();int i=System.Array.IndexOf(a,key);
@@ -51,6 +51,16 @@ namespace Dustbound
             }
             if(Abs(g.loc.offset)>3)target*=.65f;
             float gas=Clamp01((target-v)*.68f+.15f),brake=Clamp01((v-target-1)*.39f);
+            if(trick>=0 && s>trick-36 && slideTime<=.08f){
+                target=Min(target+9,entrySpeed);
+                gas=Clamp01((target-v)*.68f+.15f);
+                brake=Clamp01((v-target-1)*.52f);
+            }
+            if(trick>=0 && (s>trick || slideTime>0) && slideTime<2.8f){
+                slideTime+=Time.fixedDeltaTime;
+                if(slideTime<=handTime)return new DriveInput(turnSign*inward,.32f,0,1);
+                if(slideTime<handTime+.35f) return new DriveInput(turn*.38f-turnSign*catchSteer,.78f);
+            }
             return new DriveInput(turn,gas,brake);
         }
         IEnumerator Shot(string name){
@@ -78,7 +88,13 @@ namespace Dustbound
             UnityEngine.Rendering.RenderPipelineManager.endCameraRendering+=(_,cam)=>{if(record)rendered++;};
             yield return new WaitForSecondsRealtime(.63f);
             Save("Start "+mode+" | "+Screen.width+"x"+Screen.height+" | "+SystemInfo.graphicsDeviceName+" | "+Application.unityVersion);
-            if(mode=="screens"){
+            var song=Resources.Load<AudioClip>("Sound/Wayward");
+            var channel=GameObject.Find("Wayward").GetComponent<AudioSource>();
+            Save($"Audio {song.loadType} {song.channels}ch {song.frequency} Hz | device {AudioSettings.outputSampleRate} | playing={channel.isPlaying} t={channel.time:F2}");
+            if(mode=="film"||mode=="drift"||mode=="trip"){
+                yield return RecordSequence();
+            }
+            else if(mode=="screens"){
                 yield return Shot("Home");
                 foreach(var pg in new[]{Page.Play,Page.Settings,Page.Controls,Page.Challenges,Page.Garage,Page.Paint,Page.Tune}){
                     g.Switch(pg);yield return Shot(pg.ToString());
@@ -118,6 +134,7 @@ namespace Dustbound
                 int seconds=int.Parse(Arg("-dustLength","55"));
                 yield return new WaitForSecondsRealtime(3);
                 start=Time.realtimeSinceStartup;
+                int gc=System.GC.CollectionCount(0);
                 record=true;
                 while(g.page==Page.Race && Time.realtimeSinceStartup-start<seconds){
                     var run=g.run;
@@ -132,9 +149,10 @@ namespace Dustbound
                 double duration=Time.realtimeSinceStartup-start;
                 frames.Sort();
                 float pct(float t)=>frames[Min(frames.Count-1,(int)(frames.Count*t))];
-                Save($"RESULT {Screen.width}x{Screen.height} quality={g.prefs.quality} duration={duration:F2}s frames={frames.Count} rendered={rendered} mean={frames.Count/duration:F1}fps p50={pct(.50f):F2}ms p95={pct(.95f):F2}ms p99={pct(.99f):F2}ms worst={pct(1):F2}ms >16.67ms={frames.FindAll(t=>t>16.667f).Count} gc={System.GC.CollectionCount(0)}");
+                Save($"RESULT {Screen.width}x{Screen.height} quality={g.prefs.quality} duration={duration:F2}s frames={frames.Count} rendered={rendered} mean={frames.Count/duration:F1}fps p50={pct(.50f):F2}ms p95={pct(.95f):F2}ms p99={pct(.99f):F2}ms worst={pct(1):F2}ms >16.67ms={frames.FindAll(t=>t>16.667f).Count} gc={System.GC.CollectionCount(0)-gc}");
                 Save($"distance={g.loc.distance:F1}m time={g.run.seconds:F2}s gates={g.run.gates} crashes={g.run.crashes} recovery={g.run.recoveries} airframes={air} peakDrift={drift:F1} offroad={off:F2}s streamed={g.road.streamed} finish={g.run.done}");
             }
+            Save($"Audio end playing={channel.isPlaying} t={channel.time:F2}");
             g.Save();
             yield return new WaitForSecondsRealtime(.7f);
             Save("COMPLETE");
