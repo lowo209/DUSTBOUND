@@ -558,7 +558,10 @@ namespace Dustbound
                     rig.location = loc;
                     rig.Follow(car, Time.deltaTime);
                     hills.Move(car.transform.position);
-                    if (Abs(season - loc.distance) > 6)
+                    // Moving cloud cover affects both sunlight and shadow strength.
+                    // Sub-metre steps keep it continuous even in the close chase view.
+                    float interval = plan.weather == Weather.Changing ? .25f : 6f;
+                    if (Abs(season - loc.distance) > interval)
                     {
                         season = loc.distance;
                         lightRig.Set(plan, season);

@@ -46,6 +46,36 @@ Shader "Dustbound/Enamel"
             float4 _DBFog, _DBZenith, _DBFill, _DBSun;
             float _DBRain, _DBReady;
             float3 _DBCar, _DBRight, _DBForward;
+            // Cross-fade only the outer rim of a cascade. The two samples must
+            // both lie in valid split spheres (the last split fades to sunlight).
+            half SunShadow(float3 world) {
+                if (!MainLightShadowsAvailable()) return 1;
+                float fade=GetMainLightShadowFade(world);
+                if (fade>=1) return 1;
+                if (!_MAIN_LIGHT_SHADOWS_CASCADE)
+                    return lerp(SampleMainLightRealtimeShadow(TransformWorldToShadowCoord(world),false),1,fade);
+
+                float3 d0=world-_CascadeShadowSplitSpheres0.xyz;
+                float3 d1=world-_CascadeShadowSplitSpheres1.xyz;
+                float3 d2=world-_CascadeShadowSplitSpheres2.xyz;
+                float3 d3=world-_CascadeShadowSplitSpheres3.xyz;
+                float4 distSq=float4(dot(d0,d0),dot(d1,d1),dot(d2,d2),dot(d3,d3));
+                float4 radiiSq=_CascadeShadowSplitSphereRadii;
+                bool4 inside=distSq<radiiSq;
+                if (!any(inside)) return 1;
+                uint split=inside.x?0u:inside.y?1u:inside.z?2u:3u;
+                float4 coord=mul(_MainLightWorldToShadow[split],float4(world,1));
+                half shadow=SampleMainLightRealtimeShadow(coord,false);
+                uint next=min(split+1u,3u);
+                float t=distSq[split]/radiiSq[split];
+                UNITY_BRANCH
+                if (t>.72 && split<3 && inside[next]) {
+                    float4 outer=mul(_MainLightWorldToShadow[next],float4(world,1));
+                    half coarse=SampleMainLightRealtimeShadow(outer,false);
+                    shadow=lerp(shadow,coarse,smoothstep(.72,.985,t));
+                }
+                return lerp(shadow,1,fade);
+            }
             F Vert(V v) {
                 F o;
                 o.world=TransformObjectToWorld(WindPosition(v.position.xyz,v.uv,_Time.y));
@@ -62,8 +92,8 @@ Shader "Dustbound/Enamel"
                 view/=max(dist,.0001);
                 float3 n=normalize(f.n);
                 n=dot(n,view)<0?-n:n;
-                Light sun=GetMainLight(TransformWorldToShadowCoord(f.world));
-                float shadow=lerp(sun.shadowAttenuation,1,GetMainLightShadowFade(f.world));
+                Light sun=GetMainLight();
+                float shadow=SunShadow(f.world);
                 float nl=dot(n,sun.direction);
                 float light=(.77*saturate(nl)+.23*smoothstep(-.12,.30,nl))*shadow;
                 float3 c=f.c;
@@ -150,7 +180,9 @@ Shader "Dustbound/Enamel"
                 float3 n=TransformObjectToWorldNormal(normal);
                 n=dot(n,_LightDirection)<0?-n:n;
                 float3 p=ApplyShadowBias(TransformObjectToWorld(WindPosition(pos.xyz,uv,_Time.y)),n,_LightDirection);
-                return TransformWorldToHClip(p);
+                // The directional light's near plane moves with each cascade.
+                // Keep treetops and gantries in the shadow map as the camera passes.
+                return ApplyShadowClamping(TransformWorldToHClip(p));
             }
             half4 ShadowFrag():SV_Target { return 0; }
             ENDHLSL

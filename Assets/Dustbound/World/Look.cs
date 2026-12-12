@@ -141,7 +141,9 @@ namespace Dustbound
                     mist = .39f;
                     break;
                 case Weather.Changing:
-                    skyCover = SmoothStep(0, 1, .54f + .53f * Sin(distance * .0039f + plan.seed));
+                    // Keep the distance component even for large route seeds.
+                    double phase = plan.seed + distance * .0039;
+                    skyCover = SmoothStep(0, 1, .54f + .53f * (float)System.Math.Sin(phase));
                     mist = skyCover * .19f;
                     if (high)
                         flurry = InverseLerp(.48f, .95f, skyCover);
