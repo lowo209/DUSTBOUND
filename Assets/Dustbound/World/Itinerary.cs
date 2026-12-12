@@ -57,7 +57,12 @@ namespace Dustbound
 
         // Target headings stay inside +/- 75 degrees, keeping world Z strictly monotone.
         // Mirrored pairs insert switchbacks. A straight dwell varies the radius and turn-in.
+        public bool Crossing(int sector) {
+            int period=profile==Route.Extreme?15:profile==Route.Rally?18:14;
+            return sector>=0 && sector%period==7;
+        }
         float Key(int i) {
+            if(Crossing(i-1))i--;
             if(i==0) return 0;
             if(i==1) return (Pick(i,24)>.5f?1:-1)*(profile==Route.Scenic?17:32);
             if(profile==Route.Scenic) return Signed(i,17)*35;
@@ -98,6 +103,16 @@ namespace Dustbound
         }
         static float Wave(int s,double rate,double phase) => (float)Math.Sin(s*rate+phase);
         public float Altitude(int s) {
+            float height=RawHeight(s);
+            int segment=Div(s,Length);
+            if(!Crossing(segment))return height;
+            int a=segment*Length;
+            int t=s-a;
+            float line=Lerp(RawHeight(a),RawHeight(a+Length),t/(float)Length);
+            float lift=Ease(Min(t,Length-t)/16f);
+            return Lerp(height,line,lift);
+        }
+        float RawHeight(int s) {
             float v=profile==Route.Scenic?.56f:profile==Route.Extreme?1.17f:1;
             float b=Wave(s,.0077,seed)*8.7f+Wave(s,.0183,seed*.67)*2.85f+Wave(s,.036,seed*.3)*.84f;
             int period=profile==Route.Extreme?496:1000;

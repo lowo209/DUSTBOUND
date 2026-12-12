@@ -50,6 +50,8 @@ namespace Dustbound
         public void Shift(Vector3 delta){origin+=delta;root.position=origin;}
         public void Reuse(int index,Vector3 pos,Shapes b) {
             number=index; pos.y=0; origin=pos;root.position=pos;root.name="Km "+(index*.096f).ToString("F3");
+            crossing=plan.Crossing(index);
+            if(crossing)waterline=Min(plan.Altitude(index*Length),plan.Altitude((index+1)*Length))-6.5f;
             var point=Vector3.zero;
             for(int n=0;n<=Steps;n++){
                 int s=index*Length+n*Stride;
@@ -117,7 +119,7 @@ namespace Dustbound
             y+=elevation*(hill*.41f+.11f+mountain*(side==1?.7f:-.34f));
             y+=Min(1,d*.22f)*(.18f*Wave(.29,d+sign*8)+.06f*Wave(.64,sign*3+d));
             if(d>45)y+=(d-45)*(.10f+mountain*.19f);
-            p.y+=y;
+            p.y=RiverBed(s,d,p.y+y);
             return p;
         }
         void ShapeTrack(Shapes b,bool collision) {

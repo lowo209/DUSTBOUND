@@ -17,9 +17,11 @@ namespace Dustbound
         void Scenery(Shapes b) {
             var rng=new Dice(unchecked(plan.seed+number*1897+3346));
             var up=Vector3.up;
+            if(crossing)Bridge(b);
             for(int side=0;side<2;side++) {
                 int sign=side==0?-1:1;
                 for(int n=0;n<Steps;n++) {
+                    if(crossing && n>1 && n<Steps-2)continue;
                     var row=rows[n];
                     var biome=plan.Region(row.s,out var next,out float blend);
                     if(rng.Next()<blend) biome=next;
@@ -115,6 +117,7 @@ namespace Dustbound
         void Verge(Shapes b) {
             var rng=new Dice(unchecked(plan.seed+number*3743+19));
             for(int side=0;side<2;side++)for(int n=0;n<Steps;n++) {
+                if(crossing && n>1 && n<Steps-2)continue;
                 Knot row=rows[n]; int sign=side==0?-1:1;
                 var region=plan.Region(row.s);bool cold=region==Biome.Snow;
                 bool arid=region==Biome.Desert;

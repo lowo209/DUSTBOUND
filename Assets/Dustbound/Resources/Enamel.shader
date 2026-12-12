@@ -105,7 +105,12 @@ Shader "Dustbound/Enamel"
                 }
                 if(type>5.5&&type<6.5) color=c*2.7;
                 if(type>6.5&&type<7.5) color=c*(.77+_Stop*4);
-                if(type>7.5) color=c;
+                if(type>7.5 && type<8.5) color=c;
+                // Overhead spans may be between the raised chase camera and the roof.
+                if(type>8.5 && _WorldSpaceCameraPos.y-_DBCar.y>3.32) {
+                    float depth=dot(f.world.xz-_DBCar.xz,normalize(_WorldSpaceCameraPos.xz-_DBCar.xz));
+                    clip(.28-depth);
+                }
                 float fog=1-exp(-max(0,dist-12)*_DBFog.a);
                 float3 haze=lerp(_DBFog.rgb,_DBSun.rgb,.27*pow(saturate(dot(-view,sun.direction)),5));
                 return half4(lerp(color,haze,fog),1);

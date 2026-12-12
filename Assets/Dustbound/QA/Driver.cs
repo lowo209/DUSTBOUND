@@ -142,6 +142,7 @@ namespace Dustbound
                     if(Abs(g.loc.offset)>g.loc.half)off+=Time.unscaledDeltaTime;
                     if(g.car.planted==0)air++;
                     drift=Max(drift,Abs(g.car.angle));
+                    if(run.blocked>2.1f)g.Recover();
                     if(Time.timeScale==0)break;
                     yield return null;
                 }

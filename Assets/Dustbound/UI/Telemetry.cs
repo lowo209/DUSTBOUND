@@ -51,6 +51,9 @@ namespace Dustbound
             if(run.ready){
                 art.Rect(W*.5f-238,172,476,61,A(night,.87f),12);
                 Label(padActive?"RT    ACCELERATE TO START":"W    ACCELERATE TO START",W*.5f,201,30,paper,1,1);
+            } else if(run.blocked>1.45f){
+                art.Rect(W*.5f-210,181,420,58,A(night,.91f),9);
+                Label(padActive?"Y    RESET CAR":"R    RESET CAR",W*.5f,209,28,amber,1,1);
             } else if(run.pending>13){
 
                 art.Rect(W*.5f-157,183,300,67,A(night,.84f),14);

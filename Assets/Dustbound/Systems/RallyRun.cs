@@ -22,6 +22,7 @@ namespace Dustbound
         public static readonly string[] Medals={"Finish","Bronze","Silver","Gold"};
         int startFunds;
         float lastAt,driftSign;
+        public float blocked {get; private set;}
         public float Gold=>plan.profile==Route.Scenic?75:plan.profile==Route.Extreme?119:94;
         public float Silver=>Gold*1.24f;
         public float Bronze=>Gold*1.56f;
@@ -43,7 +44,7 @@ namespace Dustbound
             else if(Endless||DriftMode) {points=Max(0,points-180);Notice("IMPACT     COMBO LOST");}
         }
         public void Recover(){
-            recoveries++;Cancel();combo=1;cleanMetres=0;
+            recoveries++;blocked=0;Cancel();combo=1;cleanMetres=0;
             if(Timed){seconds+=4;Notice("RECOVERY     +4.0 S");}
             else if(Endless||DriftMode)Notice("BACK ON TRACK");
         }
@@ -62,6 +63,7 @@ namespace Dustbound
             seconds+=dt;
             noteTime=Max(0,noteTime-dt); checkpointClock=Max(0,checkpointClock-dt);
             float speed=car.speed, kmh=speed*3.6f;
+            blocked=speed<1.6f && car.throttle>.45f && car.hand<.15f && car.braking<.1f ? blocked+dt : 0;
             float ds=Min(1.4f,dt*speed);
             bool near=Abs(where.offset)<where.half+2.6f;
             bool travelling=car.planted>=2 && car.forward>1;

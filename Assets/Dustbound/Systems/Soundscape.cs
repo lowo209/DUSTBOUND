@@ -97,7 +97,7 @@ namespace Dustbound
             wind.volume=Lerp(wind.volume,gain*air*.33f,t);
             skid.volume=Lerp(skid.volume,gain*InverseLerp(.16f,.82f,slide)*Min(1,under*3)*.26f,t);
             for(int i=0;i<7;i++){
-                tyres[i].volume=Lerp(tyres[i].volume,gain*amount[i]*(.30f*under+.25f*slide),t);
+                tyres[i].volume=Lerp(tyres[i].volume,gain*amount[i]*(.254f*under+.23f*slide),t);
                 tyres[i].pitch=.71f+under*.55f;
             }
         }

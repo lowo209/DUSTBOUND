@@ -13,3 +13,4 @@
 *.unitypackage
 *.opendb
 *.VC.db
+/.agents/
