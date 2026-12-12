@@ -1,0 +1,156 @@
+using UnityEngine;
+using System.Collections.Generic;
+using static UnityEngine.Mathf;
+using static Dustbound.Itinerary;
+using static Dustbound.Ink;
+
+namespace Dustbound
+{
+    public sealed partial class Sector
+    {
+        public readonly Knot[] rows=new Knot[Steps+1];
+        public int number;
+        public Vector3 origin {get; private set;}
+        public Vector3 End=>origin+rows[Steps].p;
+        readonly Highway route;
+        Itinerary plan=>route.plan;
+        readonly Transform root;
+        readonly Mesh surface=new(){name="Ribbon & banks"},terrain=new(){name="Ground collision"},
+                      props=new(){name="Skyline & trees"},details=new(){name="Near verge"};
+        readonly MeshRenderer large, fine;
+        readonly MeshCollider physical;
+        readonly Mesh alternate=new(){name="Back buffer"};
+        bool swap;
+        readonly List<BoxCollider> obstacles=new(64);
+        int obstacleCount;
+        bool activeObstacles=true;
+        const int BandCount=13;
+        static readonly float[] bands={0,.48f,1.36f,2.7f,4.7f,7.3f,11.5f,18,29,44,74,130,280};
+        readonly Vector3[,,] land=new Vector3[2,Steps+1,BandCount];
+        static readonly Color[] ground={Hex(0x9dae56),Hex(0xe4ae6d),Hex(0x8ca674),Hex(0xe8f2f1),Hex(0xbdbe5b)};
+        static readonly Color[] roads={Hex(0x686772),Hex(0xd0a47c),Hex(0xb87854),Hex(0xedbc83),Hex(0x89a74a),Hex(0x805945),Hex(0xd9e4ea)};
+        public Sector(Highway owner,int index,Shapes b) {
+            route=owner;
+            root=new GameObject().transform;root.SetParent(owner.parent,false);
+            root.gameObject.layer=RallyCar.RoadLayer;
+            MeshRenderer layer(Mesh mesh,bool shadows) {
+                var o=new GameObject(mesh.name);o.transform.SetParent(root,false);
+                o.AddComponent<MeshFilter>().sharedMesh=mesh;
+                var r=o.AddComponent<MeshRenderer>();r.sharedMaterial=owner.style.paint;
+                if(!shadows)r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows=true;return r;
+            }
+            layer(surface,false);
+            large=layer(props,true);fine=layer(details,true);
+            physical=root.gameObject.AddComponent<MeshCollider>();
+            Reuse(index,owner.Tail,b);
+        }
+        public void Release(){Object.Destroy(surface);Object.Destroy(terrain);Object.Destroy(alternate);Object.Destroy(props);Object.Destroy(details);}
+        public void Shift(Vector3 delta){origin+=delta;root.position=origin;}
+        public void Reuse(int index,Vector3 pos,Shapes b) {
+            number=index; pos.y=0; origin=pos;root.position=pos;root.name="Km "+(index*.096f).ToString("F3");
+            var point=Vector3.zero;
+            for(int n=0;n<=Steps;n++){
+                int s=index*Length+n*Stride;
+                rows[n]=plan.Row(s,point);
+                point+=plan.Advance(s);
+                for(int side=0;side<2;side++) for(int k=0;k<BandCount;k++)
+                    land[side,n,k]=Bank(rows[n],side,bands[k]);
+            }
+            b.Clear(); ShapeTrack(b,false);b.Apply(surface);
+            b.Clear(); ShapeTrack(b,true);
+            // Alternate buffers so the collision shape is never cleared while bound to PhysX.
+            swap=!swap;
+            var target=swap?terrain:alternate;
+            b.Apply(target,"",true);
+            physical.sharedMesh=target;
+            obstacleCount=0;
+            b.Clear(); Scenery(b); b.Apply(props);
+            b.Clear(); Verge(b); b.Apply(details);
+            for(int i=obstacleCount;i<obstacles.Count;i++) obstacles[i].enabled=false;
+        }
+        public void Lod(Vector3 car,int here,int quality) {
+            int range=Abs(here-number);
+            float dist=(origin+rows[24].p-car).sqrMagnitude;
+            fine.enabled=range<=3 && dist<(quality==2?29000:quality==1?18225:10000);
+            large.enabled=range<=(quality==0?5:9);
+            large.shadowCastingMode=range<=3?UnityEngine.Rendering.ShadowCastingMode.On:UnityEngine.Rendering.ShadowCastingMode.Off;
+            bool need=range<3;
+            if(activeObstacles!=need){
+                activeObstacles=need;
+                for(int i=0;i<obstacleCount;i++) obstacles[i].enabled=need;
+            }
+        }
+        void Block(Vector3 at,Vector3 size,Quaternion rotation) {
+            BoxCollider c;
+            if(obstacleCount>=obstacles.Count){
+                var child=new GameObject("Roadside");child.layer=9;
+                child.transform.SetParent(root,false);c=child.AddComponent<BoxCollider>();obstacles.Add(c);
+            } else c=obstacles[obstacleCount];
+            obstacleCount++; c.enabled=activeObstacles;c.transform.SetLocalPositionAndRotation(at,rotation);c.size=size;
+        }
+        Color Grass(int s){
+            var from=plan.Region(s,out var to,out float t);
+            return Color.Lerp(ground[(int)from],ground[(int)to],t);
+        }
+        Vector3 Bank(Knot row,int side,float d) {
+            int sign=side==0?-1:1;
+            var p=row.At(sign*row.half);
+            if(d==0)return p;
+            float sideLimit=Min(3.1f,d);
+            p+=row.side*(sideLimit*sign);
+            p.x+=sign*(d-sideLimit);
+            int s=row.s;
+            var a=plan.Region(s,out var next,out float blend);
+            float mountain=Lerp(a==Biome.Alpine?1:0,next==Biome.Alpine?1:0,blend);
+            float Wave(double rate,double salt)=>(float)System.Math.Sin(rate*s+salt);
+            float hill=Wave(.025,plan.seed+sign*3.1+d*.019)*.50f+Wave(.068,sign+plan.seed+d*.098)*.21f+Wave(.007,5*sign+d*.051)*.56f;
+            float y=Min(d,2.2f)*(-.043f+.043f*Wave(.18,sign*1.6));
+            float elevation=Min(45,Max(0,d-1.6f));
+            y+=elevation*(hill*.41f+.11f+mountain*(side==1?.7f:-.34f));
+            y+=Min(1,d*.22f)*(.18f*Wave(.29,d+sign*8)+.06f*Wave(.64,sign*3+d));
+            if(d>45)y+=(d-45)*(.10f+mountain*.19f);
+            p.y+=y;
+            return p;
+        }
+        void ShapeTrack(Shapes b,bool collision) {
+            var rng=new Dice(unchecked(plan.seed+number*171));
+            var up=Vector3.up;
+            for(int n=0;n<Steps;n++){
+                var a=rows[n];var e=rows[n+1];
+                var road=plan.SurfaceAt(a.s);
+                var paint=roads[(int)road];
+                b.finish=road==Surface.Asphalt?2:1;
+                float v=(a.s%4096);
+                b.Patch(a.At(-a.half),e.At(-e.half),e.At(e.half),a.At(a.half),paint,paint,-a.half,a.half,v,v+Stride);
+                for(int side=0;side<2;side++) {
+                    float sign=side==0?-1:1;
+                    if(!collision) {
+                        b.finish=0;
+                        if(road==Surface.Asphalt) {
+                            void stripe(float start,float end,float width,Color color) {
+                                var h=up*.015f;
+                                b.Quad(a.At(start-width)+h,e.At(end-width)+h,e.At(end+width)+h,a.At(start+width)+h,color);
+                            }
+                            stripe(sign*(a.half-.27f),sign*(e.half-.27f),.053f,Hex(0xece0cb));
+                            if(side==0 && n%5<2) stripe(0,0,.065f,Hex(0xffda78));
+                        }
+                    }
+                    var green=Grass(a.s);
+                    for(int k=0;k<(collision?BandCount-2:BandCount-1);k++){
+                        Vector3 l=land[side,n,k], r=land[side,n,k+1], l2=land[side,n+1,k],r2=land[side,n+1,k+1];
+                        if(side==0){(l,r)=(r,l);(l2,r2)=(r2,l2);}
+                        if(collision){b.Quad(l,l2,r2,r,paint);continue;}
+                        b.finish=k<2?0:3;
+                        var shoulder=road==Surface.Asphalt?Hex(0xae967c):paint;
+                        Color color=k==0?shoulder*.81f:k==1?Color.Lerp(shoulder,green,.41f):green;
+                        float stripeTone=1+.045f*Sin((a.s%2048)*.081f+side+k*.64f);
+                        color*=rng.R(.966f,1.022f)*stripeTone;
+                        b.Tri(l,l2,r2,color);b.Tri(l,r2,r,color*rng.R(.978f,1.025f));
+                    }
+                }
+            }
+            b.finish=0;
+        }
+    }
+}

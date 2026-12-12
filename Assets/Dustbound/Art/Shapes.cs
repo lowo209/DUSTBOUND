@@ -1,0 +1,97 @@
+using System.Collections.Generic;
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+namespace Dustbound
+{
+    public static class Ink
+    {
+        public static Color Hex(int rgb) => new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
+        public static readonly Color InkBlue=Hex(0x15212b), signal=Hex(0xff502a), cream=Hex(0xfff4dc), teal=Hex(0x184847);
+    }
+
+    public struct Dice
+    {
+        uint state;
+        public Dice(int seed){state=Itinerary.Mash((uint)seed)+1;}
+        public float Next() {
+            state^=state<<13;state^=state>>17;state^=state<<5;
+            return (state&0x00ffffff)*(1f/16777216);
+        }
+        public float R(float a,float b)=>a+(b-a)*Next();
+        public int N(int n)=>(int)(Next()*n);
+    }
+
+    // Reused scratch buffers. Flat face normals preserve the painted planes at a distance.
+    public sealed class Shapes
+    {
+        readonly List<Vector3> pos=new(8192), normal=new(8192), tex=new(8192);
+        readonly List<Color32> tint=new(8192);
+        readonly List<int> indices=new(12288);
+        public int Count=>pos.Count;
+        public float finish;
+        public void Clear(){pos.Clear();normal.Clear();tex.Clear();tint.Clear();indices.Clear();finish=0;}
+        void Vertex(Vector3 p,Vector3 n,Color c,float u=0,float v=0) {
+            pos.Add(p); normal.Add(n); tint.Add(c); tex.Add(new Vector3(u,v,finish));
+        }
+        public void Tri(Vector3 a,Vector3 b,Vector3 c,Color col) {
+            int n=Count; Vector3 face=Vector3.Cross(b-a,c-a).normalized;
+            Vertex(a,face,col);Vertex(b,face,col);Vertex(c,face,col);
+            indices.Add(n);indices.Add(n+1);indices.Add(n+2);
+        }
+        public void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Color col) => Patch(a,b,c,d,col,col,0,1,0,1);
+        public void Patch(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Color c0,Color c1,float x0,float x1,float y0,float y1) {
+            int n=Count;
+            Vector3 face=Vector3.Cross(b-d,c-a).normalized;
+            Vertex(a,face,c0,x0,y0);Vertex(b,face,c1,x0,y1);Vertex(c,face,c1,x1,y1);Vertex(d,face,c0,x1,y0);
+            indices.Add(n);indices.Add(n+1);indices.Add(n+2);indices.Add(n);indices.Add(n+2);indices.Add(n+3);
+        }
+        public void Box(Vector3 p,Vector3 size,Color c,Quaternion q=default) {
+            var x=Vector3.right*(size.x*.5f);var y=Vector3.up*(size.y*.5f);var z=Vector3.forward*(size.z*.5f);
+            if(q!=default){x=q*x;y=q*y;z=q*z;}
+            Quad(p-x+y-z,p-x+y+z,p+x+y+z,p+x+y-z,c);
+            Quad(p-x-y-z,p+x-y-z,p+x-y+z,p-x-y+z,c);
+            Quad(p-x-y-z,p-x-y+z,p-x+y+z,p-x+y-z,c);
+            Quad(p+x-y-z,p+x+y-z,p+x+y+z,p+x-y+z,c);
+            Quad(p-x-y-z,p-x+y-z,p+x+y-z,p+x-y-z,c);
+            Quad(p-x-y+z,p+x-y+z,p+x+y+z,p-x+y+z,c);
+        }
+        public void Tube(Vector3 a,Vector3 b,float ra,float rb,Color c,int sides=8,bool caps=true) {
+            var ax=(b-a).normalized;
+            Vector3 x=Vector3.Cross(ax,Abs(ax.y)>.94f?Vector3.right:Vector3.up).normalized, z=Vector3.Cross(x,ax);
+            var last=x;
+            for(int i=1;i<=sides;i++){
+                float t=2*PI*i/sides;
+                var dir=Cos(t)*x+Sin(t)*z;
+                Quad(a+last*ra,b+last*rb,b+dir*rb,a+dir*ra,c);
+                if(caps){Tri(b,b+dir*rb,b+last*rb,c);Tri(a,a+last*ra,a+dir*ra,c);}
+                last=dir;
+            }
+        }
+        public void Boulder(Vector3 p,Vector3 size,Color color,int sides=6,float skew=.15f) {
+            Vector3 low=p-Vector3.up*size.y, high=p+Vector3.up*size.y+Vector3.right*size.x*skew;
+            var a=p+Vector3.right*size.x;
+            for(int i=1;i<=sides;i++){
+                float angle=i*2*PI/sides;
+                var b=p+new Vector3(Cos(angle)*size.x,Sin(angle*2)*size.y*.2f,Sin(angle)*size.z);
+                Tri(a,high,b,color);Tri(a,b,low,color*.88f);a=b;
+            }
+        }
+        public Mesh Apply(Mesh mesh=null,string title="Geometry",bool physical=false) {
+            if(mesh==null) mesh=new Mesh{name=title};
+            mesh.Clear();
+            if(Count>65530) mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.SetVertices(pos);
+            if(!physical) {mesh.SetNormals(normal);mesh.SetColors(tint);mesh.SetUVs(0,tex);}
+            mesh.SetTriangles(indices,0,true);
+            return mesh;
+        }
+        public MeshFilter Attach(Transform parent,string title,Material mat,bool shadow=true) {
+            var go=new GameObject(title); go.transform.SetParent(parent,false);
+            var mf=go.AddComponent<MeshFilter>(); mf.sharedMesh=Apply(null,title);
+            var mr=go.AddComponent<MeshRenderer>(); mr.sharedMaterial=mat;
+            if(!shadow) mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            return mf;
+        }
+    }
+}

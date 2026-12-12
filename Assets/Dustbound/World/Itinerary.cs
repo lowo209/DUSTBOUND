@@ -1,0 +1,113 @@
+using System;
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+namespace Dustbound
+{
+    [Serializable]
+    public sealed class Itinerary
+    {
+        public int seed=4317;
+        public Route profile=Route.Rally;
+        public Biome start=Biome.Forest;
+        public bool tour=true;
+        public Weather weather;
+        public Sun light;
+        public EventType mode;
+        public const int Stride=2, Steps=48, Length=Stride*Steps;
+        const int Leg=Length*17;
+        public const int StageLength=2000;
+        public static uint Mash(uint x) {
+            unchecked { x^=x>>16; x*=0x7feb352d; x^=x>>15; x*=0x846ca68b; x^=x>>16; return x; }
+        }
+        public float Pick(int n, int salt=0) => (Mash(unchecked((uint)(n*761443+salt*191937+seed*1177))) & 0x00ffffff) / 16777216f;
+        public float Signed(int n,int salt=0) => Pick(n,salt)*2-1;
+        public static int Div(int n,int size) => n>=0?n/size:-1-((-n-1)/size);
+        static float Ease(float x) { x=Clamp01(x); return x*x*(3-2*x); }
+        public Biome District(int leg) {
+            if(!tour || leg<=0) return start;
+            int first=start switch {Biome.Desert=>0,Biome.Meadow=>1,Biome.Forest=>2,Biome.Alpine=>3,_=>4};
+            int n=(leg+(start==Biome.Snow?4:first))%8;
+            return (n>4?8-n:n) switch {0=>Biome.Desert,1=>Biome.Meadow,2=>Biome.Forest,3=>Biome.Alpine,_=>Biome.Snow};
+        }
+        public Biome Region(int s,out Biome next,out float blend) {
+            int leg=Max(0,Div(s,Leg)); next=District(leg+1);
+            blend=Ease((s-leg*Leg-(Leg-300))/300f);
+            return District(leg);
+        }
+        public Biome Region(int s) {
+            Biome b=Region(s,out Biome next,out float t);
+            return t>.5f?next:b;
+        }
+        public Surface SurfaceAt(int s, bool offroad=false) {
+            Biome b=Region(s);
+            if(offroad) return b==Biome.Desert?Surface.Sand:b==Biome.Snow?Surface.Snow:Surface.Grass;
+            int sector=Div(s+32,Length*3);
+            float v=Pick(sector,918);
+            if(b==Biome.Forest && sector==0) return Surface.Gravel;
+            if(profile==Route.Extreme && v<.23f && b!=Biome.Desert && b!=Biome.Snow) return Surface.Mud;
+            return b switch {
+                Biome.Forest => v<.13f?Surface.Mud:v<.34f?Surface.Dirt:v<.52f?Surface.Asphalt:Surface.Gravel,
+                Biome.Meadow => v<.57f?Surface.Asphalt:v<.86f?Surface.Dirt:Surface.Gravel,
+                Biome.Desert => v<.48f?Surface.Sand:v<.69f?Surface.Dirt:Surface.Gravel,
+                Biome.Snow => Surface.Snow,
+                _ => v<.60f?Surface.Asphalt:Surface.Gravel
+            };
+        }
+
+        // Target headings stay inside +/- 75 degrees, keeping world Z strictly monotone.
+        // Mirrored pairs insert switchbacks. A straight dwell varies the radius and turn-in.
+        float Key(int i) {
+            if(i==0) return 0;
+            if(i==1) return (Pick(i,24)>.5f?1:-1)*(profile==Route.Scenic?17:32);
+            if(profile==Route.Scenic) return Signed(i,17)*35;
+            int span=profile==Route.Rally?9:5;
+            int pair=Div(i-2,span);
+            int k=i-2-pair*span;
+            if(k==1||k==2) return (Pick(pair,42)<.5f?-1:1)*(k==1?1:-1)*(profile==Route.Rally?69:75);
+            return Signed(i,63)*(profile==Route.Rally?49:63);
+        }
+        public float Heading(int s) {
+            int n=Div(s,Length);
+            float a=Key(n), b=Key(n+1);
+            float duration=n==0?65:Max(Abs(a-b)*(profile==Route.Extreme?.43f:.54f),
+                Lerp(profile==Route.Extreme?39:57,96,Pick(n,9)));
+            float delay=n==0?27:(Length-duration)*Pick(n,10);
+            return Lerp(a,b,Ease((s-n*Length-delay)/duration));
+        }
+        static float Wave(int s,double rate,double phase) => (float)Math.Sin(s*rate+phase);
+        public float Altitude(int s) {
+            float v=profile==Route.Scenic?.56f:profile==Route.Extreme?1.17f:1;
+            float b=Wave(s,.0077,seed)*8.7f+Wave(s,.0183,seed*.67)*2.85f+Wave(s,.036,seed*.3)*.84f;
+            int period=profile==Route.Extreme?496:1000;
+            int n=Div(s,period); float r=s-period*n;
+            if(profile!=Route.Scenic) {
+                float j=Abs(r-(period*.57f+Signed(n,331)*100)) / 13f;
+                if(j<1) b+=(1+Cos(j*PI))*.36f;
+            }
+            return b*v;
+        }
+        public Knot Row(int s,Vector3 centre) {
+            float angle=Heading(s);
+            var rot=Quaternion.Euler(0,angle,0);
+            float half=(profile==Route.Scenic?6:profile==Route.Rally?4.8f:3.74f)+Wave(s,.018,seed)*.38f+Wave(s,.039,seed*.3)*.14f;
+            centre.y=Altitude(s);
+            return new Knot{ s=s, p=centre, side=rot*Vector3.right, fwd=rot*Vector3.forward, half=half,
+                camber=Clamp((Heading(s+4)-Heading(s-4))*.0042f,-.062f,.062f) };
+        }
+        public Vector3 Advance(int s) => Quaternion.Euler(0,Heading(s+1),0)*Vector3.forward*Stride;
+    }
+    public struct Knot
+    {
+        public int s; public Vector3 p,side,fwd;
+        public float half,camber;
+        public Vector3 At(float x) => p+side*x-Vector3.up*(x*camber+.002f*x*x);
+        public Quaternion Facing(Itinerary plan) => Quaternion.LookRotation(fwd+Vector3.up*((plan.Altitude(s+2)-plan.Altitude(s-2))*.25f),Vector3.up+side*camber);
+    }
+    public struct Location
+    {
+        public float distance, offset, half;
+        public Vector3 p;
+        public bool OnRoad => Mathf.Abs(offset)<=half;
+    }
+}

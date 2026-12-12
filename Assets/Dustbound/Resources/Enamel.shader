@@ -1,0 +1,119 @@
+Shader "Dustbound/Enamel"
+{
+    Properties {
+        _Grain("Grain", 2D) = "gray" {}
+        _Dust("Road dust", Range(0,1)) = 0
+        _Stop("Brake", Float) = 0
+        _Polish("Polish", Float) = 1
+        _Cull("Cull", Float) = 0
+    }
+    SubShader {
+        Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
+        Cull Off
+        Pass {
+            Name "Enamel"
+            Tags { "LightMode"="UniversalForward" }
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma target 3.5
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            struct V { float4 position:POSITION; float3 normal:NORMAL; float4 tint:COLOR; float3 uv:TEXCOORD0; };
+            struct F { float4 position:SV_POSITION; float3 n:TEXCOORD0; half3 c:COLOR; float3 uv:TEXCOORD1; float3 world:TEXCOORD2; float3 local:TEXCOORD3; };
+            TEXTURE2D(_Grain); SAMPLER(sampler_Grain);
+            CBUFFER_START(UnityPerMaterial)
+                float _Dust, _Stop, _Polish, _Cull;
+            CBUFFER_END
+            float4 _DBFog, _DBZenith, _DBFill, _DBSun;
+            float _DBRain;
+            F Vert(V v) {
+                F o;
+                o.world=TransformObjectToWorld(v.position.xyz);
+                o.position=TransformWorldToHClip(o.world);
+                o.n=TransformObjectToWorldNormal(v.normal);
+                o.local=v.position.xyz;
+                o.c=SRGBToLinear(v.tint.rgb);
+                o.uv=v.uv;
+                return o;
+            }
+            half4 Frag(F f):SV_Target {
+                float3 view=_WorldSpaceCameraPos-f.world;
+                float dist=length(view);
+                view/=max(dist,.0001);
+                float3 n=normalize(f.n);
+                n=dot(n,view)<0?-n:n;
+                Light sun=GetMainLight(TransformWorldToShadowCoord(f.world));
+                float shadow=lerp(sun.shadowAttenuation,1,GetMainLightShadowFade(f.world));
+                float nl=dot(n,sun.direction);
+                float light=(.77*saturate(nl)+.23*smoothstep(-.12,.30,nl))*shadow;
+                float3 c=f.c;
+                float type=f.uv.z;
+                float glint=0;
+                if(type>.5 && type<2.5) {
+                    // The running lines of the tyres and fine aggregate use continuous arc-length UVs.
+                    float2 uv=f.uv.xy;
+                    float3 grit=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,uv*float2(.21,.12)).rgb;
+                    float3 large=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,uv*float2(.038,.024)).rgb;
+                    float trace=abs(frac((uv.x+(large.g-.5)*.24)/1.66)-.5);
+                    float track=smoothstep(.09,.24,trace);
+                    float fleck=(grit.r-.5)*.57+(grit.g-.5)*.44+(large.g-.5)*.36;
+                    c*=1+(fleck+(track-.65)*.152)*(type<1.5?1:.48);
+                    c*=1-_DBRain*.30;
+                    glint=_DBRain*smoothstep(.51,.68,large.g)*.42;
+                } else if(type>2.5 && type<3.5) {
+                    float mottling=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,f.world.xz*.052).g;
+                    c*=.93+.18*mottling;
+                }
+                float3 ambient=_DBFill.rgb*lerp(.57,1.05,n.y*.5+.5);
+                float3 color=c*(ambient+sun.color*light);
+                if(type>3.5 && type<5.5) {
+                    // Lacquer and smoked glass. Reflect a stylised horizon.
+                    float3 refl=reflect(-view,n);
+                    float edge=pow(1-saturate(dot(view,n)),3);
+                    float3 sky=lerp(float3(.047,.065,.078),lerp(_DBFog.rgb,_DBZenith.rgb,saturate(refl.y*2)),smoothstep(-.09,.14,refl.y));
+                    if(type>4.5) color=lerp(c*.44,sky,.18+.53*edge);
+                    else color+=sky*(.052+.25*edge)*_Polish;
+                    glint=type>4.5?1:_Polish;
+                    if(type<4.5 && _Dust>.001) {
+                        float mud=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,f.local.zy*1.6+f.local.xy).r;
+                        color=lerp(color,half3(.24,.137,.071)*(.54+light),saturate((.91-f.local.y)*1.5+(mud-.5)*1.5)*_Dust*.87);
+                    }
+                }
+                if(glint>0) color+=sun.color*pow(saturate(dot(reflect(-view,n),sun.direction)),76)*glint*shadow*.85;
+                if(type>5.5&&type<6.5) color=c*2.7;
+                if(type>6.5&&type<7.5) color=c*(.77+_Stop*4);
+                if(type>7.5) color=c;
+                float fog=1-exp(-max(0,dist-12)*_DBFog.a);
+                float3 haze=lerp(_DBFog.rgb,_DBSun.rgb,.27*pow(saturate(dot(-view,sun.direction)),5));
+                return half4(lerp(color,haze,fog),1);
+            }
+            ENDHLSL
+        }
+        Pass {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On ZTest LEqual ColorMask 0 Cull Off
+            HLSLPROGRAM
+            #pragma vertex ShadowVert
+            #pragma fragment ShadowFrag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+            float3 _LightDirection;
+            CBUFFER_START(UnityPerMaterial)
+                float _Dust, _Stop, _Polish, _Cull;
+            CBUFFER_END
+            float4 ShadowVert(float4 pos:POSITION,float3 normal:NORMAL):SV_POSITION {
+                float3 n=TransformObjectToWorldNormal(normal);
+                n=dot(n,_LightDirection)<0?-n:n;
+                float3 p=ApplyShadowBias(TransformObjectToWorld(pos.xyz),n,_LightDirection);
+                return TransformWorldToHClip(p);
+            }
+            half4 ShadowFrag():SV_Target { return 0; }
+            ENDHLSL
+        }
+    }
+}
