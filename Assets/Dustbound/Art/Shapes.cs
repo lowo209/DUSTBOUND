@@ -275,7 +275,7 @@ namespace Dustbound
             var x = Vector3.right * (size.x * .5f);
             var y = Vector3.up * (size.y * .5f);
             var z = Vector3.forward * (size.z * .5f);
-            if (q != default)
+            if (!q.Equals(default(Quaternion)))
             {
                 x = q * x;
                 y = q * y;

@@ -376,6 +376,92 @@ public static class WorldChecks
             }
         );
 
+    public static string Props() =>
+        Sandbox(
+            (g, log) =>
+            {
+                var tested = new HashSet<Prop>();
+                foreach (var seed in new[] { 4317, 4324 })
+                foreach (
+                    var region in new[] { Biome.Meadow, Biome.Desert, Biome.Alpine, Biome.Forest, Biome.Snow }
+                )
+                {
+                    Begin(g, region, seed);
+                    // Exercise each category against its own generated bounds and authored orientation.
+                    foreach (Sector tile in Tiles(g))
+                    {
+                        if (tile.number < 0 || tile.number > 4)
+                            continue;
+                        Roadside verge = tile.roadside;
+                        for (int i = 0; i < verge.Count; i++)
+                        {
+                            var item = verge.Get(i);
+                            if (!tested.Add(item.prop))
+                                continue;
+                            Check(
+                                Mathf.Abs(Quaternion.Dot(item.facing, item.facing) - 1) < .001f,
+                                "Invalid direction " + item.prop
+                            );
+                            Check(
+                                Mathf.Abs(Quaternion.Dot(item.start, item.start) - 1) < .001f,
+                                "Invalid pose " + item.prop
+                            );
+                            var pos = tile.origin + item.centre;
+                            g.car.Place(pos - Vector3.up * .63f, item.facing);
+                            g.car.speed = 18;
+                            g.car.body.linearVelocity = item.facing * Vector3.forward * g.car.speed;
+                            typeof(DustGame).GetProperty("loc").SetValue(g, g.road.Locate(pos));
+                            if (tile.encounter.Active)
+                            {
+                                var at = g.loc;
+                                at.distance = tile.encounter.at;
+                                typeof(DustGame).GetProperty("loc").SetValue(g, at);
+                            }
+                            g.pieces.Clear();
+                            verge.Step(g, tile.origin, tile.encounter, .01f);
+                            g.pieces.Step(.01f);
+                            var after = verge.Get(i);
+                            switch (item.Response)
+                            {
+                                case Reaction.Soft:
+                                    Check(after.lean > .8f && !after.gone, "No bend");
+                                    g.car.speed = 0;
+                                    for (int j = 0; j < 110; j++)
+                                        verge.Step(g, tile.origin, tile.encounter, .01f);
+                                    Check(verge.Get(i).lean == 0 && !verge.Get(i).gone, "No rebound");
+                                    break;
+                                case Reaction.Solid:
+                                    Check(
+                                        !after.gone && item.solid && item.solid.enabled,
+                                        "Solid obstacle disappeared"
+                                    );
+                                    Check(
+                                        Vector3.Distance(item.solid.transform.localPosition, item.rest) < .001f,
+                                        "Collision box did not follow vehicle"
+                                    );
+                                    break;
+                                default:
+                                    Check(after.gone && g.pieces.Active > 0, "Missing pieces for " + item.prop);
+                                    int count = verge.Broken;
+                                    verge.Step(g, tile.origin, tile.encounter, .01f);
+                                    Check(verge.Broken == count, "Debris retriggered " + item.prop);
+                                    break;
+                            }
+                            log.AppendLine(item.prop + " " + item.Response + " pieces=" + g.pieces.Active);
+                            verge.Restore();
+                            Check(
+                                !verge.Get(i).gone && verge.Broken == 0 && verge.Progress == 0,
+                                "Restart: " + item.prop
+                            );
+                        }
+                    }
+                }
+                foreach (Prop item in Enum.GetValues(typeof(Prop)))
+                    Check(tested.Contains(item), "No fixture for " + item);
+                log.AppendLine(tested.Count + " prop types restored.");
+            }
+        );
+
     public static string Lanes() =>
         Sandbox(
             (g, log) =>
@@ -408,6 +494,8 @@ public static class WorldChecks
                             safe++;
                         }
                         float phase = verge.Progress;
+                        bool moves = e.kind is Incident.Timber or Incident.Harvest or Incident.Rockfall;
+                        Check(phase == (moves ? 1 : 0), "Unexpected animation for " + e.kind);
                         Move(g, 162, 0, 20);
                         Check(verge.Progress == phase, "Hazard rewound");
                         g.road.RestoreProps();

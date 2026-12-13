@@ -121,7 +121,10 @@ namespace Dustbound
         {
             if (art.Count <= first)
                 return;
-            if (offset != Vector3.zero || pose != default)
+            // The == operator measures orientation between unit quaternions.
+            // Compare components when detecting the all-zero optional arguments.
+            bool rotated = !pose.Equals(default(Quaternion));
+            if (offset != Vector3.zero || rotated)
                 moving.Add(items.Count);
             items.Add(
                 new Item
@@ -131,10 +134,10 @@ namespace Dustbound
                     end = art.Count,
                     centre = centre,
                     half = size * .5f,
-                    facing = facing == default ? Quaternion.identity : facing,
+                    facing = facing.Equals(default(Quaternion)) ? Quaternion.identity : facing,
                     offset = offset,
                     pivot = pivot == default ? centre : pivot,
-                    start = pose == default ? Quaternion.identity : pose,
+                    start = rotated ? pose : Quaternion.identity,
                     solid = solid,
                     rest = solid ? solid.transform.localPosition : default,
                     delay = delay,

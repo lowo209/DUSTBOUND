@@ -12,6 +12,75 @@ public static class EncounterChecks
             throw new InvalidOperationException(reason);
     }
 
+    public static string Surfaces()
+    {
+        var baseline = new Rubber("Dry", 1, 1, 1, .1f, 1, .2f, 1);
+        int checks = 0;
+        var log = new StringBuilder();
+        foreach (Incident kind in Enum.GetValues(typeof(Incident)))
+        {
+            foreach (int side in new[] { 1, -1 })
+            {
+                var e = new Encounter(kind, 224, side);
+                var other = new Encounter(kind, 224, -side);
+                var tyre = baseline;
+                float mix = e.Coverage(224, side),
+                    clean = e.Coverage(224, -side);
+                if (kind == Incident.None)
+                {
+                    Check(mix == 0 && clean == 0 && e.Wind(224) == 0, "Effects outside site");
+                    continue;
+                }
+                Check(
+                    mix == 1 && clean >= 0 && clean <= (kind == Incident.Gust ? 1 : .25f),
+                    "Inaccessible line " + kind
+                );
+                Check(
+                    e.Coverage(224 - e.Radius, side) == 0 && e.Coverage(224 + e.Radius, side) == 0,
+                    "Patch edges"
+                );
+                e.Tyre(ref tyre, mix);
+                Check(
+                    tyre.lateral > 0
+                        && tyre.lateral <= 1
+                        && tyre.braking == tyre.lateral
+                        && tyre.cornering >= tyre.lateral,
+                    "Grip range"
+                );
+                if (kind != Incident.Gust)
+                    Check(tyre.lateral < 1, "Missing surface effect " + kind);
+                if (kind == Incident.Ice)
+                    Check(tyre.braking <= .5f, "Ice grip");
+                if (kind == Incident.Ford || kind == Incident.Sand)
+                    Check(tyre.drag > 2, "No extra drag " + kind);
+                if (kind == Incident.Gust || kind == Incident.Whirlwind || kind == Incident.Squall)
+                    Check(Mathf.Abs(e.Wind(218)) > 1 && e.Wind(218) == -other.Wind(218), "Wrong wind direction");
+                for (int i = -60; i <= 60; i++)
+                {
+                    float d = 224 + i * .5f;
+                    var patch = baseline;
+                    float m = e.Coverage(d, .2f * side);
+                    Check(m == other.Coverage(d, -.2f * side) && m >= 0 && m <= 1, "Asymmetric patch");
+                    e.Tyre(ref patch, m);
+                    Check(
+                        patch.lateral >= tyre.lateral
+                            && patch.longitudinal <= 1
+                            && patch.drag >= baseline.drag
+                            && patch.roughness >= 0,
+                        "Blended tyre"
+                    );
+                    if (Math.Abs(i * .5f) >= e.Radius)
+                        Check(e.Wind(d) == 0 && m == 0 && patch.Equals(baseline), "Effect beyond edge");
+                    checks++;
+                }
+                if (side > 0)
+                    log.AppendLine(kind + " grip=" + tyre.lateral + " drag=" + tyre.drag + " clean mix=" + clean);
+            }
+        }
+        log.Append(checks + " tyre samples on mirrored sites");
+        return log.ToString();
+    }
+
     public static string Distribution()
     {
         int tests = 0,
