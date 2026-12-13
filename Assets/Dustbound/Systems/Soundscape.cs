@@ -13,6 +13,9 @@ namespace Dustbound
             wind,
             rain,
             skid,
+            ford,
+            sheet,
+            gust,
             fx;
         readonly AudioSource[] tyres = new AudioSource[7];
         readonly AudioClip[] engines = new AudioClip[12];
@@ -22,6 +25,13 @@ namespace Dustbound
             goal,
             shift,
             relief,
+            advisory,
+            warning,
+            timber,
+            brush,
+            drum,
+            stone,
+            service,
             burble;
         static readonly float[] PulseRate = { 3190, 3770, 3560, 3130, 3960, 3090 };
         static readonly float[] ExhaustMix = { .81f, .94f, .91f, .80f, 1, .76f };
@@ -65,6 +75,9 @@ namespace Dustbound
             wind = Voice("Air", "Air");
             rain = Voice("Weather", "Rain");
             skid = Voice("Scrub", "Slip");
+            ford = Voice("Shallow water", "Water");
+            sheet = Voice("Glaze", "Ice");
+            gust = Voice("Crosswind", "Gust");
             for (int i = 0; i < 7; i++)
                 tyres[i] = Voice(((Surface)i).ToString(), "Surface" + i);
             for (int i = 0; i < 6; i++)
@@ -82,10 +95,29 @@ namespace Dustbound
             shift = Load("Shift");
             relief = Load("Relief");
             burble = Load("Burble");
+            advisory = Load("Advisory");
+            warning = Load("Warning");
+            timber = Load("Timber");
+            brush = Load("Brush");
+            drum = Load("Drum");
+            stone = Load("Rockfall");
+            service = Load("Service");
         }
 
         public void Alert(bool major) =>
-            fx.PlayOneShot(major ? goal : select, prefs.effects * (major ? .43f : .32f));
+            fx.PlayOneShot(major ? warning : advisory, prefs.effects * (major ? .39f : .34f));
+
+        public void Restored() => fx.PlayOneShot(service, prefs.effects * .39f);
+
+        float nextLand;
+
+        public void Falling(bool tree)
+        {
+            if (Time.time < nextLand)
+                return;
+            nextLand = Time.time + .47f;
+            fx.PlayOneShot(tree ? timber : stone, prefs.effects * .38f);
+        }
 
         float nextProp;
 
@@ -94,11 +126,20 @@ namespace Dustbound
             if (Time.time < nextProp || prop == Prop.Shrub && speed < 4)
                 return;
             nextProp = Time.time + .085f;
-            bool light = prop == Prop.Shrub || prop == Prop.Marker;
-            fx.PlayOneShot(
-                light ? click : impact,
-                prefs.effects * Clamp(speed * .019f, .07f, light ? .16f : .46f)
-            );
+            var clip = prop switch
+            {
+                Prop.Shrub or Prop.Cactus or Prop.Bale => brush,
+                Prop.Cone or Prop.Barrel or Prop.Marker or Prop.Sign => drum,
+                Prop.Stone or Prop.Scree => stone,
+                Prop.Timber or Prop.Fence or Prop.Crate or Prop.Barricade => timber,
+                _ => impact,
+            };
+            float peak =
+                clip == brush ? .33f
+                : clip == stone ? .19f
+                : clip == drum ? .3f
+                : .46f;
+            fx.PlayOneShot(clip, prefs.effects * Clamp(speed * .019f, .075f, peak));
         }
 
         public void Tap() => fx.PlayOneShot(click, prefs.effects * .21f);
@@ -132,6 +173,9 @@ namespace Dustbound
                 1 - Exp(-dt * 2.7f)
             );
             rain.volume = Lerp(rain.volume, game.lightRig.wet * prefs.effects * (game.InBay ? .03f : .24f), t);
+            float water = 0,
+                ice = 0,
+                localWind = 0;
             float air = 0,
                 under = 0,
                 slide = 0,
@@ -180,8 +224,42 @@ namespace Dustbound
                     ref var w = ref car.wheels[i];
                     if (!w.grounded)
                         continue;
-                    amount[(int)w.surface] += .25f;
-                    slide = Max(slide, w.slip * (w.surface == Surface.Asphalt ? 1 : .24f));
+                    float cover = .25f * w.coverage;
+                    switch (w.patch)
+                    {
+                        case Incident.Ford:
+                            water += cover;
+                            break;
+                        case Incident.Ice:
+                            ice += cover;
+                            break;
+                        case Incident.Whirlwind:
+                        case Incident.Sand:
+                            amount[(int)Surface.Sand] += cover;
+                            break;
+                        case Incident.Works:
+                        case Incident.Rockfall:
+                            amount[(int)Surface.Gravel] += cover;
+                            break;
+                        default:
+                            cover = 0;
+                            break;
+                    }
+                    amount[(int)w.surface] += .25f - cover;
+                    slide = Max(slide, w.slip * (w.surface == Surface.Asphalt ? 1 : .24f) * (1 - cover * 2));
+                }
+                var e = game.warning;
+                if (e.kind is Incident.Whirlwind or Incident.Squall or Incident.Gust)
+                {
+                    float offset = e.at - game.loc.distance;
+                    localWind =
+                        SmoothStep(0, 1, InverseLerp(82, 14, offset))
+                        * SmoothStep(0, 1, InverseLerp(-e.Radius, -5, offset));
+                    gust.panStereo = e.side * .37f;
+                    gust.pitch =
+                        e.kind == Incident.Squall ? 1.18f
+                        : e.kind == Incident.Whirlwind ? .86f
+                        : 1;
                 }
                 coast.pitch = Lerp(coast.pitch, Clamp(car.rpm / PulseRate[vehicle], .31f, 2.52f), t);
                 pull.pitch = coast.pitch * 1.001f;
@@ -196,6 +274,11 @@ namespace Dustbound
             coast.volume = Lerp(coast.volume, gain * level * (.375f - .252f * gas), t);
             pull.volume = Lerp(pull.volume, gain * level * gas * .418f, t);
             wind.volume = Lerp(wind.volume, gain * air * .33f, t);
+            gust.volume = Lerp(gust.volume, gain * localWind * .339f, t);
+            ford.volume = Lerp(ford.volume, gain * Sqrt(water) * Min(1, under * 1.6f) * .48f, t);
+            ford.pitch = .78f + .37f * under;
+            sheet.volume = Lerp(sheet.volume, gain * ice * (.26f * under + .22f * slide), t);
+            sheet.pitch = .68f + under * .61f;
             skid.volume = Lerp(skid.volume, gain * InverseLerp(.16f, .82f, slide) * Min(1, under * 3) * .26f, t);
             for (int i = 0; i < 7; i++)
             {

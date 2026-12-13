@@ -14,3 +14,4 @@
 *.opendb
 *.VC.db
 /.agents/
+__pycache__/

@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 from math import pi
+from events import render_events
 
 
 def render_score_and_effects(out):
@@ -396,7 +397,7 @@ def render_motors(out):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Render 30 stereo and mono clips for DUSTBOUND.")
+    parser = argparse.ArgumentParser(description="Render 40 stereo and mono clips for DUSTBOUND.")
     parser.add_argument("destination", type=Path, help="New or empty output directory")
     args = parser.parse_args()
     target = args.destination
@@ -405,4 +406,5 @@ if __name__ == "__main__":
     target.mkdir(exist_ok=True, parents=True)
     render_score_and_effects(target)
     render_motors(target)
+    render_events(target)
     print(f"Rendered {len(list(target.glob('*.ogg')))} clips in {target}")

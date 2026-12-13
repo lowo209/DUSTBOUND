@@ -20,13 +20,28 @@ public static class StageChecks
 
     public static string Fleet() => Exercise(Route.Rally, true);
 
-    static DriveInput Follow(DustGame g)
+    public static string Warnings() => Exercise(Route.Extreme, false, true);
+
+    public static string Major() => Exercise(Route.Rally, false, true, 4324);
+
+    static DriveInput Follow(DustGame g, bool warnings)
     {
         RallyCar car = g.car;
         float speed = car.speed,
             s = g.loc.distance;
         float ahead = Clamp(4 + speed * .63f, 5, 21);
         var target = g.road.Point(s + ahead) - car.body.position;
+        float limitAtSite = 36;
+        if (warnings && g.warning.Active)
+        {
+            var e = g.warning;
+            float approach = e.at - e.Radius - s;
+            float danger = 1 - SmoothStep(0, 1, InverseLerp(6, 54, approach - ahead));
+            if (e.kind != Incident.Gust && e.kind != Incident.Squall)
+                target -= g.road.Get(FloorToInt(s + ahead)).side * e.side * 1.39f * danger;
+            float cap = e.kind == Incident.Ice || e.kind == Incident.Squall ? 12 : 19;
+            limitAtSite = Sqrt(cap * cap + Max(0, approach - 4) * 9);
+        }
         target.y = 0;
         var velocity = Vector3.ProjectOnPlane(car.body.linearVelocity, Vector3.up);
         var aim = Vector3.Slerp(car.transform.forward, velocity.normalized, InverseLerp(6, 15, speed) * .62f);
@@ -37,7 +52,7 @@ public static class StageChecks
 
         // Conservative speed plan, capped at 129.6 km/h. This is a repeatable
         // cornering test and does not attempt to estimate a human record.
-        float desired = 36;
+        float desired = Min(36, limitAtSite);
         float grip = g.handling.surfaces[(int)car.wheels[0].surface].lateral;
         for (int i = 0; i < 80; i += 5)
         {
@@ -54,7 +69,7 @@ public static class StageChecks
         );
     }
 
-    static string Exercise(Route profile, bool fleet)
+    static string Exercise(Route profile, bool fleet, bool warnings = false, int seed = 4317)
     {
         var g = UnityEngine.Object.FindAnyObjectByType<DustGame>();
         if (g == null || g.career == null || g.page != Page.Home || g.InRun)
@@ -75,6 +90,7 @@ public static class StageChecks
         c.options.ghost = false;
         c.options.damage = true;
         c.route.profile = profile;
+        c.route.seed = seed;
         c.route.mode = EventType.TimeAttack;
         c.route.tour = true;
         try
@@ -100,7 +116,7 @@ public static class StageChecks
                 {
                     if (g.run.blocked > 2.1f)
                         g.Recover();
-                    input.SetValue(g, Follow(g));
+                    input.SetValue(g, Follow(g, warnings));
                     tick();
                     Physics.SyncTransforms();
                     Physics.Simulate(Time.fixedDeltaTime);

@@ -298,6 +298,7 @@ namespace Dustbound
         public void Landing(Vector3 point, bool tree)
         {
             spray.Land(point, tree);
+            sounds.Falling(tree);
         }
 
         public void Disturb(Prop prop, Vector3 point, Vector3 velocity)
@@ -361,6 +362,7 @@ namespace Dustbound
                 spray.ClearSteam();
             }
             shell.Animate(car);
+            sounds.Restored();
             Say(prefs.damage ? "Car repaired and washed" : "Car washed");
         }
 
