@@ -36,7 +36,11 @@ namespace Dustbound
             sensitivity = 1,
             assist = .75f,
             damage,
-            grime;
+            rain;
+
+        [System.NonSerialized]
+        public BodyDirt dirt;
+        public float grime => dirt.Level;
         public bool damageOn;
         public float speed,
             forward,
@@ -337,8 +341,7 @@ namespace Dustbound
                             + ((u + Sign(throttle) * w.spin * 7) * (1 - lockRear) * dt / spec.radius * Rad2Deg)
                         ) % 360;
                     body.AddForceAtPosition((longitudinal * fx + lateral * fy) * quarter, hit.point + top * .095f);
-                    if (w.surface != Surface.Asphalt)
-                        grime = Min(1, grime + dt * speed * (w.surface == Surface.Mud ? .00032f : .000065f));
+                    dirt.Roll(i, in w, dt * speed, rain);
                 }
                 else
                 {

@@ -120,6 +120,10 @@ namespace Dustbound
             wheel,
             radius,
             top;
+        static readonly int leftSoil = Shader.PropertyToID("_SoilLeft"),
+            rightSoil = Shader.PropertyToID("_SoilRight"),
+            dustLevel = Shader.PropertyToID("_Dust"),
+            brakeLight = Shader.PropertyToID("_Stop");
         static readonly float[] deckLine = { .914f, .834f, .969f, .89f, 1.005f, .856f };
         static readonly float[] rearGlass = { -.42f, -.41f, -.44f, -.515f, -.345f, -.49f };
         static readonly float[] rearRoof = { -.364f, -.186f, -.278f, -.305f, -.269f, -.21f };
@@ -187,6 +191,7 @@ namespace Dustbound
                     : look.finish == 1 ? .17f
                     : 1.75f
             );
+            enamel.SetFloat("_Wheelbase", spec.wheelbase);
             b = new Shapes();
             if (interactive)
                 modules = new System.Collections.Generic.List<Module>(26);
@@ -206,7 +211,9 @@ namespace Dustbound
             {
                 b.Clear();
                 Wheels(i % 2 == 0 ? -1 : 1);
-                var m = b.Attach(root, i < 2 ? "Front" : "Rear", light.paint);
+                if (interactive)
+                    b.MarkWheel(i % 2 == 0 ? -1 : 1);
+                var m = b.Attach(root, i < 2 ? "Front" : "Rear", interactive ? enamel : light.paint);
                 meshes[i + 1] = m.sharedMesh;
                 hubs[i] = m.transform;
                 hubs[i].localPosition = V(
@@ -229,8 +236,10 @@ namespace Dustbound
                         Quaternion.Euler(0, w.steering, 0) * Quaternion.Euler(w.roll, 0, 0)
                     );
             }
-            enamel.SetFloat("_Stop", Max(car.braking, car.hand));
-            enamel.SetFloat("_Dust", car.grime);
+            enamel.SetFloat(brakeLight, Max(car.braking, car.hand));
+            enamel.SetFloat(dustLevel, car.grime);
+            enamel.SetVector(leftSoil, car.dirt.left);
+            enamel.SetVector(rightSoil, car.dirt.right);
         }
 
         public void Dispose()

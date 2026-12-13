@@ -3,6 +3,9 @@ Shader "Dustbound/Enamel"
     Properties {
         _Grain("Grain", 2D) = "gray" {}
         _Dust("Road dust", Range(0,1)) = 0
+        _SoilLeft("Left deposits", Vector) = (0,0,0,0)
+        _SoilRight("Right deposits", Vector) = (0,0,0,0)
+        _Wheelbase("Axle separation", Float) = 2.45
         _Stop("Brake", Float) = 0
         _Polish("Polish", Float) = 1
         _Cull("Cull", Float) = 0
@@ -54,10 +57,13 @@ Shader "Dustbound/Enamel"
             TEXTURE2D(_Grain); SAMPLER(sampler_Grain);
             CBUFFER_START(UnityPerMaterial)
                 float _Dust, _Stop, _Polish, _Cull;
+                float4 _SoilLeft, _SoilRight;
+                float _Wheelbase;
             CBUFFER_END
             float4 _DBFog, _DBZenith, _DBFill, _DBSun;
             float _DBRain, _DBReady;
             #include "../Art/RoadLayers.hlsl"
+            #include "../Art/BodyDirt.hlsl"
             // Cross-fade only the outer rim of a cascade. The two samples must
             // both lie in valid split spheres (the last split fades to sunlight).
             half SunShadow(float3 world) {
@@ -157,13 +163,11 @@ Shader "Dustbound/Enamel"
                     }
                     else color+=sky*(.052+.25*edge)*_Polish;
                     glint=type>4.5?1:_Polish;
-                    if(type<4.5 && _Dust>.001) {
-                        float mud=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,f.local.zy*1.6+f.local.xy).r;
-                        color=lerp(color,half3(.24,.137,.071)*(.54+light),saturate((.91-f.local.y)*1.5+(mud-.5)*1.5)*_Dust*.87);
-                    }
                 }
+                UNITY_BRANCH
+                if(_Dust>.001 && (type<5.5||type==14)) BodyDirt(color,glint,f.local,type,f.uv.w,ambient+sun.color*light);
                 if(glint>0) color+=sun.color*pow(saturate(dot(reflect(-view,n),sun.direction)),76)*glint*shadow*.85;
-                if(type<3.5) {
+                if(type<3.5||type==14) {
                     float3 rel=f.world-_DBCar;
                     float2 carSpace=float2(dot(rel,_DBRight),dot(rel,_DBForward));
                     float2 edge=max(abs(carSpace)-float2(.725,1.64),0);
@@ -197,6 +201,8 @@ Shader "Dustbound/Enamel"
             float3 _LightDirection;
             CBUFFER_START(UnityPerMaterial)
                 float _Dust, _Stop, _Polish, _Cull;
+                float4 _SoilLeft, _SoilRight;
+                float _Wheelbase;
             CBUFFER_END
             float4 ShadowVert(float4 pos:POSITION,float3 normal:NORMAL,float4 uv:TEXCOORD0):SV_POSITION {
                 float3 n=TransformObjectToWorldNormal(normal);

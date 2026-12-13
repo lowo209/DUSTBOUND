@@ -122,7 +122,10 @@ namespace Dustbound
                 car.damageOn = prefs.damage;
                 shell?.DamageVisible(prefs.damage);
                 if (!prefs.damage)
+                {
                     pieces.Clear(true);
+                    spray.ClearSteam();
+                }
             }
         }
 
@@ -292,6 +295,11 @@ namespace Dustbound
             Save();
         }
 
+        public void Landing(Vector3 point, bool tree)
+        {
+            spray.Land(point, tree);
+        }
+
         public void Disturb(Prop prop, Vector3 point, Vector3 velocity)
         {
             spray.Hit(point, velocity, prop);
@@ -344,12 +352,13 @@ namespace Dustbound
         {
             if (!car || !InRun || run.done)
                 return;
-            car.grime = 0;
+            car.dirt = default;
             if (prefs.damage)
             {
                 car.damage = 0;
                 shell.Repair();
                 pieces.Clear(true);
+                spray.ClearSteam();
             }
             shell.Animate(car);
             Say(prefs.damage ? "Car repaired and washed" : "Car washed");
@@ -556,6 +565,7 @@ namespace Dustbound
                 car.body.isKinematic = false;
             }
             car.wet = Max(lightRig.wet, lightRig.flurry * .68f);
+            car.rain = lightRig.wet;
             car.Step(input, dt);
             loc = road.Locate(car.body.position);
             var shift = road.Stream(loc.distance, car.body.position, prefs.quality);

@@ -5,7 +5,7 @@ using static UnityEngine.Mathf;
 namespace Dustbound
 {
     // Pooled billboards and a bounded strip buffer. No instances are spawned per stone or skid.
-    public sealed class Spray
+    public sealed partial class Spray
     {
         readonly Transform root;
         readonly ParticleSystem dust,
@@ -20,7 +20,8 @@ namespace Dustbound
         readonly Color32[] color = new Color32[Capacity * 4];
         readonly Vector3[] last = new Vector3[4],
             edges = new Vector3[4];
-        readonly float[] carry = new float[4];
+        readonly float[] carry = new float[4],
+            wetTrail = new float[4];
         static readonly Color[] dirt =
         {
             Hex(0xcacdd0),
@@ -52,6 +53,8 @@ namespace Dustbound
             shape.Apply(true, true);
             cloud.mainTexture = shape;
             dust = Particles("Powder", cloud, 400, 0, true);
+            weather = Particles("Drifting banks", cloud, ribbon.Length, 0, false);
+            steam = Particles("Radiator", cloud, 32, 0, true);
             chips = Particles("Chips", style.spray, 360, 1.3f, false);
             drops = Particles("Rain", style.spray, 1600, .34f, false);
             var rain = drops.GetComponent<ParticleSystemRenderer>();
@@ -193,6 +196,8 @@ namespace Dustbound
             Shift(chips);
             Shift(drops);
             Shift(flakes);
+            Shift(steam);
+            Shift(weather);
         }
 
         public void Clear()
@@ -205,6 +210,12 @@ namespace Dustbound
             chips.Clear();
             drops.Clear();
             flakes.Clear();
+            weather.Clear();
+            ClearSteam();
+            windy = false;
+            flurryBudget = water = 0;
+            System.Array.Clear(wetTrail, 0, 4);
+            System.Array.Clear(carry, 0, 4);
         }
 
         public void Step(DustGame g, float dt)
@@ -249,8 +260,11 @@ namespace Dustbound
                         );
                 }
             }
-            if (!racing)
+            if (!racing || dt <= 0)
                 return;
+            dt = Min(dt, .055f);
+            Air(g, dt, quality);
+            Engine(car, dt, quality);
             bool changed = false;
             for (int i = 0; i < 4; i++)
             {
@@ -260,56 +274,114 @@ namespace Dustbound
                     last[i] = Vector3.zero;
                     continue;
                 }
-                bool hard = w.surface == Surface.Asphalt;
-                bool snow = w.surface == Surface.Snow;
+                float ford = w.patch == Incident.Ford ? w.coverage : 0;
+                bool ice = w.patch == Incident.Ice && w.coverage > .36f;
+                bool sand = w.patch is Incident.Sand or Incident.Whirlwind && w.coverage > .25f;
+                bool mud =
+                    w.surface == Surface.Mud
+                    || (g.lightRig.wet > .49f && w.surface is Surface.Dirt or Surface.Grass);
+                bool gravel = w.patch is Incident.Works or Incident.Rockfall && w.coverage > .38f;
+                bool hard = w.surface == Surface.Asphalt && !gravel;
+                bool snow = w.surface == Surface.Snow && !ice;
+                var surface =
+                    sand ? Surface.Sand
+                    : mud ? Surface.Mud
+                    : gravel ? Surface.Gravel
+                    : w.surface;
                 float slip = Clamp01(w.slip);
-                float skate = hard ? InverseLerp(.22f, .79f, slip) : .32f + slip * .68f;
+                float skate = hard || ice ? InverseLerp(.22f, .79f, slip) : .32f + slip * .68f;
                 float speed = Min(1, car.speed / 16);
                 float factor = skate * speed;
                 float grit =
-                    w.surface == Surface.Sand ? 1.55f
-                    : w.surface == Surface.Mud ? .64f
+                    surface == Surface.Sand ? 1.39f
+                    : mud ? .52f
+                    : snow ? 1.21f
                     : 1;
                 float spray = Max(factor, g.lightRig.wet * speed * .51f);
-                carry[i] += Min(dt, .055f) * spray * quality * (i < 2 ? 24 : 78);
+                if (ford > 0)
+                    wetTrail[i] = Max(wetTrail[i], ford);
+                else
+                    wetTrail[i] = MoveTowards(wetTrail[i], 0, dt * .81f);
+                spray = Max(spray, (ford * 1.36f + wetTrail[i] * .32f) * speed);
+                carry[i] += dt * spray * quality * (i < 2 ? (ford > 0 ? 49 : 25) : 78);
                 while (carry[i] >= 1)
                 {
                     carry[i]--;
-                    Color tint = Color.Lerp(dirt[(int)w.surface], Hex(0xaabaca), g.lightRig.wet * .65f);
-                    tint.a = Min(.89f, .45f + slip * .36f);
                     var pos = w.contact + w.normal * .055f + car.transform.right * r.R(-.1f, .1f);
                     var dir =
                         -car.transform.forward * car.speed * r.R(.013f, .115f)
                         + car.transform.right * r.R(-.8f, .8f);
+                    var outwards = car.transform.right * (i % 2 == 0 ? -1 : 1);
+                    if (ford > .06f)
+                    {
+                        var v = dir + outwards * r.R(1.7f, 5.4f) * speed + Vector3.up * r.R(2.1f, 6.1f) * speed;
+                        float power = .31f + .69f * ford;
+                        Color foam = Color.Lerp(Hex(0xa6c8c0), Hex(0xf7fff4), r.Next());
+                        foam.a = .47f;
+                        Emit(dust, pos, v * .5f, foam, r.R(.68f, 1.42f) * power, .57f);
+                        foam.a = .94f;
+                        Emit(chips, pos, v * power, foam, r.R(.032f, .13f), .57f);
+                        Emit(chips, pos, v * r.R(.45f, 1.02f) * power, foam, r.R(.023f, .108f), .71f);
+                        continue;
+                    }
+                    Color tint = Color.Lerp(
+                        dirt[(int)surface],
+                        Hex(0xaabaca),
+                        g.lightRig.wet * (mud ? .18f : .65f)
+                    );
+                    tint = Color.Lerp(tint, Hex(0xbcd8d7), wetTrail[i] * .77f);
+                    tint.a = Min(.89f, .45f + slip * .36f) * (ice ? .51f : 1);
+                    if (mud || snow)
+                        dir += outwards * r.R(.43f, 1.72f) * speed;
                     Emit(
                         dust,
                         pos,
-                        dir + Vector3.up * r.R(.42f, 1.36f),
+                        dir + Vector3.up * r.R(.46f, snow ? 2.36f : 1.36f),
                         tint,
                         r.R(.68f, 1.49f) * grit * (1 + slip * .82f),
                         r.R(.56f, 1.26f)
                     );
-                    if (!hard && r.Next() < .78f)
+                    if (!hard && r.Next() < (snow || mud ? .99f : .78f))
                     {
-                        var stone = dirt[(int)w.surface] * (snow ? 1 : .54f);
+                        var stone =
+                            dirt[(int)surface]
+                            * (
+                                snow || ice ? 1
+                                : mud ? .84f
+                                : .54f
+                            );
                         stone.a = 1;
                         Emit(
                             chips,
                             pos,
-                            dir * 2.6f + Vector3.up * r.R(.78f, 3.8f),
+                            dir * 2.6f + Vector3.up * r.R(.78f, mud || snow ? 5.3f : 3.8f),
                             stone,
-                            r.R(.018f, .068f),
+                            r.R(
+                                .018f,
+                                mud ? .125f
+                                    : snow ? .092f
+                                    : .068f
+                            ),
                             .61f
                         );
                     }
                 }
+                // No permanent black marks beneath water. Damp tyres leave a
+                // short exit trace. Snow compacts into a blue-grey pair of ruts.
+                if (ford > .08f)
+                {
+                    last[i] = Vector3.zero;
+                    continue;
+                }
+                factor = Max(factor, wetTrail[i] * speed * .75f);
                 if (factor < .125f)
                 {
                     last[i] = Vector3.zero;
                     continue;
                 }
                 var at = w.contact + w.normal * .022f;
-                var edge = Vector3.Cross(w.normal, car.body.linearVelocity.normalized) * .111f;
+                var edge =
+                    Vector3.Cross(w.normal, car.body.linearVelocity.normalized) * (mud || snow ? .139f : .111f);
                 if (last[i] != Vector3.zero)
                 {
                     float sq = (at - last[i]).sqrMagnitude;
@@ -317,8 +389,21 @@ namespace Dustbound
                         continue;
                     if (sq < 10)
                     {
-                        Color c = hard ? InkBlue : Color.Lerp(InkBlue, dirt[(int)w.surface], .22f);
-                        c.a = hard ? factor * .61f : factor * .32f;
+                        Color c =
+                            ice ? Hex(0xe4f6ff)
+                            : hard ? InkBlue
+                            : snow ? Hex(0x7094a8)
+                            : mud ? Hex(0x321f18)
+                            : surface == Surface.Sand ? Hex(0x9d542c)
+                            : Color.Lerp(InkBlue, dirt[(int)surface], .22f);
+                        c.a =
+                            factor
+                            * (
+                                ice ? .53f
+                                : hard ? .61f
+                                : snow || mud ? .58f
+                                : .44f
+                            );
                         int k = cursor * 4;
                         vertices[k] = last[i] - edges[i];
                         vertices[k + 1] = at - edge;

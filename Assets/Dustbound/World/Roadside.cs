@@ -274,6 +274,13 @@ namespace Dustbound
                 {
                     progress = t;
                     Pose(SmoothStep(0, 1, t));
+                    if (t >= 1 && site.at - game.loc.distance > 6)
+                        for (int j = 0; j < moving.Count; j++)
+                        {
+                            var item = items[moving[j]];
+                            if (item.prop == Prop.Scree || item.prop == Prop.Timber)
+                                game.Landing(origin + item.centre, item.prop == Prop.Timber);
+                        }
                 }
             }
             if (car.speed < .65f && bent == 0)

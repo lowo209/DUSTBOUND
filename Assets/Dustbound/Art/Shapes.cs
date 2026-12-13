@@ -104,6 +104,12 @@ namespace Dustbound
             }
         }
 
+        internal void MarkWheel(int side)
+        {
+            for (int i = 0; i < Count; i++)
+                tex[i] = new Vector4(0, 0, 14, side);
+        }
+
         public void Grass(int first, float baseHeight, float height)
         {
             for (int i = first; i < Count; i++)
