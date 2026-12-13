@@ -2,6 +2,8 @@
 /[Tt]emp/
 /[Oo]bj/
 /[Bb]uilds/
+/Assets/Captures/
+/Assets/Captures.meta
 /[Ll]ogs/
 /[Uu]ser[Ss]ettings/
 .vs/

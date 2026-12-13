@@ -1,12 +1,108 @@
 # DUSTBOUND · Build and test report
 
-**Windows x64 · 0.1.1 · 12 December 2026**
+**Windows x64 · 0.2.0 · 13 December 2026**
 
 [Player guide](README.md) · [Handling library](Assets/Dustbound/Resources/Handling.asset) · [Sound sources](Tools/Audio/README.md)
 
-![Time Attack in Cedar Valley](Documentation/Time-Attack.png)
+## 0.2.0 · Living Roads
+
+Two seeds on the Rally profile exercise all ten encounters. Set Road events to Standard, choose a starting region, then use **4317** for the surface or roadworks example and **4324** for the major hazard. Both begin with a site centred at 224 m. See the [route table](README.md#living-roads).
+
+[Shallow ford](Documentation/Shallow-ford.jpg) · [Roadworks](Documentation/Roadworks.jpg) · [Vehicle damage](Documentation/Damage.jpg) · [Service stop](Documentation/Service.jpg) · [Finish](Documentation/Finish.jpg)
+
+### Windows and Unity
+
+Unity **6000.7.0f1** built the standalone Windows x64 game through the connected Unity Pipeline. The release build completed in **19.03 s** with **0 errors and 0 warnings**. The build reported 107,871,013 bytes across the player. The Windows ZIP has 196 entries including the player guide and font licence. A fresh extraction reached Direct3D 12, PhysX, input initialization and scene load. The launch check stopped the player at the menu so it would leave existing save files alone.
+
+A second Unity project was extracted from tracked files without its Library. A long parent path caused one render-pipeline package shader to fail import, although the build still finished. The identical 271 game inputs under a shorter path imported without that error and **Dustbound → Build Windows** completed in 65.13 s. On Windows, use a short path such as `C:\Games\Dustbound`. The QA driver, trace files, user saves, local build paths from the game's C# debugger record and backup symbol folder are excluded from the packages.
+
+### Routes and fair warning
+
+- **207,360 route sectors** across profiles, seeds, regions and frequencies produced 19,220 encounters. Sparse produced 3,755, Standard 6,095, Frequent 9,370 and Off zero. The shortest measured gap was 256 m. The test rejected bridge and gate conflicts and verified that switching major hazards off in Free Drive retained the site and removed the major hazard.
+- **2,420 mirrored tyre samples** checked coverage, edge falloff, braking, drag, grip and wind direction. Fully covered ice has 46% of baseline braking grip. A ford slows both lines but affects the shallow line at a quarter of full strength.
+- **325 actual sites** and **62 service stops** on 12 touring routes passed 24,426 vehicle clearance checks and 930 pullout ground probes. The suite exercised all ten encounter types on each road profile and 72 shifts of the world origin. It checked the centre and a second line at each sampled station. A separate stream test recorded 32,500 wheel probes with zero misses, 15 loaded sectors and 19 origin shifts.
+- **630 approach positions** on the recommended lines cleared all ten reference events. Driving into the occupied lanes moved or broke 24 objects. Reversing never rewound a hazard, and a second traversal could not break the same object twice. At 42 m/s the sampled sites were already announced 172 m before the centre.
+- These checks sample finite routes. A player can still enter too fast, hit a solid object or leave the road.
+
+### Driving and damage
+
+A deterministic controller ran the live 100 Hz physics step. All **31** stage attempts reached the finish with four gates and no recoveries. There were 24 golds and seven silvers. All six cars finished Cedar Valley on Rally without impacts. The controller took three impacts across the complete set of runs, one each on Rally High Pass, Rally Frostline and Extreme Frostline.
+
+| Kite 16, 2 km, Tour | Scenic 4317 | Rally 4317 | Extreme 4317 | Extreme 4317 following warnings | Rally 4324 following warnings |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cedar Valley | 64.76 s | 84.83 s | 99.10 s | 100.60 s | 88.93 s |
+| Copper Sands | 72.06 s | 93.97 s | 108.52 s | 109.15 s | 98.59 s |
+| High Pass | 70.77 s | 95.35 s | 111.48 s | 112.81 s | 90.05 s |
+| Frostline | 88.38 s | 113.31 s | 127.73 s | 127.70 s | 113.27 s |
+| Sunfields | 65.46 s | 85.58 s | 107.28 s | 108.32 s | 79.81 s |
+
+The final two columns use a controller that slows down and aims away from the warned side. All ten of these drives were impact-free. An earlier run clipped a finish upright on the snowy exit of High Pass at 1,998 m. Moving the finish supports farther onto the shoulders kept the same line clear, including in the [Windows run](Documentation/Finish.jpg). The road and vehicle tuning were unchanged.
+
+- The wall fixture measured one front contact at 22.8 m/s of impulse divided by mass. Damage remained at 32% after recovery when enabled and at zero when disabled. In the Windows player a loose bale moved before the car struck the tractor and registered 27% damage.
+- **18 vehicle configurations** covered the six shells, different paint patterns, wheels and spoilers. The tests checked detached trim, repair, damage visibility and retention of the selected outfit. Restored mesh positions, normals, colours, UVs and indices matched the original. Using Enter on [Repair & Wash](Documentation/Repair.png) took a [severely damaged car](Documentation/Severe.png) from 84.8% to [zero](Documentation/Restored.png) with the same three recorded crashes and 17.63 s time.
+- All **14 prop types** reacted and reset. Soft foliage recovered, timber and crates broke, and the tractor retained its solid collider. The fragment pool reached its 32-piece cap and drained. Service required stopping on the apron in both eligible modes. Stopping in the main lane and leaving before the end of service produced no repair.
+- A copy of an earlier career kept its garage, credit balance, paint and settings. Its ghost was still available with Road events Off. Standard used a separate time. The original career and its backup matched their pre-test hashes. The session, timing and virtual gamepad suites passed 54, 62 and 7 checks respectively.
+
+### Performance
+
+The Windows test player rendered a 4× MSAA camera target with the HUD on a GeForce RTX 5070 Ti. The quality setting also controls internal render scale and scene detail. Timing started after three seconds. VSync was off. The frame counts below match completed camera renders. These are local timings of the instrumented build, which uses a scripted driver, an offscreen render target and an isolated career. They do not predict monitor presentation or performance on another PC.
+
+| Preset and route | Interval | Frames | Mean FPS | 95th / 99th percentile | Worst | Above 16.67 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1920 × 1080 High, limit 120, Kite 16, Cedar Valley 4317 | 81.77 s | 9,754 | 119.3 | 8.62 / 9.19 ms | 17.94 ms | 1 |
+| 3440 × 1440 High, limit 120, Ion RS, Frostline 4324 | 45.00 s | 5,373 | 119.4 | 8.58 / 9.12 ms | 14.70 ms | 0 |
+| 1920 × 1080 High, uncapped, Kite 16, Cedar Valley 4317 | 30.00 s | 8,289 | 276.3 | 3.84 / 4.40 ms | 15.56 ms | 0 |
+| 1920 × 1080 Performance, uncapped, Kite 16, Cedar Valley 4324 | 30.00 s | 8,273 | 275.8 | 3.89 / 4.52 ms | 13.78 ms | 0 |
+
+The complete capped 1080p run included 20 sector builds, seven managed collections and an 84.83 s finish. The two uncapped samples used different seeds and hazards. Compare presets on the same route before drawing conclusions about their relative speed.
+
+**Endurance.** A 17-minute simulated Endless Rally passed through all five regions with Frequent events. It covered 22.61 km and streamed 235 sectors with ten origin shifts, two recorded impacts, 10% damage and zero recoveries. A second 24-minute trip with the Vanta 4, changing weather, Frequent events and Balanced rendering covered 33.08 km. It streamed 344 sectors, shifted origin 15 times and completed with six impacts, three recoveries and 83% damage. Both runs ended with 15 sectors loaded. The stress driver aims at the centreline and can leave the road. The driver sampled these trips at 30 frames per simulated second, so they are excluded from the FPS table.
+
+**Allocation checks.** A control recorded 100 allocations in 100 calls. The warmed-up roadside response, warning lookup, coachwork, skids, audio mix, fixed step, late update, 32-piece pool and dust devil each recorded zero managed allocations in 480 isolated calls. The two site planners each recorded zero in 1,536 calls. Streaming still allocates. Over 300 sectors, the Editor recorded 1.57 allocations per scenery build and 0.20 per verge build on average.
+
+The HUD reuses a bounded set of speed, RPM, distance and hundredths strings. Over 600 draws at a stationary position with changing speed, RPM and time, repeated values reduced the original allocation counts from 315 to zero in Free Drive and Endless Rally. The timed modes dropped from 815 to 8 in Time Attack and 12 in Drift Challenge. The first pass encountered new labels and allocated 309 times in Free Drive. Changes in score, distance and ghost gaps can allocate separately. Side-by-side clock captures at 1920 × 1080, 1280 × 720 and 1024 × 768 included a three-digit minute value.
+
+### Visual and audio review
+
+[Chase view](Documentation/Chase.png) · [Panel close-up](Documentation/Damage-detail.png) · [Impact and warning HUD](Documentation/Impact.png)
+
+The three frames above are warmed-up Unity game-view captures. The impact frame uses a controlled contact. The [Sunfields photograph](Documentation/Damage.jpg) shows the outcome of the separate driven tractor collision. The scene audit covered 106 renderers and found no missing or default materials, unsupported shaders, stock text or untinted panel images. The six particle systems have white base tints and set colour on emission. Live checks included the sand vortex, blowing snow, rain and radiator vapour. The local weather batch had 212 active particles in High and 96 in Performance.
+
+```text
+Palette discipline: 4/5 — cool ridges and dark rubber frame the enamel, warm sand and vermilion warnings
+Style uniformity: 4/5 — angular trees, the tractor, loose trim and painted rally shells share the same construction
+Lighting depth: 4/5 — bank shadows, sky fill and distant haze separate the line of travel from the slopes
+Silhouette: 4/5 — the roof vent, rear wing, lamps and bumper remain readable in chase and three-quarter views
+UI intentionality: 4/5 — hazard, pace, split and damage indicators occupy separate regions in Barlow
+Feedback visibility: 5/5 — the affected lane, detached lamps, penalty and damage percentage read together
+```
+
+The visual pass strengthened the falling fir's outline, added a dark backing to the damage indicator and widened the close-up framing. An earlier prop scan exposed non-unit optional rotations. Explicit component comparison now gives those props a valid orientation and keeps stationary objects out of the animation loop. The ten additional audio clips are generated from [events.py](Tools/Audio/events.py). The player mix uses the existing master and effects settings.
+
+### Repeating the new checks
+
+Open the driving scene with Unity Pipeline connected. From the project root, run `unity command script run --file AgentScripts/EncounterChecks.cs --entry EncounterChecks.Distribution --format json`. Substitute the following file and entry names in the same form. Play-mode checks use a temporary career or the Editor workshop. Run them outside an active player session.
+
+| Mode | Script | Entry names |
+| --- | --- | --- |
+| Edit | EncounterChecks | Distribution, Surfaces, Examples |
+| Play at Home | WorldChecks | Props, Lanes, Panels, Impact, Service, ScenicClear, RallyClear, ExtremeClear, Budget, StreamCost |
+| Play at Home | StageChecks | Scenic, Rally, Extreme, Fleet, Warnings, Major |
+| Play at Home | SessionChecks | Session, Timing, Controller |
+| Play at Time Attack start | HudChecks | Allocations |
+| Play at Free Drive start | RoadChecks | Stream |
+
+Unity CLI and Pipeline connected to the existing project. Play mode, script execution, captures, the build and reconnection were checked. The final normal console showed no errors or warnings. After a long batch Editor session ended, Unity logged three `JobTempAlloc` warnings at shutdown. They did not recur in the Windows tests or in an Editor session with temporary allocation diagnostics enabled. That session included repeated runs, three script reloads, a second build and 97,500 further wheel probes across three regions with zero misses. The original warning remains unexplained.
+
+References used for this pass included `unity-cli.md`, `common-workflows.md`, `playmode-verification-loop.md`, `connectivity.md`, `scripts.md`, `runtime.md`, `capture.md`, `wait.md`, `editor-lifecycle-and-observability.md`, `build-and-compilation.md`, `craft-game-floors.md`, `game-feel.md`, `game-audio.md`, `vfx.md` and `visual-scorecard.md`. The installed Unity reference covered time scale, background ticking, ParticleSystemRenderer, object pooling and AudioMixer controls.
+
+---
+
+The reports below describe earlier releases and their own test conditions.
 
 ## 0.1.1 · Shadow stability
+
+![Time Attack in Cedar Valley](Documentation/Time-Attack.png)
 
 In clear afternoon light the sun direction was steady, but parts of tall trees could leave the nearest shadow map as the camera moved. DUSTBOUND now clamps those vertices to the light's near plane, blends overlapping cascades and starts the final fade farther from the edge of the shadow range. The atlas resolution and number of shadow passes are unchanged.
 
