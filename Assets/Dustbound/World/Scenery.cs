@@ -65,6 +65,10 @@ namespace Dustbound
                         );
                 }
             }
+            bool vista = Vista;
+            int edge = VistaEdge;
+            if (vista)
+                Landmark(b);
             for (int side = 0; side < 2; side++)
             {
                 int sign = side == 0 ? -1 : 1;
@@ -88,6 +92,8 @@ namespace Dustbound
                         continue;
                     if (service && side == 1 && n >= 10 && n <= 38)
                         continue;
+                    bool clearing =
+                        vista && n >= 12 && n <= 31 && (side == edge || plan.Region(row.s) == Biome.Alpine);
                     bool workSite = encounter.Active && Abs(row.s - encounter.at) < encounter.Radius + 4;
                     bool occupied = workSite && sign == encounter.side;
                     var biome = plan.Region(row.s, out var next, out float blend);
@@ -120,6 +126,8 @@ namespace Dustbound
                             : rng.R(28, 66);
                         float h = rng.R(5, 14.7f) * (t == 2 ? 1.32f : 1);
                         var p = Land(side, n, d) - up * (t == 2 ? 1 : .25f);
+                        if (clearing && d < 38)
+                            continue;
                         if (desert)
                         {
                             bool nearby = d < 12;
@@ -170,23 +178,26 @@ namespace Dustbound
                         Vector3 p = Land(side, n, d);
                         Color stone = Hex(desert ? 0xb75c37 : 0x777371) * rng.R(.76f, 1.32f);
                         var extent = new Vector3(size, size * rng.R(.65f, 1.8f), size * .87f);
-                        bool loose = d < 10 && size < .9f;
-                        int first = interactive.Count;
-                        Botany.Stone(loose ? interactive : b, p, extent, stone, snow, desert, ref rng);
-                        if (loose)
-                            roadside.Add(Prop.Stone, first, p, extent * 1.35f);
-                        if (size > 1.3f)
-                            Botany.Stone(
-                                b,
-                                p + row.fwd * size * .8f,
-                                extent * .46f,
-                                stone * .91f,
-                                snow,
-                                desert,
-                                ref rng
-                            );
-                        if (!loose && d < 20)
-                            Block(p, extent * 1.27f, Quaternion.identity);
+                        if (!clearing || d <= 8)
+                        {
+                            bool loose = d < 10 && size < .9f;
+                            int first = interactive.Count;
+                            Botany.Stone(loose ? interactive : b, p, extent, stone, snow, desert, ref rng);
+                            if (loose)
+                                roadside.Add(Prop.Stone, first, p, extent * 1.35f);
+                            if (size > 1.3f)
+                                Botany.Stone(
+                                    b,
+                                    p + row.fwd * size * .8f,
+                                    extent * .46f,
+                                    stone * .91f,
+                                    snow,
+                                    desert,
+                                    ref rng
+                                );
+                            if (!loose && d < 20)
+                                Block(p, extent * 1.27f, Quaternion.identity);
+                        }
                     }
                     var dir = row.Facing(plan);
                     bool rail =
@@ -245,7 +256,7 @@ namespace Dustbound
                             q
                         );
                     }
-                    if (n == 31 && (field || number % 6 == 2) && !desert)
+                    if (!clearing && n == 31 && (field || number % 6 == 2) && !desert)
                     {
                         var p = Land(side, n, 27);
                         if (side == 0)

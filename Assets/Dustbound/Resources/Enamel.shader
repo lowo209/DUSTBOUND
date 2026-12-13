@@ -27,6 +27,7 @@ Shader "Dustbound/Enamel"
             return world;
         }
         float3 WindPosition(float3 p, float4 tex, float time) {
+            if(tex.z==15)return p+tex.xyw*sin(time*.216);
             if(tex.z>11.5)return p;
             if(tex.z>10.5) {
                 float phase=tex.y*.4-tex.x*4.5;

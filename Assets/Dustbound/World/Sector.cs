@@ -82,7 +82,7 @@ namespace Dustbound
         public Sector(Highway owner, int index, Shapes b)
         {
             route = owner;
-            root = new GameObject().transform;
+            root = new GameObject("Route section " + (index + 5)).transform;
             root.SetParent(owner.parent, false);
             root.gameObject.layer = RallyCar.RoadLayer;
             MeshRenderer layer(Mesh mesh, bool shadows)
@@ -128,10 +128,10 @@ namespace Dustbound
             pos.y = 0;
             origin = pos;
             root.position = pos;
-            root.name = "Km " + (index * .096f).ToString("F3");
             crossing = plan.Crossing(index);
             encounter = Encounter.Plan(plan, index);
             service = ServicePoint.Available(plan, index);
+            Terrace();
             if (crossing)
                 waterline = Min(plan.Altitude(index * Length), plan.Altitude((index + 1) * Length)) - 6.5f;
             var point = Vector3.zero;
@@ -281,6 +281,8 @@ namespace Dustbound
             if (d > 45)
                 y += (d - 45) * (.10f + mountain * .19f);
             p.y = RiverBed(s, d, p.y + y);
+            if (terrace && side == VistaEdge && d > 3.1f)
+                p.y = Shelf(s, d, p.y);
             return service && side == 1 ? Apron(p, row, d) : p;
         }
 

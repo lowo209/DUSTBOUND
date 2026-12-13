@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using Dustbound;
+using Unity.Profiling;
 using UnityEngine;
 using static UnityEngine.Mathf;
 using EventType = Dustbound.EventType;
@@ -92,6 +93,120 @@ public static class WorldChecks
         g.road.React(g, Time.fixedDeltaTime);
         Physics.SyncTransforms();
     }
+
+    public static string StreamCost() =>
+        Sandbox(
+            (g, log) =>
+            {
+                Begin(g, Biome.Forest, 4317);
+                g.plan.tour = true;
+                var road = g.road;
+                var list = Tiles(g);
+                var art = new Shapes();
+                var run = new long[4];
+                var parts = new long[4];
+                void Measure(int id, Action visit)
+                {
+                    using var counter = ProfilerRecorder.StartNew(
+                        ProfilerCategory.Internal,
+                        "GC.Alloc",
+                        4096,
+                        ProfilerRecorderOptions.CollectOnlyOnCurrentThread
+                    );
+                    Check(counter.Valid, "Unity profiler unavailable");
+                    var clock = System.Diagnostics.Stopwatch.GetTimestamp();
+                    visit();
+                    run[id] += System.Diagnostics.Stopwatch.GetTimestamp() - clock;
+                    counter.Stop();
+                    parts[id] += counter.Count;
+                    Check(counter.Count < counter.Capacity, "Sample overflow");
+                }
+                Measure(0, () => GC.KeepAlive(new byte[64]));
+                Check(parts[0] >= 1, "GC.Alloc control failed");
+                for (int tile = 1; tile <= 330; tile++)
+                {
+                    if (tile == 31)
+                    {
+                        Array.Clear(parts, 0, 4);
+                        Array.Clear(run, 0, 4);
+                    }
+                    int s = tile * 96;
+                    var p = road.Point(s);
+                    Measure(0, () => road.Stream(s, p, 2));
+                    var sector = list[list.Count - 1];
+                    var near = list[7];
+                    if (sector.stage == 0)
+                        Measure(1, () => sector.Decorate(art));
+                    if (near.stage == 1)
+                        Measure(2, () => near.Decorate(art));
+                    Measure(3, Physics.SyncTransforms);
+                }
+                string[] names = { "Terrain", "Scenery", "Verge", "Sync" };
+                for (int i = 0; i < 4; i++)
+                    log.AppendLine(
+                        $"{names[i]} per sector, {parts[i] / 300d:F2} managed allocations, {run[i] * 1e6 / 300 / System.Diagnostics.Stopwatch.Frequency:F1} us"
+                    );
+                log.AppendLine("300 sectors after warm-up, ring " + g.road.Count + ", shifts " + road.shifts);
+            }
+        );
+
+    public static string Budget() =>
+        Sandbox(
+            (g, log) =>
+            {
+                var game = typeof(DustGame);
+                var tick = (Action)game.GetMethod("FixedUpdate", Hidden).CreateDelegate(typeof(Action), g);
+                var frame = (Action)game.GetMethod("LateUpdate", Hidden).CreateDelegate(typeof(Action), g);
+                var spray = (Spray)game.GetField("spray", Hidden).GetValue(g);
+                void Sample(string label, Action visit, int calls = 480)
+                {
+                    for (int i = 0; i < 10; i++)
+                        visit();
+                    using var gc = ProfilerRecorder.StartNew(
+                        ProfilerCategory.Internal,
+                        "GC.Alloc",
+                        60000,
+                        ProfilerRecorderOptions.CollectOnlyOnCurrentThread
+                    );
+                    Check(gc.Valid, "Unity profiler unavailable");
+
+                    var clock = System.Diagnostics.Stopwatch.GetTimestamp();
+                    for (int i = 0; i < calls; i++)
+                        visit();
+                    var elapsed =
+                        (System.Diagnostics.Stopwatch.GetTimestamp() - clock)
+                        * 1e6
+                        / System.Diagnostics.Stopwatch.Frequency;
+
+                    gc.Stop();
+                    log.AppendLine(
+                        $"{label} | {gc.Count} allocations / {calls} calls | {elapsed / calls:F1} us per call"
+                    );
+                }
+                Begin(g, Biome.Forest, 4317);
+                Move(g, 120, 0, 20);
+                tick();
+                var shell = (Coachwork)game.GetField("shell", Hidden).GetValue(g);
+                Sample("Control", () => GC.KeepAlive(new byte[64]), 100);
+                Sample("Roadside", () => g.road.React(g, .01f));
+                Sample("Ahead", () => g.road.Ahead(g.loc.distance, 26));
+                Sample("Coachwork", () => shell.Animate(g.car));
+                Sample("Skids and spray", () => spray.Step(g, .0083f));
+                Sample("Audio mix", () => g.sounds.Update(g, .0083f));
+                Sample("Physics tick", tick);
+                Sample("LateUpdate incl. HUD", frame);
+                g.pieces.Chips(g.car.body.position, Vector3.forward, Color.red, 32, .07f);
+                Sample("32 fragments", () => g.pieces.Step(.001f));
+                Begin(g, Biome.Desert, 4324);
+                Move(g, 194, 0, 21);
+                tick();
+                Sample("Dust devil", () => spray.Step(g, .0083f));
+                var plan = g.plan;
+                int tile = 0;
+                Sample("Plan", () => Encounter.Plan(plan, tile++), 1536);
+                Sample("Plan service", () => ServicePoint.Available(plan, tile++), 1536);
+            }
+        );
 
     public static string ScenicClear() => Corridor(Route.Scenic);
 

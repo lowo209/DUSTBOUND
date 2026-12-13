@@ -145,18 +145,14 @@ namespace Dustbound
         public void Build()
         {
             art.Apply(mesh);
-            position.Clear();
-            normal.Clear();
-            for (int j = 0; j < art.Count; j++)
-            {
-                position.Add(art.Point(j));
-                normal.Add(art.Normal(j));
-            }
+            art.RestPose(position, normal);
             // Decoration may complete a frame after the main scenery.
             if (disturbed)
                 for (int i = 0; i < items.Count; i++)
                     if (items[i].gone)
                         Hide(items[i]);
+                    else if (items[i].lean > 0)
+                        Bend(items[i]);
             Pose(SmoothStep(0, 1, progress));
             Upload();
         }
@@ -208,6 +204,16 @@ namespace Dustbound
                     item.solid.transform.localPosition = item.rest + translation;
                 TransformRange(item, item.pivot, translation, rotation);
             }
+        }
+
+        void Bend(in Item item)
+        {
+            TransformRange(
+                item,
+                item.centre - Vector3.up * item.half.y,
+                Vector3.zero,
+                Quaternion.AngleAxis(69 * SmoothStep(0, 1, Clamp01(item.lean / .61f)), item.offset)
+            );
         }
 
         void Hide(in Item item)
@@ -305,12 +311,7 @@ namespace Dustbound
                     if (item.lean == 0)
                         bent--;
                     if (item.lean < .61f)
-                        TransformRange(
-                            item,
-                            item.centre - Vector3.up * item.half.y,
-                            Vector3.zero,
-                            Quaternion.AngleAxis(69 * SmoothStep(0, 1, item.lean / .61f), item.offset)
-                        );
+                        Bend(item);
                     items[i] = item;
                     continue;
                 }
@@ -324,12 +325,7 @@ namespace Dustbound
                     bent++;
                     item.offset = Vector3.Cross(Vector3.up, travel);
                     item.lean = .94f;
-                    TransformRange(
-                        item,
-                        item.centre - Vector3.up * item.half.y,
-                        Vector3.zero,
-                        Quaternion.AngleAxis(69, item.offset)
-                    );
+                    Bend(item);
                     game.Disturb(item.prop, world, velocity);
                 }
                 else

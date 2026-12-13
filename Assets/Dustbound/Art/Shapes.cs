@@ -50,6 +50,14 @@ namespace Dustbound
 
         internal Vector3 Normal(int i) => normal[i];
 
+        internal void RestPose(List<Vector3> vertices, List<Vector3> normals)
+        {
+            vertices.Clear();
+            normals.Clear();
+            vertices.AddRange(pos);
+            normals.AddRange(normal);
+        }
+
         // Re-use the exact authored silhouette, paint, stripes and lamp details
         // when a part leaves a combined mesh. Triangles never cross part ranges.
         public void Extract(int first, int end, Vector3 centre, Shapes dest)
@@ -102,6 +110,12 @@ namespace Dustbound
                     tint[i] = lamp ? Ink.Hex(0x263039) : Color.Lerp(tint[i], Ink.InkBlue, .61f);
                 }
             }
+        }
+
+        internal void Transport(int first, Vector3 path)
+        {
+            for (int i = first; i < Count; i++)
+                tex[i] = new Vector4(path.x, path.y, 15, path.z);
         }
 
         internal void MarkWheel(int side)
