@@ -120,6 +120,9 @@ namespace Dustbound
                 car.sensitivity = prefs.steering;
                 car.assist = prefs.assist;
                 car.damageOn = prefs.damage;
+                shell?.DamageVisible(prefs.damage);
+                if (!prefs.damage)
+                    pieces.Clear(true);
             }
         }
 
@@ -269,7 +272,7 @@ namespace Dustbound
             car.Hit = run.Impact;
             car.Hit += sounds.Crash;
             car.Contacted = Collision;
-            shell = new Coachwork(car.transform, car.spec, preview, trim, lightRig);
+            shell = new Coachwork(car.transform, car.spec, preview, trim, lightRig, true);
             if (run.Timed)
                 reference = new BestDrive(this, saveFile);
             ApplyPreferences();
@@ -298,6 +301,7 @@ namespace Dustbound
         void Collision(Vector3 point, Vector3 normal, float strength)
         {
             spray.Hit(point, normal * strength, Prop.Tractor);
+            shell?.Dent(car, pieces, point, normal, strength);
         }
 
         void Leave()
@@ -334,6 +338,21 @@ namespace Dustbound
             loc = road.Locate(row.p);
             warning = road.Ahead(loc.distance, 0);
             zone = road.EventAt(loc.distance);
+        }
+
+        public void Repair()
+        {
+            if (!car || !InRun || run.done)
+                return;
+            car.grime = 0;
+            if (prefs.damage)
+            {
+                car.damage = 0;
+                shell.Repair();
+                pieces.Clear(true);
+            }
+            shell.Animate(car);
+            Say(prefs.damage ? "Car repaired and washed" : "Car washed");
         }
 
         public void Recover()

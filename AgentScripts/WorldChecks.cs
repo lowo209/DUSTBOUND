@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 using Dustbound;
@@ -154,6 +155,85 @@ public static class WorldChecks
                 Check(g.pieces.Active == LooseParts.Limit, "Debris upper bound");
                 log.AppendLine(
                     "Passed " + safe + " clear positions, " + broken + " reactions. Limit " + LooseParts.Limit
+                );
+            }
+        );
+
+    static Mesh Shell(DustGame g) => g.car.transform.Find("Coachwork/Shell").GetComponent<MeshFilter>().sharedMesh;
+
+    public static string Panels() =>
+        Sandbox(
+            (g, log) =>
+            {
+                int cases = 0;
+                for (int car = 0; car < 6; car++)
+                for (int spec = 0; spec < 3; spec++)
+                {
+                    var trim = g.career.outfits[car];
+                    trim.spoiler = spec;
+                    trim.pattern = (car + spec) % 5;
+                    trim.paint = (car + spec) % Outfit.Colours.Length;
+                    trim.decal = spec;
+                    trim.number = 47 + car;
+                    trim.wheel = car % 4;
+                    var original = JsonUtility.ToJson(trim);
+                    g.prefs.damage = true;
+                    Begin(g, Biome.Forest, 4317, car);
+                    var c = g.car;
+                    var mesh = Shell(g);
+                    var pos = mesh.vertices;
+                    var colors = mesh.colors32;
+                    var tags = mesh.uv;
+                    var indices = mesh.triangles;
+                    var norms = mesh.normals;
+                    bool Restored() =>
+                        pos.SequenceEqual(mesh.vertices)
+                        && colors.SequenceEqual(mesh.colors32)
+                        && indices.SequenceEqual(mesh.triangles)
+                        && tags.SequenceEqual(mesh.uv)
+                        && norms.SequenceEqual(mesh.normals);
+                    Action<float> cool = (v) => typeof(RallyCar).GetField("impactDelay", Hidden).SetValue(c, v);
+                    void Hit(float x, float z, float kick)
+                    {
+                        cool(0);
+                        c.Impact(
+                            c.transform.TransformPoint(x, .5f, z),
+                            c.transform.TransformDirection(z == 0 ? -Sign(x) : 0, 0, z == 0 ? 0 : -Sign(z)),
+                            kick
+                        );
+                    }
+                    Hit(-.74f, c.spec.length * .5f, 2.4f);
+                    Check(Restored() && c.damage == 0, "Tiny contact changed shell");
+                    Hit(-.74f, c.spec.length * .5f, 14);
+                    var hit = mesh.vertices;
+                    Check(!Restored() && c.damage > 0, "Impact was invisible");
+                    Check(hit.All(p => float.IsFinite(p.sqrMagnitude)), "Non-finite vertices");
+                    g.Recover();
+                    Check(hit.SequenceEqual(mesh.vertices), "Reset cleared visible damage");
+                    g.prefs.damage = false;
+                    g.ApplyPreferences();
+                    Check(Restored(), "Disable failed to hide damage");
+                    float score = c.damage;
+                    Hit(.8f, 0, 38);
+                    Check(Restored() && c.damage == score, "Disabled contact changed shell");
+                    g.prefs.damage = true;
+                    g.ApplyPreferences();
+                    Check(hit.SequenceEqual(mesh.vertices), "Re-enable lost damage");
+                    Hit(.81f, 0, 29);
+                    Hit(.7f, -c.spec.length * .5f, 33);
+                    g.pieces.Step(.01f);
+                    Check(g.pieces.Active >= 3, "No debris from rear and side");
+                    Check(mesh.bounds.size.magnitude < 9, "Escaped vertex");
+                    Check(g.car.GetComponents<Collider>().Length == 2, "Visual damage changed physics");
+                    g.Repair();
+                    Check(Restored() && c.damage == 0 && g.pieces.Active == 0, "Incomplete repair");
+                    Check(JsonUtility.ToJson(trim) == original, "Outfit mutated");
+                    cases++;
+                }
+                log.AppendLine(
+                    "Passed "
+                        + cases
+                        + " stock and customized shells, mirror/wing loss, recovery, toggle, exact repair and unchanged outfits."
                 );
             }
         );

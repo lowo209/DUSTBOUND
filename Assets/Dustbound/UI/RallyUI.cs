@@ -501,6 +501,8 @@ namespace Dustbound
                         g.Switch(Page.Photo);
                     else if (id == 3)
                         g.Switch(Page.Settings);
+                    else if (id == 4)
+                        g.Repair();
                     else
                         g.Switch(Page.Home);
                     break;

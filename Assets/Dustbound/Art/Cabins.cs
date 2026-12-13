@@ -44,10 +44,12 @@ namespace Dustbound
                 // Mirrors on short stems.
                 var mount = Vector3.Lerp(f, a, .074f) + Vector3.up * .067f;
                 var mirror = V(side * (width + .12f), mount.y + .037f, mount.z);
+                int stem = b.Count;
                 Bar(mount, mirror, .024f, black);
                 Box(mirror.x, mirror.y, mirror.z, .216f, .093f, .122f, kind == 5 ? alternate : body, 4);
                 Box(mirror.x, mirror.y, mirror.z - .068f, .189f, .076f, .023f, black);
                 Box(mirror.x, mirror.y, mirror.z - .082f, .158f, .062f, .014f, steel, 5);
+                Mark(Part.Mirror, stem, side);
                 if (kind == 4)
                 {
                     Bar(a + Vector3.back * .33f, e, .044f, alternate, 4);
@@ -93,7 +95,9 @@ namespace Dustbound
             for (int j = -1; j <= 1; j += 2)
             {
                 Box((u + .014f) * j, top - .041f, midZ, .045f, .052f, zC - zB + .1f, black);
+                int rib = b.Count;
                 Box(.452f * j, deck + .016f, (zD + front) * .5f, .014f, .016f, front - zD - .067f, body * .72f);
+                Mark(Part.Hood, rib);
             }
             if (look.pattern == 2 || look.pattern == 3)
             {
@@ -101,6 +105,7 @@ namespace Dustbound
                 {
                     Color stripe = s == -1 || look.pattern == 2 ? accent : alternate;
                     Box(.14f * s, top + .006f, midZ, .228f, .009f, zC - zB + .099f, stripe);
+                    int stripeStart = b.Count;
                     Box(
                         .14f * s,
                         deck + .025f,
@@ -110,6 +115,7 @@ namespace Dustbound
                         front - zD - .066f,
                         stripe
                     );
+                    Mark(Part.Hood, stripeStart);
                     if (zA - back > .16f)
                         Box(
                             .14f * s,
@@ -136,6 +142,7 @@ namespace Dustbound
                 Box(0, top + .048f, zC + .065f, .372f, .046f, .027f, black);
             }
             Bar(V(.4f, top, zB + .091f), V(.412f, top + .4f, zB - .16f), .011f, black);
+            int vents = b.Count;
             if (kind == 3 || kind == 5)
                 for (int side = -1; side <= 1; side += 2)
                 for (int j = 0; j < 5; j++)
@@ -150,6 +157,7 @@ namespace Dustbound
                         0,
                         Quaternion.Euler(14, 0, 0)
                     );
+            Mark(Part.Hood, vents);
         }
 
         void Nose()
@@ -161,11 +169,14 @@ namespace Dustbound
             Box(0, y - .255f, z - .079f, w * 1.951f, .488f, .169f, body, 4);
             Box(0, y - .097f, z - .021f, w * 1.922f, .23f, .094f, black);
             Box(0, y - .039f, z - .046f, w * 1.776f, .10f, .142f, body, 4);
+            int grille = b.Count;
             Box(0, y - .125f, z + .038f, w * .81f, .15f, .065f, InkBlue);
             for (int j = 0; j < 4; j++)
                 Box(0, y - .065f - .038f * j, z + .078f, w * .79f, .009f, .009f, Hex(0x545e5d));
+            Mark(Part.Grille, grille);
             for (int s = -1; s <= 1; s += 2)
             {
+                int lamp = b.Count;
                 if (kind == 1 || kind == 4)
                     for (int n = 0; n < 2; n++)
                     {
@@ -182,7 +193,9 @@ namespace Dustbound
                     Box(s * w * .912f, y - .118f, z + .062f, .064f, ly, .053f, orange);
                     Box(s * w * .66f, y - .118f, z + .103f, .012f, ly, .008f, steel);
                 }
+                Mark(Part.Headlamp, lamp, s);
             }
+            int bumper = b.Count;
             Box(0, baseY + .132f, z - .028f, w * 1.995f, .245f, .174f, body, 4);
             Box(0, baseY + .245f, z + .05f, w * 1.99f, .063f, .104f, black);
             Box(0, baseY + .113f, z + .061f, w * .937f, .149f, .051f, black);
@@ -195,11 +208,13 @@ namespace Dustbound
                     Box(w * .728f * n, baseY + .127f, z + .059f, .228f, .109f, .041f, black);
                     Box(w * .725f * n, baseY + .127f, z + .087f, .18f, .077f, .033f, Hex(0xffc448), 6);
                 }
+            Mark(Part.Chin, bumper);
             if (kind == 0 || kind == 3 || kind == 4)
             {
                 int count = kind == 0 ? 4 : 2;
                 for (int j = 0; j < count; j++)
                 {
+                    int light = b.Count;
                     var p = V((j - (count - 1) * .5f) * .244f, y - .256f, z + .1f);
                     b.finish = 0;
                     b.Tube(p, p + Vector3.forward * .126f, .107f, .119f, black, 16);
@@ -213,6 +228,7 @@ namespace Dustbound
                         j % 3 == 0 ? Hex(0xffd867) : cream,
                         16
                     );
+                    Mark(Part.Spot, light, j < count / 2 ? -1 : 1);
                 }
             }
             Box(0, y - .03f, z + .043f, .117f, .057f, .02f, alternate);
@@ -228,6 +244,7 @@ namespace Dustbound
             Box(0, y - .042f, z + .021f, w * 1.806f, .128f, .113f, body, 4);
             // The outer corners kick up over the wheels. Keep the hanging red
             // flaps and the undertray visible from the normal chase height.
+            int rear = b.Count;
             Box(0, baseY + .128f, z + .018f, w * 1.94f, .172f, .201f, body, 4);
             Box(0, baseY + .206f, z - .055f, w * 1.976f, .053f, .097f, black);
             Box(0, baseY + .026f, z + .032f, w * 1.36f, .092f, .196f, rubber);
@@ -249,7 +266,9 @@ namespace Dustbound
                 Box(.63f * w * side, baseY + .12f, z - .101f, .167f, .043f, .018f, red, 7);
                 Box(w * .598f * side, baseY + .04f, z - .032f, .13f, .073f, .067f, black);
             }
+            Mark(Part.Valance, rear);
             Box(0, y - .205f, z - .043f, w * 1.888f, .204f, .059f, black);
+            int plate = b.Count;
             Box(0, y - .213f, z - .08f, .52f, .131f, .027f, Hex(0xf4db98));
             // Original rear plate with twin diagonal insignia and number.
             for (int k = 0; k < 4; k++)
@@ -265,10 +284,12 @@ namespace Dustbound
                     Quaternion.Euler(0, 0, 20)
                 );
             Digits(V(-.103f, y - .213f, z - .1f), Vector3.right, Vector3.up, .092f, InkBlue);
+            Mark(Part.Plate, plate);
             if (look.pattern == 1)
                 Box(0, y - .335f, z - .035f, w * 1.86f, .073f, .018f, accent);
             for (int s = -1; s <= 1; s += 2)
             {
+                int lamp = b.Count;
                 if (kind == 1 || kind == 3)
                 {
                     for (int i = 0; i < 2; i++)
@@ -300,6 +321,7 @@ namespace Dustbound
                         Box(w * (.56f + j * .07f) * s, y - .16f, z - .131f, .008f, .084f, .008f, Hex(0x982e1c));
                 }
 
+                Mark(Part.TailLamp, lamp, s);
                 if (s == -1 || kind > 1)
                 {
                     var p = V(s * w * .517f, baseY - .002f, z - .031f);
@@ -390,6 +412,7 @@ namespace Dustbound
                 }
             if (look.spoiler == 0)
                 return;
+            int wing = b.Count;
             bool upper = kind == 0 || kind == 3 || kind == 4;
             float z = upper ? rearRoof[kind] * model.length - .13f : back + .117f;
             float y = upper ? top + .051f : deck + .149f;
@@ -417,6 +440,7 @@ namespace Dustbound
             Box(0, y + .024f, z - (race ? .15f : .109f), span, .023f, .025f, black);
             if (upper)
                 Box(0, y - .027f, z - .109f, .273f, .032f, .037f, red, 7);
+            Mark(Part.Wing, wing);
         }
 
         void Wheels(int side)

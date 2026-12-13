@@ -25,6 +25,7 @@ namespace Dustbound
                 life,
                 radius;
             public int bounces;
+            public bool fromCar;
         }
 
         public int Active { get; private set; }
@@ -53,13 +54,14 @@ namespace Dustbound
             Quaternion orientation,
             Vector3 velocity,
             float radius,
-            float life = 3.6f
+            float life = 3.6f,
+            bool fromCar = false
         )
         {
             if (first >= end)
                 return;
             source.Extract(first, end, centre, scrap);
-            Launch(world, orientation, velocity, radius, life);
+            Launch(world, orientation, velocity, radius, life, fromCar);
         }
 
         public void Chips(
@@ -93,7 +95,7 @@ namespace Dustbound
             }
         }
 
-        void Launch(Vector3 p, Quaternion q, Vector3 velocity, float radius, float life)
+        void Launch(Vector3 p, Quaternion q, Vector3 velocity, float radius, float life, bool fromCar = false)
         {
             ref var bit = ref pieces[cursor];
             cursor = (cursor + 1) % Limit;
@@ -105,6 +107,7 @@ namespace Dustbound
                 Vector3.Cross(velocity, Vector3.up) + new Vector3(noise.R(-1, 1), noise.R(-1, 1), noise.R(-1, 1));
             bit.spin = noise.R(216, 540);
             bit.life = life;
+            bit.fromCar = fromCar;
             bit.radius = radius;
             bit.bounces = 0;
             bit.renderer.enabled = true;
@@ -166,14 +169,22 @@ namespace Dustbound
                     pieces[i].pose.position += delta;
         }
 
-        public void Clear()
+        public void Clear(bool carOnly = false)
         {
+            Active = 0;
             for (int i = 0; i < Limit; i++)
             {
+                if (carOnly && !pieces[i].fromCar)
+                {
+                    if (pieces[i].life > 0)
+                        Active++;
+                    continue;
+                }
                 pieces[i].renderer.enabled = false;
                 pieces[i].life = 0;
             }
-            Active = cursor = 0;
+            if (!carOnly)
+                cursor = 0;
         }
 
         public void Release()

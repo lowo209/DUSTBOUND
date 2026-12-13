@@ -156,7 +156,14 @@ namespace Dustbound
             b.Tube(a, end, size, size, c, 6, false);
         }
 
-        public Coachwork(Transform parent, Machine spec, int index, Outfit design, Look light)
+        public Coachwork(
+            Transform parent,
+            Machine spec,
+            int index,
+            Outfit design,
+            Look light,
+            bool interactive = false
+        )
         {
             root = new GameObject("Coachwork").transform;
             root.SetParent(parent, false);
@@ -181,12 +188,20 @@ namespace Dustbound
                     : 1.75f
             );
             b = new Shapes();
+            if (interactive)
+                modules = new System.Collections.Generic.List<Module>(26);
             Bodywork();
             Glasshouse();
             Nose();
             Tail();
             Equipment();
             meshes[0] = b.Attach(root, "Shell", enamel).sharedMesh;
+            if (interactive)
+            {
+                clean = b;
+                b = new Shapes();
+                meshes[0].MarkDynamic();
+            }
             for (int i = 0; i < 4; i++)
             {
                 b.Clear();
@@ -250,7 +265,9 @@ namespace Dustbound
                     Box(x * .966f, sill + .071f, z, w * .112f, .064f, e - a, body * .79f, 4);
                 }
                 Skirt(back + .052f, -wheel - arch);
+                int sidePanel = b.Count;
                 Skirt(-wheel + arch, wheel - arch);
+                Mark(Part.Door, sidePanel, side);
                 Skirt(wheel + arch, front - .052f);
                 for (int axle = -1; axle <= 1; axle += 2)
                 {
@@ -328,12 +345,20 @@ namespace Dustbound
                     V(x * .89f, deck + .022f, back + .04f),
                     body
                 );
+                int trimStart = b.Count;
                 SideGraphics(side);
                 Box(x * 1.004f, deck - .166f, -.42f, .032f, .037f, .169f, black);
                 Box(x * 1.005f, deck - .147f, -.42f, .036f, .013f, .161f, steel);
                 Box(x * 1.006f, deck - .339f, -.58f, .012f, deck - sill - .128f, .009f, body * .48f);
+                Mark(Part.Door, trimStart, side);
             }
-            Box(0, deck - .015f, 0, w * 1.8f, .068f, model.length - .08f, body, 4);
+            float hinge = BonnetHinge;
+            Box(0, deck - .015f, (back + .04f + hinge) * .5f, w * 1.8f, .068f, hinge - back - .04f, body, 4);
+            float span = front - .04f - hinge;
+            Box(0, deck - .043f, hinge + span * .5f, w * 1.79f, .085f, span, black);
+            int hood = b.Count;
+            Box(0, deck - .015f, hinge + span * .5f, w * 1.80f, .068f, span - .009f, body, 4);
+            Mark(Part.Hood, hood);
             Box(0, sill - .01f, 0, w * 1.31f, .1f, model.length - .23f, black);
         }
 

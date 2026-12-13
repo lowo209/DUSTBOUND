@@ -548,8 +548,9 @@ namespace Dustbound
                 Action("RESTART", 445);
                 Action("PHOTO MODE", 534);
                 Action("SETTINGS", 623);
-                Action("MAIN MENU", 712);
-                Label("+" + run.Earned.ToString("N0") + " CR    /    SAVED TO PROFILE", L + 4, 868, 21, amber);
+                Action(g.prefs.damage ? "REPAIR & WASH" : "WASH CAR", 712);
+                Action("MAIN MENU", 801);
+                Label("+" + run.Earned.ToString("N0") + " CR    /    SAVED TO PROFILE", L + 4, 929, 21, amber);
             }
             else
             {

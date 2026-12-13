@@ -72,6 +72,38 @@ namespace Dustbound
             }
         }
 
+        // Rigid changes to pre-grouped trim only. Rest poses live in the source
+        // buffer, so repeated impacts never accumulate numerical drift.
+        internal void PlacePart(
+            int start,
+            int end,
+            Vector3 pivot,
+            Vector3 offset,
+            Quaternion rot,
+            bool hidden = false,
+            bool burnt = false
+        )
+        {
+            for (int i = start; i < end; i++)
+            {
+                if (hidden)
+                {
+                    pos[i] = pivot;
+                    continue;
+                }
+                pos[i] = pivot + offset + rot * (pos[i] - pivot);
+                normal[i] = rot * normal[i];
+                if (burnt)
+                {
+                    var tag = tex[i];
+                    bool lamp = tag.z == 6 || tag.z == 7;
+                    tag.z = 0;
+                    tex[i] = tag;
+                    tint[i] = lamp ? Ink.Hex(0x263039) : Color.Lerp(tint[i], Ink.InkBlue, .61f);
+                }
+            }
+        }
+
         public void Grass(int first, float baseHeight, float height)
         {
             for (int i = first; i < Count; i++)
