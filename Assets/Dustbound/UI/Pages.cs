@@ -417,6 +417,8 @@ namespace Dustbound
                 Row("Sound effects", Pct(o.effects), y + 450);
                 Row("Music", Pct(o.music), y + 525);
                 Row("Damage", o.damage ? "On" : "Off", y + 600);
+                if (focus == 8)
+                    Label("Body damage and power loss. Repair from Pause.", L + 4, 936, 21, steel, 3);
             }
             else
             {

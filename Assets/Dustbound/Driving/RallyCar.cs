@@ -167,11 +167,12 @@ namespace Dustbound
             Impact(point / c.contactCount, normal.normalized, kick);
         }
 
-        public void Impact(Vector3 point, Vector3 normal, float kick)
+        public void Impact(Vector3 point, Vector3 normal, float kick, bool loose = false)
         {
             if (impactDelay > 0 || kick < 1.6f)
                 return;
-            impactDelay = .42f;
+            // A bale or loose rock may be followed by a solid impact a few metres later.
+            impactDelay = loose ? .14f : .42f;
             impact = Clamp01(kick * .07f);
             if (damageOn)
                 damage = Clamp01(damage + Max(0, kick - 3) * .016f);

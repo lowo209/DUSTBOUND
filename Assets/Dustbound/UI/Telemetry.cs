@@ -104,15 +104,20 @@ namespace Dustbound
                 2
             );
             if (o.damage && car.damage > .035f)
+            {
+                Color severity = car.damage > .68f ? vermilion : amber;
+                art.Rect(x - 210, y - 199, 198, 39, A(night, .88f), 8);
+                art.Rect(x - 210, y - 199, 6, 39, severity, 8);
                 Label(
                     damage.Show(RoundToInt(car.damage * 100), static v => "DAMAGE   " + v + "%"),
                     x - 28,
-                    y - 177,
+                    y - 179,
                     21,
-                    amber,
+                    car.damage > .68f ? paper : severity,
                     0,
                     2
                 );
+            }
             art.Rect(59, 55, 315, 91, A(night, .82f), 17);
             art.Rect(59, 55, 6, 91, vermilion, 17);
             Label(modeName.Show((int)plan.mode, static v => Caps(Modes[v])), 94, 79, 20, steel);

@@ -377,7 +377,7 @@ namespace Dustbound
                     float kick = Min(car.speed * loss, 10);
                     car.body.AddForce(-travel * kick, ForceMode.VelocityChange);
                     if (kick >= 1.6f)
-                        car.Impact(origin + hit, -travel, kick);
+                        car.Impact(origin + hit, -travel, kick, true);
                     game.Disturb(item.prop, origin + hit, velocity);
                 }
                 disturbed = true;
