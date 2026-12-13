@@ -12,6 +12,7 @@ namespace Dustbound
         public int number;
         public readonly Roadside roadside;
         public Encounter encounter { get; private set; }
+        public bool service { get; private set; }
         public Vector3 origin { get; private set; }
         public Vector3 End => origin + rows[Steps].p;
         readonly Highway route;
@@ -130,6 +131,7 @@ namespace Dustbound
             root.name = "Km " + (index * .096f).ToString("F3");
             crossing = plan.Crossing(index);
             encounter = Encounter.Plan(plan, index);
+            service = ServicePoint.Available(plan, index);
             if (crossing)
                 waterline = Min(plan.Altitude(index * Length), plan.Altitude((index + 1) * Length)) - 6.5f;
             var point = Vector3.zero;
@@ -279,7 +281,7 @@ namespace Dustbound
             if (d > 45)
                 y += (d - 45) * (.10f + mountain * .19f);
             p.y = RiverBed(s, d, p.y + y);
-            return p;
+            return service && side == 1 ? Apron(p, row, d) : p;
         }
 
         void ShapeTrack(Shapes b)
@@ -342,6 +344,12 @@ namespace Dustbound
                         b.finish = 3;
                         var shoulder = road == Surface.Asphalt ? Hex(0xae967c) : paint;
                         Color color = green;
+                        if (service && side == 1 && n >= 15 && n < 33 && k < 5)
+                        {
+                            var c = Hex(0x858489);
+                            b.Quad(l, l2, r2, r, c);
+                            continue;
+                        }
                         if (k < 3)
                         {
                             float mix = .18f * Sin((a.s % 2048) * .16f + sign * .86f) + rng.R(-.15f, .15f);

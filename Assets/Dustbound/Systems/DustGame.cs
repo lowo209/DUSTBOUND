@@ -39,6 +39,13 @@ namespace Dustbound
         public Encounter warning { get; private set; }
         public Encounter zone { get; private set; }
         int warnedAt;
+        public int service { get; private set; } = -1;
+        public float pitProgress { get; private set; }
+        public bool InBox =>
+            service > 0
+            && Abs(loc.distance - service) < 8
+            && loc.offset - loc.half > .18f
+            && loc.offset - loc.half < 3.69f;
         public Page page { get; private set; }
         public bool InBay => page == Page.Garage || page == Page.Paint || page == Page.Tune;
         public bool InRun => run != null;
@@ -345,8 +352,30 @@ namespace Dustbound
             rig.Follow(car, 0, true);
             stuck = 0;
             loc = road.Locate(row.p);
+            service = road.NextService(loc.distance);
+            pitProgress = 0;
             warning = road.Ahead(loc.distance, 0);
             zone = road.EventAt(loc.distance);
+        }
+
+        void Service(float dt)
+        {
+            int next = road.NextService(loc.distance);
+            if (service != next)
+            {
+                service = next;
+                pitProgress = 0;
+            }
+            if (next < 0 || pitProgress >= 1)
+                return;
+            if (!InBox || car.speed > 1.5f || car.planted < 3)
+            {
+                pitProgress = 0;
+                return;
+            }
+            pitProgress = Min(1, pitProgress + dt / 1.2f);
+            if (pitProgress >= 1)
+                Repair();
         }
 
         public void Repair()
@@ -583,6 +612,7 @@ namespace Dustbound
                 rig.ShiftOrigin(shift);
             }
             road.React(this, dt);
+            Service(dt);
             zone = road.EventAt(loc.distance);
             // A warning remains on screen while the driver brakes for it.
             if (!warning.Active || loc.distance > warning.at + warning.Radius || warning.at - loc.distance > 350)

@@ -218,6 +218,22 @@ namespace Dustbound
             }
         }
 
+        public int NextService(float s)
+        {
+            if (plan.mode != EventType.FreeDrive && plan.mode != EventType.EndlessRally)
+                return -1;
+            int first = Max(0, FloorToInt(s / Length) - First);
+            for (int i = first; i < Count && i <= first + 2; i++)
+            {
+                if (!track[i].service)
+                    continue;
+                int at = track[i].number * Length + 48;
+                if (at - s >= -17 && at - s <= 139)
+                    return at;
+            }
+            return -1;
+        }
+
         public Encounter EventAt(float s)
         {
             int index = FloorToInt(s / Length) - First;
@@ -247,6 +263,13 @@ namespace Dustbound
             var loc = Locate(p);
             encounter = loc.OnRoad ? EventAt(loc.distance) : default;
             strength = encounter.Active ? encounter.Coverage(loc.distance, loc.offset / loc.half) : 0;
+            if (!loc.OnRoad && loc.offset > 0 && loc.offset < loc.half + 7.3f)
+            {
+                int tile = FloorToInt(loc.distance / Length);
+                int i = tile - First;
+                if ((uint)i < (uint)Count && track[i].service && Abs(loc.distance - tile * Length - 48) < 18)
+                    return Surface.Asphalt;
+            }
             return plan.SurfaceAt(FloorToInt(loc.distance), !loc.OnRoad);
         }
 

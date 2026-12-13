@@ -93,6 +93,174 @@ public static class WorldChecks
         Physics.SyncTransforms();
     }
 
+    public static string ScenicClear() => Corridor(Route.Scenic);
+
+    public static string RallyClear() => Corridor(Route.Rally);
+
+    public static string ExtremeClear() => Corridor(Route.Extreme);
+
+    static string Corridor(Route profile) =>
+        Sandbox(
+            (g, log) =>
+            {
+                int sites = 0,
+                    probes = 0,
+                    checks = 0,
+                    stops = 0,
+                    shifts = 0,
+                    seen = 0;
+                var loc = typeof(DustGame).GetProperty("loc");
+                g.plan.events = EventDensity.Frequent;
+                g.plan.profile = profile;
+                g.plan.tour = true;
+                foreach (int seed in new[] { 4317, 4324, 77757, 9999999 })
+                {
+                    Begin(g, (Biome)(seed % 5), seed, 4);
+                    var road = g.road;
+                    var list = Tiles(g);
+                    for (int tile = 0; tile < 146; tile++)
+                    {
+                        int position = tile * 96;
+                        road.Stream(position, road.Point(position), 2);
+                        Physics.SyncTransforms();
+                        Check(road.Count == 15, "Unbounded sector count");
+                        var sec = list[tile - road.First];
+                        var e = sec.encounter;
+                        if (!sec.service && !e.Active)
+                            continue;
+                        if (sec.service)
+                            stops++;
+                        else
+                        {
+                            sites++;
+                            seen |= 1 << (int)e.kind;
+                        }
+                        var verge = sec.roadside;
+                        int at = sec.service ? position + 48 : e.at;
+                        if (e.Active)
+                            Check(road.Ahead(at - 172, 42).at == at, "Late warning " + e.kind);
+                        for (int j = -32; j <= 32; j += 2)
+                        {
+                            int s = at + j;
+                            var k = road.Get(s);
+                            var q = k.Facing(g.plan);
+                            // Widest car envelope, two lines, short and long wheelbases.
+                            for (int h = 0; h < 2; h++)
+                            {
+                                float lane =
+                                    h == 0 ? 0
+                                    : sec.service ? k.half + 1.88f
+                                    : -e.side * Min(1.59f, k.half * .44f);
+                                var p = k.At(lane);
+                                if (sec.service && h == 1)
+                                    p = k.At(k.half) + k.side * 1.88f;
+                                if (sec.service && h == 1 && Abs(j) > 14)
+                                    continue;
+                                loc.SetValue(g, road.Locate(p));
+                                g.car.Place(p, q);
+                                g.car.speed = 29;
+                                g.car.body.linearVelocity = k.fwd * 29;
+                                verge.Step(g, sec.origin, e, .01f);
+                                if (verge.Broken != 0)
+                                    throw new InvalidOperationException(
+                                        $"{profile} {seed} {e.kind} {at} clipped at {s} lane {lane}"
+                                    );
+                                Physics.SyncTransforms();
+                                if (
+                                    Physics.CheckBox(
+                                        p + q * Vector3.up * .71f,
+                                        new Vector3(1, .51f, 2.38f),
+                                        q,
+                                        1 << 9
+                                    )
+                                )
+                                    throw new InvalidOperationException(
+                                        $"{profile} {seed} {e.kind} {at} wall at {s} lane {lane}"
+                                    );
+                                checks++;
+                                if (sec.service && h == 1)
+                                {
+                                    Check(
+                                        Physics.Raycast(p + Vector3.up * 2, Vector3.down, out var hit, 4, 1 << 8),
+                                        "Apron gap"
+                                    );
+                                    Check(Abs(hit.point.y - p.y) < .16f, "Apron step");
+                                    probes++;
+                                }
+                            }
+                        }
+                    }
+                    shifts += road.shifts;
+                }
+                log.AppendLine(
+                    $"{profile} - {sites} incidents, mask {seen:X}, {checks} clearance boxes, {stops} pullouts, {probes} surface probes, {shifts} rebases"
+                );
+            }
+        );
+
+    public static string Service() =>
+        Sandbox(
+            (g, log) =>
+            {
+                var tick = (Action)
+                    typeof(DustGame).GetMethod("FixedUpdate", Hidden).CreateDelegate(typeof(Action), g);
+                void Run(int steps)
+                {
+                    for (int i = 0; i < steps; i++)
+                    {
+                        tick();
+                        Physics.SyncTransforms();
+                        Physics.Simulate(Time.fixedDeltaTime);
+                    }
+                }
+                void To(int s)
+                {
+                    g.road.Stream(s, g.road.Point(s), 2);
+                    Physics.SyncTransforms();
+                }
+                foreach (var mode in new[] { EventType.FreeDrive, EventType.EndlessRally })
+                {
+                    g.plan.mode = mode;
+                    Begin(g, Biome.Forest, 4317);
+                    const int at = 912;
+                    for (int i = 96; i < at; i += 96)
+                        To(i);
+                    To(at);
+                    Check(g.road.NextService(at - 120) == at, "Missing pit board");
+                    var k = g.road.Get(at);
+                    Move(g, at, 0, 0);
+                    g.car.damage = .7f;
+                    g.car.dirt.left = new Vector4(1, 0, 0, 0);
+                    Run(155);
+                    Check(g.pitProgress == 0 && g.car.damage > .69f, "Auto-repaired on the road");
+                    var side = k.At(k.half) + k.side * 1.95f - Vector3.up * .015f;
+                    Check(g.road.Sample(side) == Surface.Asphalt, "Loose surface on apron");
+                    g.car.Place(side, k.Facing(g.plan));
+                    Run(54);
+                    Check(
+                        g.InBox && g.pitProgress > .25f && g.pitProgress < .55f && g.car.damage > .69f,
+                        "Service did not wait for a stop"
+                    );
+                    g.car.Place(k.p, k.Facing(g.plan));
+                    Run(10);
+                    Check(g.pitProgress == 0, "Interrupted pit stop");
+                    g.car.Place(side, k.Facing(g.plan));
+                    int credits = g.career.earned;
+                    Run(158);
+                    Check(g.car.damage == 0 && g.car.grime < .001f && g.pitProgress == 1, "Pit missed");
+                    Check(credits == g.career.earned, "Service changed credits");
+                    for (int s = 960; s <= 1920; s += 96)
+                        To(s);
+                    for (int s = 1824; s >= 864; s -= 96)
+                        To(s);
+                    Check(g.road.NextService(at) == at && g.road.Count == 15, "Service not restored on return");
+                    log.AppendLine(
+                        mode + " passed, asphalt, interrupted stop, full service, backtrack and no cost"
+                    );
+                }
+            }
+        );
+
     public static string Lanes() =>
         Sandbox(
             (g, log) =>

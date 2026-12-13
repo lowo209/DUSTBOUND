@@ -86,6 +86,8 @@ namespace Dustbound
                         DistanceBoard(b, row, n, side, (StageLength - row.s) / 40);
                     if (crossing && n > 1 && n < Steps - 2)
                         continue;
+                    if (service && side == 1 && n >= 10 && n <= 38)
+                        continue;
                     bool workSite = encounter.Active && Abs(row.s - encounter.at) < encounter.Radius + 4;
                     bool occupied = workSite && sign == encounter.side;
                     var biome = plan.Region(row.s, out var next, out float blend);
@@ -278,6 +280,8 @@ namespace Dustbound
             }
             if (encounter.Active)
                 DressEncounter(b);
+            if (service)
+                Pit(b);
         }
 
         void Chevron(Shapes b, Vector3 p, Quaternion q, int sign)
@@ -421,6 +425,8 @@ namespace Dustbound
             for (int n = 0; n < Steps; n++)
             {
                 if (crossing && n > 1 && n < Steps - 2)
+                    continue;
+                if (service && side == 1 && n >= 12 && n <= 36)
                     continue;
                 Knot row = rows[n];
                 int sign = side == 0 ? -1 : 1;

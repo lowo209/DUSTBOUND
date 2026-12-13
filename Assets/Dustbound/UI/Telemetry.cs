@@ -193,8 +193,13 @@ namespace Dustbound
                 if (run.Endless)
                     Label(gatesPassed.Show(run.gates, static v => v + "   GATES"), 272, 225, 18, steel, 0, 2);
             }
-            if (!run.ready && g.warning.Active && !Controls.Rear && car.forward > -.5f)
-                EventBoard(g.warning, where.distance);
+            if (!run.ready && !Controls.Rear && car.forward > -.5f)
+            {
+                if (g.service > 0 && (!g.warning.Active || g.InBox && car.speed < 10))
+                    ServiceBoard(where.distance);
+                else if (g.warning.Active)
+                    EventBoard(g.warning, where.distance);
+            }
             if (o.notes && !Controls.Rear)
             {
                 if (!run.ready)
@@ -264,6 +269,33 @@ namespace Dustbound
                 art.Rect(W * .5f - 367, hint - 25, 734, 51, A(night, .72f), 10);
                 Label(keys, W * .5f, hint, 20, paper, 0, 1);
             }
+        }
+
+        void ServiceBoard(float distance)
+        {
+            float x = W - 448,
+                y = 54;
+            art.Rect(x, y, 367, 96, A(night, .90f), 16);
+            art.Rect(x, y, 7, 96, mint, 16);
+            art.Rect(x + 43, y + 23, 23, 50, mint, 7);
+            art.Rect(x + 29, y + 36, 54, 23, mint, 7);
+            float progress = g.pitProgress;
+            int gap = Max(0, RoundToInt((g.service - distance - 8) * .2f) * 5);
+            Label(progress >= 1 ? "READY" : "SERVICE", x + 103, y + 29, 31, paper, 1);
+            Label(
+                progress >= 1 ? "ALL CLEAR"
+                    : g.InBox ? "STOP HERE"
+                    : gap > 0 ? "PULL IN RIGHT"
+                    : "STOP ON PAD",
+                x + 99,
+                y + 66,
+                19,
+                mint
+            );
+            if (progress > 0)
+                art.Rect(x - 7, y + 91, 350 * progress, 5, mint, 1);
+            if (gap > 0)
+                Label(eventDistance.Show(gap, static d => d + " M"), x + 346, y + 66, 20, paper, 0, 2);
         }
 
         void EventBoard(Encounter e, float distance)
