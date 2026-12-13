@@ -22,7 +22,7 @@ namespace Dustbound
                     Ford(b, ref random);
                     break;
                 case Incident.Timber:
-                    FallenFir(ref random);
+                    FallenFir(b, ref random);
                     break;
                 case Incident.Sand:
                 case Incident.Squall:
@@ -152,7 +152,7 @@ namespace Dustbound
             }
         }
 
-        void FallenFir(ref Dice r)
+        void FallenFir(Shapes standing, ref Dice r)
         {
             var row = rows[Station];
             var up = Vector3.up;
@@ -164,16 +164,53 @@ namespace Dustbound
             var b = roadside.art;
             int first = b.Count;
             var bark = Hex(0x6a4930);
-            b.Tube(pivot, tip, .345f, .205f, bark, 9);
-            b.Tube(tip, tip + axis * .041f, .177f, .164f, Hex(0xe4ae6c));
-            b.Tube(tip + axis * .045f, tip + axis * .048f, .097f, .088f, Hex(0xb27947));
-            for (int k = 0; k < 8; k++)
+            var cut = Hex(0xe4ae6c);
+            standing.Tube(pivot - up * .58f, pivot + up * .15f, .43f, .34f, bark, 9);
+            standing.Tube(pivot + up * .15f, pivot + up * .19f, .29f, .28f, cut, 8);
+            b.Tube(pivot, tip, .345f, .155f, bark, 9);
+            b.Tube(tip, tip + axis * .041f, .139f, .126f, cut);
+            b.Tube(tip + axis * .045f, tip + axis * .048f, .087f, .08f, Hex(0xb27947));
+            for (int k = 0; k < 5; k++)
             {
-                var joint = Vector3.Lerp(pivot, tip, .21f + k * .094f);
-                var branch = joint + row.fwd * ((k % 2 == 0 ? 1 : -1) * r.R(.37f, .94f)) + up * r.R(.18f, .59f);
-                b.Tube(joint, branch, .094f, .045f, bark, 5);
-                if (k < 6)
-                    Botany.Crown(b, branch, new Vector3(.38f, .41f, .59f), Pines[k % Pines.Length], ref r, 5);
+                var joint = Vector3.Lerp(pivot, tip, k < 3 ? .13f + k * .067f : .89f + (k - 3) * .07f);
+                var branch = joint + row.fwd * ((k % 2 == 0 ? 1 : -1) * r.R(.32f, .56f)) + up * r.R(.27f, .61f);
+                b.Tube(joint, branch, .116f, .065f, bark, 5);
+                b.Tube(branch, branch + (branch - joint).normalized * .024f, .063f, .051f, cut, 5);
+            }
+            // Layer the same toothed silhouette as the standing pines. The crown
+            // and trunk fall together, leaving a broken stump on the bank.
+            var along = Vector3.ProjectOnPlane(row.fwd, axis).normalized;
+            var across = Vector3.Cross(axis, along);
+            for (int layer = 0; layer < 3; layer++)
+            {
+                var collar = Vector3.Lerp(pivot, tip, .31f + layer * .164f);
+                var peak = Vector3.Lerp(pivot, tip, .62f + layer * .167f);
+                var green = Color.Lerp(Hex(0x174e43), Hex(0x548859), layer * .5f);
+                float radius = 1.16f - layer * .227f;
+                Vector3 firstTip = default,
+                    prev = default;
+                for (int i = 0; i <= 14; i++)
+                {
+                    bool tooth = i % 2 == 0;
+                    float angle = 2 * PI * i / 14 + layer * .65f;
+                    var ring = along * Cos(angle) + across * Sin(angle);
+                    var p =
+                        i == 14
+                            ? firstTip
+                            : collar
+                                + radius
+                                    * (
+                                        ring * r.R(.92f, 1.08f) * (tooth ? 1 : .7f) + axis * (tooth ? -.11f : .17f)
+                                    );
+                    if (i == 0)
+                        firstTip = p;
+                    else
+                    {
+                        b.Tri(prev, p, peak, green * (tooth ? .91f : 1.04f));
+                        b.Tri(collar, p, prev, green * .68f);
+                    }
+                    prev = p;
+                }
             }
             var facing = Quaternion.LookRotation(axis);
             roadside.Add(

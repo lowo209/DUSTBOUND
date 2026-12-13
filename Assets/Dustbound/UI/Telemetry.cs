@@ -28,10 +28,23 @@ namespace Dustbound
             }
         }
 
-        Readout<int> gear,
-            speed,
-            revs,
-            damage,
+        // Frequent numeric values repeat on every acceleration. Cache only the
+        // small, bounded dials. Scores and elapsed times remain single readouts.
+        readonly string[] gears = new string[10],
+            speeds = new string[401],
+            tach = new string[1001],
+            steps = new string[71];
+
+        static string Dial(string[] dial, int key, System.Func<int, string> format)
+        {
+            if ((uint)key >= (uint)dial.Length)
+                return format(key);
+            return dial[key] ??= format(key);
+        }
+
+        string Metres(int distance) => Dial(steps, distance / 5, static v => v == 0 ? "NOW" : v * 5 + " M");
+
+        Readout<int> damage,
             modeName,
             time,
             score,
@@ -41,9 +54,7 @@ namespace Dustbound
             gatesPassed,
             linked,
             points,
-            difficulty,
-            eventDistance,
-            bendDistance;
+            difficulty;
         Readout<(int, int)> comboDistance,
             split;
         Readout<(bool, int)> gapLine;
@@ -59,8 +70,16 @@ namespace Dustbound
             art.Wash(W - 499, H - 274, 499, 274, A(night, 0), A(night, .34f), true);
             art.Rect(x - 357, y - 149, 350, 153, A(night, .82f), 28);
             art.Rect(x - 342, y - 129, 62, 70, vermilion, 12);
-            Label(gear.Show(car.gear, static v => v < 0 ? "R" : v.ToString()), x - 304, y - 97, 49, paper, 1, 1);
-            Label(speed.Show(kph, static v => v.ToString("000")), x - 112, y - 102, 91, paper, 1, 2);
+            Label(
+                car.gear < 0 ? "R" : Dial(gears, car.gear, static v => v.ToString()),
+                x - 304,
+                y - 97,
+                49,
+                paper,
+                1,
+                1
+            );
+            Label(Dial(speeds, kph, static v => v.ToString("000")), x - 112, y - 102, 91, paper, 1, 2);
             Label("KM/H", x - 93, y - 80, 23, steel, 2);
             for (int i = 0; i < 20; i++)
                 art.Rect(
@@ -95,7 +114,7 @@ namespace Dustbound
                     };
             Label(surface, x - 330, y - 14, 17, steel);
             Label(
-                revs.Show(RoundToInt(car.rpm / 10) * 10, static v => v + " RPM"),
+                Dial(tach, RoundToInt(car.rpm / 10), static v => v * 10 + " RPM"),
                 x - 29,
                 y - 14,
                 17,
@@ -300,7 +319,7 @@ namespace Dustbound
             if (progress > 0)
                 art.Rect(x - 7, y + 91, 350 * progress, 5, mint, 1);
             if (gap > 0)
-                Label(eventDistance.Show(gap, static d => d + " M"), x + 346, y + 66, 20, paper, 0, 2);
+                Label(Metres(gap), x + 346, y + 66, 20, paper, 0, 2);
         }
 
         void EventBoard(Encounter e, float distance)
@@ -319,15 +338,7 @@ namespace Dustbound
             Label("!", cx, cy - 2, 34, night, 1, 1);
             Label(e.Name, x + 103, y + 29, 31, paper, 1);
             Label(e.Advice, x + 99, y + 66, 19, amber);
-            Label(
-                eventDistance.Show(gap, static d => d == 0 ? "NOW" : d + " M"),
-                x + 346,
-                y + 66,
-                20,
-                paper,
-                0,
-                2
-            );
+            Label(Metres(gap), x + 346, y + 66, 20, paper, 0, 2);
         }
 
         void Map(Location loc)
@@ -390,7 +401,7 @@ namespace Dustbound
             else
                 ink.Arrow(x - 75, y, 19, night, side);
             Label(difficulty.Show(grade, static v => v.ToString()), x - 12, y - 3, 42, paper, 1, 1);
-            Label(bendDistance.Show(toGo, static v => v == 0 ? "NOW" : v + " M"), x + 50, y, 21, paper, 0, 1);
+            Label(Metres(toGo), x + 50, y, 21, paper, 0, 1);
         }
     }
 }

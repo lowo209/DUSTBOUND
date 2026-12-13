@@ -354,7 +354,8 @@ namespace Dustbound
 
         void Arch(Shapes b, Knot row, bool finish)
         {
-            float span = row.half + .83f;
+            // Leave a full car's half-width beyond the edge for a sliding finish.
+            float span = row.half + (finish ? 1.98f : .83f);
             Quaternion frame = Quaternion.LookRotation(row.fwd);
             void Plate(float x, float y, float z, float w, float h, float depth, Color colour, float twist = 0)
             {
@@ -369,9 +370,14 @@ namespace Dustbound
             // The structure stays outside the racing line, including on narrow stages.
             for (int i = -1; i <= 1; i += 2)
             {
-                Block(row.p + row.side * (span * i) + Vector3.up * 1.72f, new Vector3(.74f, 4.52f, .86f), frame);
+                float extension = finish ? 1.2f : 0;
+                Block(
+                    row.p + row.side * (span * i) + Vector3.up * (1.72f - extension * .5f),
+                    new Vector3(.74f, 4.52f + extension, .86f),
+                    frame
+                );
                 Plate(i * span, 2.01f, 0, .52f, 5.09f, .64f, InkBlue);
-                Plate(i * span, .43f, 0, .82f, 1.71f, .90f, signal);
+                Plate(i * span, .43f - extension * .5f, 0, .82f, 1.71f + extension, .90f, signal);
                 Plate(i * span, 1.27f, 0, .82f, .16f, .92f, cream);
                 Plate(i * span, 2.55f, -.35f, .48f, 1.58f, .10f, signal);
                 for (int j = 0; j < 3; j++)
