@@ -30,6 +30,7 @@ namespace Dustbound
         static readonly string[] Skies = { "Clear", "Cloudy", "Rain", "Fog", "Snow", "Dynamic" };
         static readonly string[] Times = { "Afternoon", "Dawn", "Sunset" };
         static readonly string[] Cameras = { "Chase", "Close", "Elevated", "Hood" };
+        static readonly string[] Rates = { "Standard", "Frequent", "Off", "Sparse" };
         static readonly string[] Levels = { "Performance", "Balanced", "High" };
         static readonly string[] Surfaces = { "ASPHALT", "GRAVEL", "DIRT", "SAND", "GRASS", "MUD", "SNOW" };
         static readonly string[] HomeItems = { "PLAY", "GARAGE", "CHALLENGES", "SETTINGS", "QUIT" };
@@ -355,6 +356,12 @@ namespace Dustbound
                                 return;
                             }
                             plan.seed = Loop(plan.seed + dx, 10000000);
+                            break;
+                        case 9:
+                            plan.events = (EventDensity)Loop((int)plan.events + dx, 4);
+                            break;
+                        case 10:
+                            plan.relaxed = !plan.relaxed;
                             break;
                     }
                     g.RedrawRoute();

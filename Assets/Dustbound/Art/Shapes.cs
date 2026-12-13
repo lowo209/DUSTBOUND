@@ -93,7 +93,7 @@ namespace Dustbound
         public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color col) =>
             Patch(a, b, c, d, col, col, 0, 1, 0, 1);
 
-        public void Road(in Knot a, in Knot e, Color c0, Color c1, float v)
+        public void Road(in Knot a, in Knot e, Color c0, Color c1, float v, in Encounter encounter = default)
         {
             var l = a.At(-a.half);
             var s = e.At(-e.half);
@@ -101,10 +101,26 @@ namespace Dustbound
             var r = a.At(a.half);
             int i = Count;
             var n = Vector3.Cross(s - r, t - l).normalized;
-            Vertex(l, n, c0, -a.half, v, -1);
-            Vertex(s, n, c1, -e.half, v + Itinerary.Stride, -1);
-            Vertex(t, n, c1, e.half, v + Itinerary.Stride, 1);
-            Vertex(r, n, c0, a.half, v, 1);
+            float material = finish;
+            int side = 1;
+            if (
+                encounter.Active
+                && e.s >= encounter.at - encounter.Radius - 4
+                && a.s <= encounter.at + encounter.Radius + 4
+            )
+            {
+                // Pack the encounter in spare vertex channels. The GPU and the
+                // suspension queries use the same station and signed lane.
+                finish += 16 * (int)encounter.kind;
+                c0.a = (128 + a.s - encounter.at) / 255f;
+                c1.a = (128 + e.s - encounter.at) / 255f;
+                side = encounter.side;
+            }
+            Vertex(l, n, c0, -a.half, v, -side);
+            Vertex(s, n, c1, -e.half, v + Itinerary.Stride, -side);
+            Vertex(t, n, c1, e.half, v + Itinerary.Stride, side);
+            Vertex(r, n, c0, a.half, v, side);
+            finish = material;
             indices.Add(i);
             indices.Add(i + 1);
             indices.Add(i + 2);

@@ -14,6 +14,8 @@ namespace Dustbound
         public Weather weather;
         public Sun light;
         public EventType mode;
+        public EventDensity events;
+        public bool relaxed;
         public const int Stride = 2,
             Steps = 48,
             Length = Stride * Steps;

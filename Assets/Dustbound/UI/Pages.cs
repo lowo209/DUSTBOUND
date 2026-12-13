@@ -219,25 +219,38 @@ namespace Dustbound
         {
             Title("SET THE ROUTE");
             Action("START ENGINE", 249, -1, rowWidth - 16, 70);
-            float y = 345;
-            Row("Mode", Modes[(int)plan.mode], y);
-            Row("Vehicle", g.machine.name, y + 69);
-            Row("Region", Countries[(int)plan.start], y + 138);
-            Row("Road", Routes[(int)plan.profile], y + 207);
-            Row("Landscape", plan.tour ? "Tour" : "Stay local", y + 276);
-            Row("Weather", Skies[(int)plan.weather], y + 345);
-            Row("Light", Times[(int)plan.light], y + 414);
-            Row("Route seed", typing ? seedBuffer + "_" : plan.seed.ToString("D4"), y + 483);
-            Label(
+            float y = 338;
+            const float step = 61,
+                height = 54;
+            Row("Mode", Modes[(int)plan.mode], y, true, height);
+            Row("Vehicle", g.machine.name, y + step, true, height);
+            Row("Region", Countries[(int)plan.start], y + step * 2, true, height);
+            Row("Road", Routes[(int)plan.profile], y + step * 3, true, height);
+            Row("Landscape", plan.tour ? "Tour" : "Stay local", y + step * 4, true, height);
+            Row("Weather", Skies[(int)plan.weather], y + step * 5, true, height);
+            Row("Light", Times[(int)plan.light], y + step * 6, true, height);
+            Row("Route seed", typing ? seedBuffer + "_" : plan.seed.ToString("D4"), y + step * 7, true, height);
+            Row("Road events", Rates[(int)plan.events], y + step * 8, true, height);
+            bool free = plan.mode == EventType.FreeDrive && plan.events != EventDensity.Off;
+            if (free)
+                Row("Major hazards", plan.relaxed ? "Off" : "On", y + step * 9, true, height);
+            string hint =
                 typing ? "Type up to 7 digits and press Enter"
-                    : padActive ? "D-pad to adjust the seed or X to randomize"
-                    : "Select the seed to type a route number",
-                L + 5,
-                922,
-                21,
-                steel,
-                3
-            );
+                : focus == 10 ? "Off keeps gentle events and removes major hazards"
+                : focus == 9 && plan.mode == EventType.TimeAttack ? "Choose Off to race your original ghost"
+                : focus == 9 ? "Spacing varies by seed and road conditions"
+                : focus == 8 && padActive ? "D-pad to adjust the seed or X to randomize"
+                : focus == 8 ? "Select the seed to type a route number"
+                : plan.events == EventDensity.Off ? "Original route without road events"
+                : plan.start switch
+                {
+                    Biome.Forest => "Watch for muddy fords among the pines",
+                    Biome.Desert => "The loose sand slows your driven wheels",
+                    Biome.Alpine => "Steer into gusts on exposed slopes",
+                    Biome.Snow => "Brake before the blue ice",
+                    _ => "Leave space for work crews and farm vehicles",
+                };
+            Label(hint, L + 5, free ? 969 : 914, 21, steel, 3);
             string caption = plan.mode switch
             {
                 EventType.TimeAttack => "2.0 KM    /    GOLD  "

@@ -42,6 +42,7 @@ namespace Dustbound
             linked,
             points,
             difficulty,
+            eventDistance,
             bendDistance;
         Readout<(int, int)> comboDistance,
             split;
@@ -73,7 +74,26 @@ namespace Dustbound
                         : paper,
                     3
                 );
-            Label(Surfaces[(int)car.wheels[0].surface], x - 330, y - 14, 17, steel);
+            int dirtiest = 0;
+            for (int i = 1; i < 4; i++)
+                if (car.wheels[i].coverage > car.wheels[dirtiest].coverage)
+                    dirtiest = i;
+            var tyre = car.wheels[dirtiest];
+            string surface =
+                tyre.coverage < .2f
+                    ? Surfaces[(int)tyre.surface]
+                    : tyre.patch switch
+                    {
+                        Incident.Ford => "WATER",
+                        Incident.Ice => "ICE",
+                        Incident.Sand or Incident.Whirlwind => "LOOSE SAND",
+                        Incident.Timber => "MUD",
+                        Incident.Rockfall or Incident.Works => "SCREE",
+                        Incident.Harvest => "STRAW",
+                        Incident.Squall => "DEEP SNOW",
+                        _ => Surfaces[(int)tyre.surface],
+                    };
+            Label(surface, x - 330, y - 14, 17, steel);
             Label(
                 revs.Show(RoundToInt(car.rpm / 10) * 10, static v => v + " RPM"),
                 x - 29,
@@ -173,6 +193,8 @@ namespace Dustbound
                 if (run.Endless)
                     Label(gatesPassed.Show(run.gates, static v => v + "   GATES"), 272, 225, 18, steel, 0, 2);
             }
+            if (!run.ready && g.warning.Active && !Controls.Rear && car.forward > -.5f)
+                EventBoard(g.warning, where.distance);
             if (o.notes && !Controls.Rear)
             {
                 if (!run.ready)
@@ -242,6 +264,33 @@ namespace Dustbound
                 art.Rect(W * .5f - 367, hint - 25, 734, 51, A(night, .72f), 10);
                 Label(keys, W * .5f, hint, 20, paper, 0, 1);
             }
+        }
+
+        void EventBoard(Encounter e, float distance)
+        {
+            float x = W - 448,
+                y = 54;
+            Color accent = e.Major ? vermilion : amber;
+            int gap = Max(0, RoundToInt((e.at - e.Radius - distance) / 5) * 5);
+            art.Rect(x, y, 367, 96, A(night, .90f), 16);
+            art.Rect(x, y, 7, 96, accent, 16);
+            // Road warning diamond with an exclamation mark.
+            float cx = x + 56,
+                cy = y + 48;
+            art.Tri(new Vector2(cx, cy - 30), new Vector2(cx + 30, cy), new Vector2(cx, cy + 30), accent);
+            art.Tri(new Vector2(cx, cy - 30), new Vector2(cx, cy + 30), new Vector2(cx - 30, cy), accent);
+            Label("!", cx, cy - 2, 34, night, 1, 1);
+            Label(e.Name, x + 103, y + 29, 31, paper, 1);
+            Label(e.Advice, x + 99, y + 66, 19, amber);
+            Label(
+                eventDistance.Show(gap, static d => d == 0 ? "NOW" : d + " M"),
+                x + 346,
+                y + 66,
+                20,
+                paper,
+                0,
+                2
+            );
         }
 
         void Map(Location loc)

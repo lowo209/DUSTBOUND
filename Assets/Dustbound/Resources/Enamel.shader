@@ -38,7 +38,7 @@ Shader "Dustbound/Enamel"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             struct V { float4 position:POSITION; float3 normal:NORMAL; float4 tint:COLOR; float4 uv:TEXCOORD0; };
-            struct F { float4 position:SV_POSITION; float3 n:TEXCOORD0; half3 c:COLOR; float4 uv:TEXCOORD1; float3 world:TEXCOORD2; float3 local:TEXCOORD3; };
+            struct F { float4 position:SV_POSITION; float3 n:TEXCOORD0; half4 c:COLOR; float4 uv:TEXCOORD1; float3 world:TEXCOORD2; float3 local:TEXCOORD3; };
             TEXTURE2D(_Grain); SAMPLER(sampler_Grain);
             CBUFFER_START(UnityPerMaterial)
                 float _Dust, _Stop, _Polish, _Cull;
@@ -48,6 +48,7 @@ Shader "Dustbound/Enamel"
             float3 _DBCar, _DBRight, _DBForward;
             // Cross-fade only the outer rim of a cascade. The two samples must
             // both lie in valid split spheres (the last split fades to sunlight).
+            #include "../Art/RoadLayers.hlsl"
             half SunShadow(float3 world) {
                 if (!MainLightShadowsAvailable()) return 1;
                 float fade=GetMainLightShadowFade(world);
@@ -82,7 +83,7 @@ Shader "Dustbound/Enamel"
                 o.position=TransformWorldToHClip(o.world);
                 o.n=TransformObjectToWorldNormal(v.normal);
                 o.local=v.position.xyz;
-                o.c=SRGBToLinear(v.tint.rgb);
+                o.c=half4(SRGBToLinear(v.tint.rgb),v.tint.a);
                 o.uv=v.uv;
                 return o;
             }
@@ -96,8 +97,9 @@ Shader "Dustbound/Enamel"
                 float shadow=SunShadow(f.world);
                 float nl=dot(n,sun.direction);
                 float light=(.77*saturate(nl)+.23*smoothstep(-.12,.30,nl))*shadow;
-                float3 c=f.c;
-                float type=f.uv.z;
+                float3 c=f.c.rgb;
+                float incident=floor(f.uv.z/16);
+                float type=f.uv.z-incident*16;
                 float glint=0;
                 if(type>.5 && type<2.5) {
                     // The running lines of the tyres and fine aggregate use continuous arc-length UVs.
@@ -113,6 +115,8 @@ Shader "Dustbound/Enamel"
                     c*=1+(fleck+scatter-(worn-.27)*.178-edge*.24)*(type<1.5?1:.445);
                     c*=1-_DBRain*.30;
                     glint=_DBRain*smoothstep(.51,.68,large.g)*.42;
+                    UNITY_BRANCH
+                    if(incident>0) RoadLayer(c,glint,incident,f.c.a*255-128,f.uv.w,uv,grit,large,view,n);
                 } else if(type>2.5 && type<3.5) {
                     float mottling=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,f.world.xz*.0625).g;
                     float fleck=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,f.world.xz*.25).r;

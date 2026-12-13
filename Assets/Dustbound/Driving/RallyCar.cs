@@ -10,6 +10,8 @@ namespace Dustbound
         public struct Wheel
         {
             public Surface surface;
+            public Incident patch;
+            public float coverage;
             public Rubber tyre;
             public Vector3 contact,
                 normal;
@@ -241,6 +243,8 @@ namespace Dustbound
                 Vector3 start = hub + top * .46f;
                 w.steering = front ? turn : 0;
                 w.grounded = false;
+                w.patch = Incident.None;
+                w.coverage = 0;
                 w.load = 0;
                 if (
                     Vector3.Dot(top, Vector3.up) > .23f
@@ -259,8 +263,14 @@ namespace Dustbound
                     w.contact = hit.point;
                     w.normal = hit.normal;
                     sum += hit.normal;
-                    w.surface = ground.Sample(hit.point);
+                    Encounter zone = default;
+                    w.surface = ground is Highway road
+                        ? road.Contact(hit.point, out zone, out w.coverage)
+                        : ground.Sample(hit.point);
+                    if (w.coverage > 0)
+                        w.patch = zone.kind;
                     Rubber target = library.surfaces[(int)w.surface];
+                    zone.Tyre(ref target, w.coverage);
                     if (w.tyre.cornering == 0)
                         w.tyre = target;
                     w.tyre.Blend(in target, 1 - Exp(-dt * 17));

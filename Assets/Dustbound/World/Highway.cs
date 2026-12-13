@@ -201,9 +201,35 @@ namespace Dustbound
             return result;
         }
 
-        public Surface Sample(Vector3 p)
+        public Encounter EventAt(float s)
+        {
+            int index = FloorToInt(s / Length) - First;
+            return (uint)index < (uint)Count ? track[index].encounter : default;
+        }
+
+        public Encounter Ahead(float s, float speed)
+        {
+            // At least three seconds' notice even for the fastest upgraded car.
+            float horizon = Clamp(46 + speed * 3.6f, 118, 340);
+            int start = Max(0, FloorToInt(s / Length) - First);
+            for (int i = start; i < Count; i++)
+            {
+                if (track[i].number * Length > s + horizon)
+                    break;
+                var e = track[i].encounter;
+                if (e.Active && s <= e.at + e.Radius && e.at - s <= horizon)
+                    return e;
+            }
+            return default;
+        }
+
+        public Surface Sample(Vector3 p) => Contact(p, out _, out _);
+
+        public Surface Contact(Vector3 p, out Encounter encounter, out float strength)
         {
             var loc = Locate(p);
+            encounter = loc.OnRoad ? EventAt(loc.distance) : default;
+            strength = encounter.Active ? encounter.Coverage(loc.distance, loc.offset / loc.half) : 0;
             return plan.SurfaceAt(FloorToInt(loc.distance), !loc.OnRoad);
         }
 

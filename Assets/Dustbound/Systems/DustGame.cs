@@ -36,6 +36,9 @@ namespace Dustbound
         public RallyRun run { get; private set; }
         public BestDrive reference { get; private set; }
         public Location loc { get; private set; }
+        public Encounter warning { get; private set; }
+        public Encounter zone { get; private set; }
+        int warnedAt;
         public Page page { get; private set; }
         public bool InBay => page == Page.Garage || page == Page.Paint || page == Page.Tune;
         public bool InRun => run != null;
@@ -255,6 +258,8 @@ namespace Dustbound
                 Generate();
             loc = default;
             stuck = season = 0;
+            warning = zone = default;
+            warnedAt = -1;
             input = default;
             run = new RallyRun(career, plan, preview);
             car = new GameObject(machine.name).AddComponent<RallyCar>();
@@ -311,6 +316,8 @@ namespace Dustbound
             rig.Follow(car, 0, true);
             stuck = 0;
             loc = road.Locate(row.p);
+            warning = road.Ahead(loc.distance, 0);
+            zone = road.EventAt(loc.distance);
         }
 
         public void Recover()
@@ -526,6 +533,19 @@ namespace Dustbound
                 loc = local;
                 Physics.SyncTransforms();
                 rig.ShiftOrigin(shift);
+            }
+            zone = road.EventAt(loc.distance);
+            warning = road.Ahead(loc.distance, car.speed);
+            if (warning.Active && warning.at != warnedAt)
+            {
+                warnedAt = warning.at;
+                sounds.Alert(warning.Major);
+            }
+            float wind = zone.Wind(loc.distance);
+            if (wind != 0 && car.planted >= 2)
+            {
+                var side = road.Get((int)loc.distance).side;
+                car.body.AddForce(side * (wind * InverseLerp(6, 23, car.speed)), ForceMode.Acceleration);
             }
             if (
                 Abs(loc.offset) > 54

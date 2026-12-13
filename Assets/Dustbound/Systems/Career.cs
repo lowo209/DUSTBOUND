@@ -156,8 +156,14 @@ namespace Dustbound
             return finished;
         }
 
-        public static string CourseKey(Itinerary plan) =>
-            $"{plan.seed}.{(int)plan.profile}.{(int)plan.start}.{(int)plan.weather}.{(plan.tour ? 1 : 0)}";
+        public static string CourseKey(Itinerary plan)
+        {
+            string key =
+                $"{plan.seed}.{(int)plan.profile}.{(int)plan.start}.{(int)plan.weather}.{(plan.tour ? 1 : 0)}";
+            // v0.1 courses were run without hazards. Their personal bests and
+            // replay filenames remain valid on the original course.
+            return plan.events == EventDensity.Off ? key : key + ".e" + (int)plan.events;
+        }
 
         public Record Best(Itinerary plan)
         {
@@ -253,6 +259,8 @@ namespace Dustbound
                     return false;
             var o = c.options;
             var p = c.route;
+            if ((uint)p.events > (uint)EventDensity.Sparse)
+                p.events = EventDensity.Standard;
             if (!(o.chaseDistance >= .8f && o.chaseDistance <= 1.301f))
                 o.chaseDistance = 1;
             if (

@@ -84,6 +84,9 @@ namespace Dustbound
             burble = Load("Burble");
         }
 
+        public void Alert(bool major) =>
+            fx.PlayOneShot(major ? goal : select, prefs.effects * (major ? .43f : .32f));
+
         public void Tap() => fx.PlayOneShot(click, prefs.effects * .21f);
 
         public void Select() => fx.PlayOneShot(select, prefs.effects * .34f);
