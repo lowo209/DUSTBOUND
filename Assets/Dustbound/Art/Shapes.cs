@@ -45,6 +45,45 @@ namespace Dustbound
         readonly List<Color32> tint = new(8192);
         readonly List<int> indices = new(12288);
         public int Count => pos.Count;
+
+        internal Vector3 Point(int i) => pos[i];
+
+        internal Vector3 Normal(int i) => normal[i];
+
+        // Re-use the exact authored silhouette, paint, stripes and lamp details
+        // when a part leaves a combined mesh. Triangles never cross part ranges.
+        public void Extract(int first, int end, Vector3 centre, Shapes dest)
+        {
+            dest.Clear();
+            for (int j = first; j < end; j++)
+            {
+                dest.pos.Add(pos[j] - centre);
+                dest.normal.Add(normal[j]);
+                dest.tex.Add(tex[j]);
+                dest.tint.Add(tint[j]);
+            }
+            for (int j = 0; j < indices.Count; j++)
+            {
+                int id = indices[j];
+                if (id >= end)
+                    break;
+                if (id >= first)
+                    dest.indices.Add(id - first);
+            }
+        }
+
+        public void Grass(int first, float baseHeight, float height)
+        {
+            for (int i = first; i < Count; i++)
+                tex[i] = new Vector4(0, 0, 13, Clamp01((pos[i].y - baseHeight) / height));
+        }
+
+        public void Fabric(int first, Vector3 pivot, Vector3 direction)
+        {
+            for (int i = first; i < Count; i++)
+                tex[i] = new Vector4(Clamp01(Vector3.Dot(pos[i] - pivot, direction) * .42f), pivot.z, 11, 0);
+        }
+
         public float finish;
 
         public void Clear()
@@ -127,6 +166,29 @@ namespace Dustbound
             indices.Add(i);
             indices.Add(i + 2);
             indices.Add(i + 3);
+        }
+
+        // Extend a surface effect across the shoulder using the same two
+        // longitudinal rows as the road. Fade out before the next terrain band.
+        public void Shoulder(in Knot a, in Knot e, int sign, float near, float far, in Encounter site)
+        {
+            if (!site.Active || e.s < site.at - site.Radius - 4 || a.s > site.at + site.Radius + 4)
+                return;
+            for (int j = 0; j < 4; j++)
+            {
+                int i = Count - 4 + j;
+                Knot row = j < 2 ? a : e;
+                float d = j == 0 || j == 3 ? near : far;
+                var col = tint[i];
+                col.a = (byte)(128 + row.s - site.at);
+                tint[i] = col;
+                tex[i] = new Vector4(
+                    sign * (row.half + d),
+                    row.s % 4096,
+                    3 + 16 * (int)site.kind,
+                    sign * site.side * (1 + d / 2.7f)
+                );
+            }
         }
 
         public void Patch(

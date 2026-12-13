@@ -1,0 +1,388 @@
+using System.Collections.Generic;
+using UnityEngine;
+using static Dustbound.Ink;
+using static UnityEngine.Mathf;
+
+namespace Dustbound
+{
+    public enum Prop
+    {
+        Shrub,
+        Marker,
+        Fence,
+        Sign,
+        Crate,
+        Barricade,
+        Cactus,
+        Cone,
+        Barrel,
+        Stone,
+        Scree,
+        Timber,
+        Bale,
+        Tractor,
+    }
+
+    public enum Reaction
+    {
+        Soft,
+        Break,
+        Move,
+        Solid,
+    }
+
+    // One dynamic draw per near tile, no GameObject or collider for each small prop.
+    // Large trees, walls, huts, guard rails and the tractor use full PhysX contacts.
+    public sealed class Roadside
+    {
+        public readonly Shapes art = new();
+        readonly Mesh mesh = new() { name = "Interactive verge" };
+        readonly MeshRenderer renderer;
+        readonly List<Vector3> position = new(4096),
+            normal = new(4096);
+        readonly List<Item> items = new(64);
+        readonly List<int> moving = new(8);
+        bool dirty,
+            disturbed;
+        float progress;
+        int bent;
+        public int Count => items.Count;
+        public int Broken { get; private set; }
+        public float Progress => progress;
+
+        public struct Item
+        {
+            public Prop prop;
+            public int first,
+                end;
+            public Vector3 centre,
+                half,
+                offset,
+                pivot;
+            public Quaternion facing,
+                start;
+            public bool gone;
+            public float lean,
+                delay;
+            public BoxCollider solid;
+            public Vector3 rest;
+            public Reaction Response =>
+                prop switch
+                {
+                    Prop.Shrub => Reaction.Soft,
+                    Prop.Cone or Prop.Barrel or Prop.Stone or Prop.Scree or Prop.Bale => Reaction.Move,
+                    Prop.Tractor => Reaction.Solid,
+                    _ => Reaction.Break,
+                };
+        }
+
+        public Item Get(int i) => items[i];
+
+        public Roadside(Transform parent, Material paint)
+        {
+            var obj = new GameObject(mesh.name);
+            obj.transform.SetParent(parent, false);
+            mesh.MarkDynamic();
+            obj.AddComponent<MeshFilter>().sharedMesh = mesh;
+            renderer = obj.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = paint;
+            renderer.enabled = false;
+        }
+
+        public void Clear()
+        {
+            art.Clear();
+            items.Clear();
+            moving.Clear();
+            renderer.enabled = false;
+            dirty = disturbed = false;
+            progress = 0;
+            Broken = bent = 0;
+        }
+
+        public void Show(bool state)
+        {
+            if (renderer.enabled != state)
+                renderer.enabled = state;
+        }
+
+        public void Add(
+            Prop prop,
+            int first,
+            Vector3 centre,
+            Vector3 size,
+            Quaternion facing = default,
+            Vector3 offset = default,
+            Vector3 pivot = default,
+            Quaternion pose = default,
+            BoxCollider solid = null,
+            float delay = 0
+        )
+        {
+            if (art.Count <= first)
+                return;
+            if (offset != Vector3.zero || pose != default)
+                moving.Add(items.Count);
+            items.Add(
+                new Item
+                {
+                    prop = prop,
+                    first = first,
+                    end = art.Count,
+                    centre = centre,
+                    half = size * .5f,
+                    facing = facing == default ? Quaternion.identity : facing,
+                    offset = offset,
+                    pivot = pivot == default ? centre : pivot,
+                    start = pose == default ? Quaternion.identity : pose,
+                    solid = solid,
+                    rest = solid ? solid.transform.localPosition : default,
+                    delay = delay,
+                }
+            );
+        }
+
+        public void Build()
+        {
+            art.Apply(mesh);
+            position.Clear();
+            normal.Clear();
+            for (int j = 0; j < art.Count; j++)
+            {
+                position.Add(art.Point(j));
+                normal.Add(art.Normal(j));
+            }
+            // Decoration may complete a frame after the main scenery.
+            if (disturbed)
+                for (int i = 0; i < items.Count; i++)
+                    if (items[i].gone)
+                        Hide(items[i]);
+            Pose(SmoothStep(0, 1, progress));
+            Upload();
+        }
+
+        public void Restore()
+        {
+            if (!disturbed && progress == 0)
+                return;
+            for (int i = 0; i < items.Count; i++)
+            {
+                var item = items[i];
+                item.gone = false;
+                item.lean = 0;
+                items[i] = item;
+            }
+            disturbed = false;
+            progress = 0;
+            Broken = bent = 0;
+            Build();
+        }
+
+        void TransformRange(in Item item, Vector3 pivot, Vector3 offset, Quaternion rot)
+        {
+            for (int i = item.first; i < item.end; i++)
+            {
+                position[i] = pivot + offset + rot * (art.Point(i) - pivot);
+                normal[i] = rot * art.Normal(i);
+            }
+            dirty = true;
+        }
+
+        void Pose(float phase)
+        {
+            for (int i = 0; i < moving.Count; i++)
+            {
+                var item = items[moving[i]];
+                if (item.gone)
+                    continue;
+                float t = InverseLerp(item.delay, 1, phase);
+                float left = 1 - t;
+                var translation = item.offset * left;
+                var rotation = Quaternion.Slerp(Quaternion.identity, item.start, left);
+                if (item.prop == Prop.Scree || item.prop == Prop.Bale)
+                {
+                    translation.y += Abs(Sin(PI * 3 * t)) * left * (item.prop == Prop.Scree ? 2 : .62f);
+                    rotation = Quaternion.AngleAxis(500 * left, item.facing * Vector3.forward);
+                }
+                if (item.solid)
+                    item.solid.transform.localPosition = item.rest + translation;
+                TransformRange(item, item.pivot, translation, rotation);
+            }
+        }
+
+        void Hide(in Item item)
+        {
+            for (int i = item.first; i < item.end; i++)
+                position[i] = item.centre;
+            dirty = true;
+        }
+
+        void Upload()
+        {
+            if (!dirty)
+                return;
+            mesh.SetVertices(position);
+            mesh.SetNormals(normal);
+            dirty = false;
+        }
+
+        static bool Touch(
+            in Item item,
+            Vector3 p,
+            Vector3 right,
+            Vector3 nose,
+            float halfWidth,
+            float halfLength,
+            out Vector3 hit
+        )
+        {
+            hit = default;
+            var delta = item.centre - p;
+            if (delta.sqrMagnitude > 64 || Abs(delta.y) > .54f + item.half.y)
+                return false;
+            // Oriented horizontal separating axes, followed by a closest contact
+            // on the car. A long roadside fence cannot catch an adjacent lane.
+            Vector3 axis = item.facing * Vector3.right,
+                edge = item.facing * Vector3.forward;
+            float x = Vector3.Dot(delta, right),
+                z = Vector3.Dot(delta, nose);
+            float a = Abs(Vector3.Dot(axis, right)),
+                b = Abs(Vector3.Dot(edge, right));
+            float c = Abs(Vector3.Dot(axis, nose)),
+                d = Abs(Vector3.Dot(edge, nose));
+            if (
+                Abs(x) > halfWidth + item.half.x * a + item.half.z * b
+                || Abs(z) > halfLength + item.half.x * c + item.half.z * d
+                || Abs(Vector3.Dot(delta, axis)) > item.half.x + halfWidth * a + halfLength * c
+                || Abs(Vector3.Dot(delta, edge)) > item.half.z + halfWidth * b + halfLength * d
+            )
+                return false;
+            hit = p + right * Clamp(x, -halfWidth, halfWidth) + nose * Clamp(z, -halfLength, halfLength);
+            return true;
+        }
+
+        public void Step(DustGame game, Vector3 origin, Encounter site, float dt)
+        {
+            var car = game.car;
+            Vector3 local = car.body.position - origin;
+            if (moving.Count > 0 && progress < 1)
+            {
+                // Commit the motion well before contact. Reversing never winds
+                // a tree back up, and pausing the physics clock freezes the site.
+                float t = InverseLerp(90, 23, site.at - game.loc.distance);
+                if (t > progress)
+                {
+                    progress = t;
+                    Pose(SmoothStep(0, 1, t));
+                }
+            }
+            if (car.speed < .65f && bent == 0)
+            {
+                Upload();
+                return;
+            }
+            var rot = car.body.rotation;
+            Vector3 right = rot * Vector3.right,
+                nose = rot * Vector3.forward;
+            var centre = local + rot * Vector3.up * .48f;
+            float width = car.spec.track * .5f + .09f,
+                length = car.spec.length * .5f;
+            for (int i = 0; i < items.Count; i++)
+            {
+                var item = items[i];
+                if (item.gone || item.Response == Reaction.Solid)
+                    continue;
+                if (item.lean > 0)
+                {
+                    item.lean = Max(0, item.lean - dt);
+                    if (item.lean == 0)
+                        bent--;
+                    if (item.lean < .61f)
+                        TransformRange(
+                            item,
+                            item.centre - Vector3.up * item.half.y,
+                            Vector3.zero,
+                            Quaternion.AngleAxis(69 * SmoothStep(0, 1, item.lean / .61f), item.offset)
+                        );
+                    items[i] = item;
+                    continue;
+                }
+                if (car.speed < .65f || !Touch(item, centre, right, nose, width, length, out var hit))
+                    continue;
+                var velocity = car.body.linearVelocity;
+                var travel = velocity.normalized;
+                Vector3 world = origin + item.centre;
+                if (item.Response == Reaction.Soft)
+                {
+                    bent++;
+                    item.offset = Vector3.Cross(Vector3.up, travel);
+                    item.lean = .94f;
+                    TransformRange(
+                        item,
+                        item.centre - Vector3.up * item.half.y,
+                        Vector3.zero,
+                        Quaternion.AngleAxis(69, item.offset)
+                    );
+                    game.Disturb(item.prop, world, velocity);
+                }
+                else
+                {
+                    item.gone = true;
+                    Broken++;
+                    Hide(item);
+                    var away = Vector3.ProjectOnPlane(world - (origin + hit), Vector3.up).normalized;
+                    var launch =
+                        velocity * .36f
+                        + away * Min(car.speed * .23f, 4.2f)
+                        + Vector3.up * Clamp(car.speed * .24f, 1.3f, 6.8f);
+                    if (item.Response == Reaction.Move || item.prop == Prop.Sign || item.prop == Prop.Marker)
+                        game.pieces.Part(
+                            art,
+                            item.first,
+                            item.end,
+                            item.centre,
+                            world,
+                            Quaternion.identity,
+                            launch,
+                            Clamp(Min(item.half.x, item.half.z), .075f, .44f)
+                        );
+                    else
+                    {
+                        bool timber = item.prop == Prop.Timber;
+                        game.pieces.Chips(
+                            origin + hit,
+                            launch,
+                            timber ? Hex(0x825131)
+                                : item.prop == Prop.Cactus ? Hex(0x458456)
+                                : Hex(0xc3854a),
+                            car.speed > 12 ? 5
+                                : car.speed > 3 ? 3
+                                : 2,
+                            timber ? 1.26f : .71f,
+                            true
+                        );
+                    }
+                    float loss = item.prop switch
+                    {
+                        Prop.Timber => .21f,
+                        Prop.Scree => .14f,
+                        Prop.Bale => .083f,
+                        Prop.Fence or Prop.Crate => .04f,
+                        Prop.Barricade or Prop.Barrel or Prop.Sign => .022f,
+                        _ => .006f,
+                    };
+                    float kick = Min(car.speed * loss, 10);
+                    car.body.AddForce(-travel * kick, ForceMode.VelocityChange);
+                    if (kick >= 1.6f)
+                        car.Impact(origin + hit, -travel, kick);
+                    game.Disturb(item.prop, origin + hit, velocity);
+                }
+                disturbed = true;
+                items[i] = item;
+            }
+            Upload();
+        }
+
+        public void Release() => Object.Destroy(mesh);
+    }
+}

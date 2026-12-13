@@ -52,6 +52,7 @@ namespace Dustbound
             elapsed;
         public Soundscape sounds { get; private set; }
         Spray spray;
+        public LooseParts pieces { get; private set; }
         public ServiceBay bay { get; private set; }
         public RallyUI menus { get; private set; }
         DriveInput input;
@@ -98,6 +99,7 @@ namespace Dustbound
             bay = new ServiceBay(lightRig);
             sounds = new Soundscape(prefs);
             spray = new Spray(lightRig);
+            pieces = new LooseParts(lightRig);
             menus = new RallyUI(this, ui);
             ApplyPreferences();
             Resolution();
@@ -266,6 +268,7 @@ namespace Dustbound
             car.Prepare(handling, preview, road, trim.parts, trim.Ride);
             car.Hit = run.Impact;
             car.Hit += sounds.Crash;
+            car.Contacted = Collision;
             shell = new Coachwork(car.transform, car.spec, preview, trim, lightRig);
             if (run.Timed)
                 reference = new BestDrive(this, saveFile);
@@ -286,9 +289,22 @@ namespace Dustbound
             Save();
         }
 
+        public void Disturb(Prop prop, Vector3 point, Vector3 velocity)
+        {
+            spray.Hit(point, velocity, prop);
+            sounds.PropHit(prop, velocity.magnitude);
+        }
+
+        void Collision(Vector3 point, Vector3 normal, float strength)
+        {
+            spray.Hit(point, normal * strength, Prop.Tractor);
+        }
+
         void Leave()
         {
             spray.Clear();
+            pieces.Clear();
+            road.RestoreProps();
             Save();
             if (car)
             {
@@ -527,6 +543,7 @@ namespace Dustbound
             if (shift != Vector3.zero)
             {
                 spray.ShiftOrigin(shift);
+                pieces.Shift(shift);
                 car.ShiftOrigin(shift);
                 var local = loc;
                 local.p += shift;
@@ -534,8 +551,11 @@ namespace Dustbound
                 Physics.SyncTransforms();
                 rig.ShiftOrigin(shift);
             }
+            road.React(this, dt);
             zone = road.EventAt(loc.distance);
-            warning = road.Ahead(loc.distance, car.speed);
+            // A warning remains on screen while the driver brakes for it.
+            if (!warning.Active || loc.distance > warning.at + warning.Radius || warning.at - loc.distance > 350)
+                warning = road.Ahead(loc.distance, car.speed);
             if (warning.Active && warning.at != warnedAt)
             {
                 warnedAt = warning.at;
@@ -575,6 +595,7 @@ namespace Dustbound
                 if (page == Page.Race)
                 {
                     shell.Animate(car);
+                    pieces.Step(Time.deltaTime);
                     rig.location = loc;
                     rig.Follow(car, Time.deltaTime);
                     hills.Move(car.transform.position);
@@ -638,6 +659,7 @@ namespace Dustbound
             reference?.Dispose();
             sounds?.Release();
             spray?.Release();
+            pieces?.Release();
             shell?.Dispose();
             road?.Dispose();
             hills?.Release();

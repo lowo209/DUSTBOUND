@@ -37,6 +37,7 @@ namespace Dustbound
         {
             var rng = new Dice(unchecked(plan.seed + number * 1897 + 3346));
             var up = Vector3.up;
+            var interactive = roadside.art;
             if (crossing)
                 Bridge(b);
             if (number == 0 && (plan.mode == EventType.TimeAttack || plan.mode == EventType.DriftChallenge))
@@ -85,6 +86,8 @@ namespace Dustbound
                         DistanceBoard(b, row, n, side, (StageLength - row.s) / 40);
                     if (crossing && n > 1 && n < Steps - 2)
                         continue;
+                    bool workSite = encounter.Active && Abs(row.s - encounter.at) < encounter.Radius + 4;
+                    bool occupied = workSite && sign == encounter.side;
                     var biome = plan.Region(row.s, out var next, out float blend);
                     if (rng.Next() < blend)
                         biome = next;
@@ -117,7 +120,16 @@ namespace Dustbound
                         var p = Land(side, n, d) - up * (t == 2 ? 1 : .25f);
                         if (desert)
                         {
-                            Botany.Cactus(b, p, h * .31f, ref rng);
+                            bool nearby = d < 12;
+                            int first = interactive.Count;
+                            Botany.Cactus(nearby ? interactive : b, p, h * .31f, ref rng);
+                            if (nearby)
+                                roadside.Add(
+                                    Prop.Cactus,
+                                    first,
+                                    p + up * h * .14f,
+                                    new Vector3(.56f, h * .31f, .56f)
+                                );
                             continue;
                         }
                         if (field || (!snow && rng.Next() < (t == 0 ? .29f : .13f)))
@@ -156,7 +168,11 @@ namespace Dustbound
                         Vector3 p = Land(side, n, d);
                         Color stone = Hex(desert ? 0xb75c37 : 0x777371) * rng.R(.76f, 1.32f);
                         var extent = new Vector3(size, size * rng.R(.65f, 1.8f), size * .87f);
-                        Botany.Stone(b, p, extent, stone, snow, desert, ref rng);
+                        bool loose = d < 10 && size < .9f;
+                        int first = interactive.Count;
+                        Botany.Stone(loose ? interactive : b, p, extent, stone, snow, desert, ref rng);
+                        if (loose)
+                            roadside.Add(Prop.Stone, first, p, extent * 1.35f);
                         if (size > 1.3f)
                             Botany.Stone(
                                 b,
@@ -167,11 +183,15 @@ namespace Dustbound
                                 desert,
                                 ref rng
                             );
-                        if (d < 20)
+                        if (!loose && d < 20)
                             Block(p, extent * 1.27f, Quaternion.identity);
                     }
                     var dir = row.Facing(plan);
-                    bool rail = Abs(row.camber) > .019f && row.camber * sign < 0 && n % 2 == 0;
+                    bool rail =
+                        Abs(row.camber) > .019f
+                        && row.camber * sign < 0
+                        && n % 2 == 0
+                        && !(occupied && encounter.kind == Incident.Harvest);
                     if (rail)
                     {
                         var p = Land(side, n, 1.22f);
@@ -186,31 +206,51 @@ namespace Dustbound
                         if (n % 6 == 0)
                             Chevron(b, p + up * 1.43f, dir, -sign);
                     }
-                    else if (n % 8 == 0 && !rail)
+                    else if (n % 8 == 0 && !workSite)
                     {
+                        int first = interactive.Count;
                         var marker = Land(side, n, .77f);
-                        b.Box(marker + up * .4f, new Vector3(.13f, .89f, .13f), cream, dir);
-                        b.Box(marker + up * .69f, new Vector3(.145f, .19f, .145f), InkBlue, dir);
-                        b.Box(marker + up * .7f, new Vector3(.15f, .08f, .15f), sign < 0 ? cream : signal, dir);
+                        interactive.Box(marker + up * .4f, new Vector3(.13f, .89f, .13f), cream, dir);
+                        interactive.Box(marker + up * .69f, new Vector3(.145f, .19f, .145f), InkBlue, dir);
+                        interactive.Box(
+                            marker + up * .7f,
+                            new Vector3(.15f, .08f, .15f),
+                            sign < 0 ? cream : signal,
+                            dir
+                        );
+                        roadside.Add(Prop.Marker, first, marker + up * .4f, new Vector3(.15f, .9f, .15f), dir);
                     }
-                    if (field && n % 2 == 0 && side == 1)
+                    if (field && n % 2 == 0 && side == 1 && !occupied)
                     {
                         var a = Land(side, n, 3.5f);
                         var e = Land(side, n + 2, 3.5f);
-                        b.Box(a + up * .47f, new Vector3(.15f, 1.21f, .16f), Hex(0x956239), dir);
+                        var q = Quaternion.LookRotation(e - a);
+                        float length = Vector3.Distance(a, e) + .1f;
+                        int first = interactive.Count;
+                        interactive.Box(a + up * .47f, new Vector3(.15f, 1.21f, .16f), Hex(0x956239), dir);
                         for (int k = 0; k < 2; k++)
-                            b.Box(
+                            interactive.Box(
                                 (a + e) * .5f + up * (.4f + k * .43f),
-                                new Vector3(.087f, .13f, Vector3.Distance(a, e) + .1f),
+                                new Vector3(.087f, .13f, length),
                                 Hex(0xb8834a),
-                                Quaternion.LookRotation(e - a)
+                                q
                             );
+                        roadside.Add(
+                            Prop.Fence,
+                            first,
+                            (a + e) * .5f + up * .53f,
+                            new Vector3(.18f, 1.15f, length),
+                            q
+                        );
                     }
                     if (n == 31 && (field || number % 6 == 2) && !desert)
                     {
                         var p = Land(side, n, 27);
                         if (side == 0)
+                        {
                             Botany.Hut(b, p, dir, 1.23f, Hex(0xc25638));
+                            Block(p + dir * Vector3.up * 1.23f, new Vector3(6.15f, 5.17f, 8.61f), dir);
+                        }
                         else if (field)
                             Botany.Wind(b, p, ref rng);
                     }
@@ -236,6 +276,8 @@ namespace Dustbound
                     }
                 }
             }
+            if (encounter.Active)
+                DressEncounter(b);
         }
 
         void Chevron(Shapes b, Vector3 p, Quaternion q, int sign)
@@ -397,15 +439,23 @@ namespace Dustbound
                             : rng.Next() < .1f ? Leaves[rng.N(3)]
                             : Hex(0x6e9937)
                         ) * rng.R(.86f, 1.12f);
+                    int first = roadside.art.Count;
                     for (int j = 0; j < 3; j++)
                         Botany.Crown(
-                            b,
+                            roadside.art,
                             p + row.fwd * ((j - 1) * sz * .71f),
                             new Vector3(sz * .77f, sz * rng.R(.48f, 1.24f), sz * .69f),
                             c * rng.R(.89f, 1.11f),
                             ref rng,
                             5
                         );
+                    roadside.Add(
+                        Prop.Shrub,
+                        first,
+                        p + Vector3.up * sz * .29f,
+                        new Vector3(sz * 1.46f, sz, sz * 2.7f),
+                        Quaternion.LookRotation(row.fwd)
+                    );
                 }
                 if (!cold)
                     for (int j = 0; j < (arid ? 3 : 15); j++)
@@ -414,6 +464,7 @@ namespace Dustbound
                             Land(side, n, rng.R(1.25f, 7.5f)) + row.fwd * rng.R(-.82f, .83f) - Vector3.up * .063f;
                         var h = rng.R(.16f, .48f);
                         bool bloom = rng.Next() < .23f;
+                        int first = b.Count;
                         var c = green * rng.R(.73f, 1.18f);
                         for (int k = -1; k <= 1; k++)
                         {
@@ -423,6 +474,7 @@ namespace Dustbound
                             if (bloom && k == 0)
                                 b.Boulder(tip, new Vector3(.056f, .039f, .058f), flower, 4);
                         }
+                        b.Grass(first, p.y, h);
                     }
                 for (int j = 0; j < 8; j++)
                 {

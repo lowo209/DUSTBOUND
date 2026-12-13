@@ -201,6 +201,23 @@ namespace Dustbound
             return result;
         }
 
+        public void RestoreProps()
+        {
+            for (int i = 0; i < track.Count; i++)
+                track[i].roadside.Restore();
+        }
+
+        public void React(DustGame game, float dt)
+        {
+            int here = tile - First;
+            for (int i = Max(0, here - 1); i <= Min(Count - 1, here + 2); i++)
+            {
+                var sector = track[i];
+                if (sector.stage != 0)
+                    sector.roadside.Step(game, sector.origin, sector.encounter, dt);
+            }
+        }
+
         public Encounter EventAt(float s)
         {
             int index = FloorToInt(s / Length) - First;

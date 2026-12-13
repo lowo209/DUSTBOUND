@@ -11,6 +11,18 @@ Shader "Dustbound/Enamel"
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
         Cull Off
         HLSLINCLUDE
+        float3 _DBCar, _DBRight, _DBForward;
+        float3 Brush(float3 world,float4 tex) {
+            if(tex.z==13) {
+                float3 d=world-_DBCar;
+                float2 local=float2(dot(d,_DBRight),dot(d,_DBForward));
+                float wake=(1-smoothstep(.82,1.54,abs(local.x)))*
+                    smoothstep(-5.3,-1.7,local.y)*(1-smoothstep(1.48,2.38,local.y))*
+                    (1-smoothstep(.36,1.3,abs(d.y)))*tex.w;
+                world+=wake*(_DBRight*sign(local.x)*.18-_DBForward*.23-float3(0,.27,0));
+            }
+            return world;
+        }
         float3 WindPosition(float3 p, float4 tex, float time) {
             if(tex.z>11.5)return p;
             if(tex.z>10.5) {
@@ -45,10 +57,9 @@ Shader "Dustbound/Enamel"
             CBUFFER_END
             float4 _DBFog, _DBZenith, _DBFill, _DBSun;
             float _DBRain, _DBReady;
-            float3 _DBCar, _DBRight, _DBForward;
+            #include "../Art/RoadLayers.hlsl"
             // Cross-fade only the outer rim of a cascade. The two samples must
             // both lie in valid split spheres (the last split fades to sunlight).
-            #include "../Art/RoadLayers.hlsl"
             half SunShadow(float3 world) {
                 if (!MainLightShadowsAvailable()) return 1;
                 float fade=GetMainLightShadowFade(world);
@@ -79,7 +90,7 @@ Shader "Dustbound/Enamel"
             }
             F Vert(V v) {
                 F o;
-                o.world=TransformObjectToWorld(WindPosition(v.position.xyz,v.uv,_Time.y));
+                o.world=Brush(TransformObjectToWorld(WindPosition(v.position.xyz,v.uv,_Time.y)),v.uv);
                 o.position=TransformWorldToHClip(o.world);
                 o.n=TransformObjectToWorldNormal(v.normal);
                 o.local=v.position.xyz;
@@ -121,6 +132,13 @@ Shader "Dustbound/Enamel"
                     float mottling=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,f.world.xz*.0625).g;
                     float fleck=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,f.world.xz*.25).r;
                     c*=.88+.20*smoothstep(.28,.71,mottling)+.055*fleck;
+                    UNITY_BRANCH
+                    if(incident>0) {
+                        float2 uv=f.uv.xy;
+                        float3 grit=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,uv*float2(.21,.12)).rgb;
+                        float3 large=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,uv*float2(.038,.024)).rgb;
+                        RoadLayer(c,glint,incident,f.c.a*255-128,f.uv.w,uv,grit,large,view,n);
+                    }
                 }
                 float3 ambient=_DBFill.rgb*lerp(.57,1.05,n.y*.5+.5);
                 float3 color=c*(ambient+sun.color*light);
@@ -155,9 +173,9 @@ Shader "Dustbound/Enamel"
                 if(type>5.5&&type<6.5) color=c*2.7;
                 if(type>6.5&&type<7.5) color=c*(.77+_Stop*4);
                 if(type>7.5 && type<8.5) color=c;
-                if(type>11.5) color=lerp(float3(.12,2.5,.87),float3(2.6,.15,.035),_DBReady);
+                if(type==12) color=lerp(float3(.12,2.5,.87),float3(2.6,.15,.035),_DBReady);
                 // Overhead spans may be between the raised chase camera and the roof.
-                if(((type>8.5 && type<9.5)||type>11.5) && _WorldSpaceCameraPos.y-_DBCar.y>3.32) {
+                if(((type>8.5 && type<9.5)||type==12) && _WorldSpaceCameraPos.y-_DBCar.y>3.32) {
                     float depth=dot(f.world.xz-_DBCar.xz,normalize(_WorldSpaceCameraPos.xz-_DBCar.xz));
                     clip(1.05-depth);
                 }
@@ -183,7 +201,7 @@ Shader "Dustbound/Enamel"
             float4 ShadowVert(float4 pos:POSITION,float3 normal:NORMAL,float4 uv:TEXCOORD0):SV_POSITION {
                 float3 n=TransformObjectToWorldNormal(normal);
                 n=dot(n,_LightDirection)<0?-n:n;
-                float3 p=ApplyShadowBias(TransformObjectToWorld(WindPosition(pos.xyz,uv,_Time.y)),n,_LightDirection);
+                float3 p=ApplyShadowBias(Brush(TransformObjectToWorld(WindPosition(pos.xyz,uv,_Time.y)),uv),n,_LightDirection);
                 // The directional light's near plane moves with each cascade.
                 // Keep treetops and gantries in the shadow map as the camera passes.
                 return ApplyShadowClamping(TransformWorldToHClip(p));

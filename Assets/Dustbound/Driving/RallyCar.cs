@@ -55,6 +55,7 @@ namespace Dustbound
             landing,
             impact;
         public System.Action<float> Hit;
+        public System.Action<Vector3, Vector3, float> Contacted;
         public Vector3 up;
         RallyTuning library;
         float boost,
@@ -149,12 +150,28 @@ namespace Dustbound
             if (c.gameObject.layer == RoadLayer || impactDelay > 0)
                 return;
             float kick = c.impulse.magnitude / spec.mass;
-            if (kick < 1.6f)
+            if (kick < 1.6f || c.contactCount == 0)
+                return;
+            Vector3 point = Vector3.zero,
+                normal = Vector3.zero;
+            for (int i = 0; i < c.contactCount; i++)
+            {
+                var contact = c.GetContact(i);
+                point += contact.point;
+                normal += contact.normal;
+            }
+            Impact(point / c.contactCount, normal.normalized, kick);
+        }
+
+        public void Impact(Vector3 point, Vector3 normal, float kick)
+        {
+            if (impactDelay > 0 || kick < 1.6f)
                 return;
             impactDelay = .42f;
             impact = Clamp01(kick * .07f);
             if (damageOn)
                 damage = Clamp01(damage + Max(0, kick - 3) * .016f);
+            Contacted?.Invoke(point, normal, kick);
             Hit?.Invoke(kick);
         }
 

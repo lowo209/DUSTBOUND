@@ -17,15 +17,18 @@ void RoadLayer(inout float3 ground,inout float gloss, float incident, float alon
 
     if(incident==1) {
         // A gravel lip, a shallow blue-green ford and narrow bands of foam.
-        float pool=depth*lerp(.25,1,across);
+        float pool=depth*lerp(.23,1,across);
         float2 ripple=uv*float2(.26,.65)+float2(-_Time.y*.38,_Time.y*.06);
         float3 water=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,ripple).rgb;
         float3 mud=float3(.155,.068,.026)*(.79+.51*grit.r);
-        float wet=smoothstep(.11,.24,pool+.04*speck);
-        float3 sky=lerp(float3(.038,.19,.19),_DBFog.rgb,.23+.24*pow(1-saturate(dot(view,normal)),2));
+        float wet=smoothstep(.13,.43,pool+.095*speck);
+        wet=lerp(wet,1,smoothstep(.25,.36,pool));
+        float3 sky=lerp(float3(.038,.19,.19),_DBFog.rgb,.09+.20*pow(1-saturate(dot(view,normal)),2));
         float flow=water.r+water.g*.5;
         float froth=smoothstep(.92,1.14,flow)*.33;
-        float lip=(1-smoothstep(.0,.049,abs(pool-.21)))*.41;
+        float lip=(1-smoothstep(.0,.044,abs(pool-.21)))*.28;
+        float crest=abs(frac(uv.y*.8+uv.x*.08+water.b*.21+_Time.y*.17)-.5);
+        froth+=.36*(1-smoothstep(.0,.048,crest))*smoothstep(.42,.65,water.r);
         tint=lerp(mud,sky*(.68+.46*water.b)+float3(.6,.81,.76)*(froth+lip),wet);
         weight=smoothstep(.025,.115,pool);
         gloss=max(gloss,wet*.64);
@@ -54,6 +57,8 @@ void RoadLayer(inout float3 ground,inout float gloss, float incident, float alon
     } else if(incident==2) {
         tint=float3(.157,.071,.02)*(.72+grit.r);
     } else weight=0;
-    ground=lerp(ground,tint,weight);
+    float bank=1-smoothstep(1.11,1.93,abs(lane)+edge);
+    ground=lerp(ground,tint,weight*bank);
+    gloss*=bank;
 }
 #endif

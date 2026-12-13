@@ -144,6 +144,35 @@ namespace Dustbound
 
         readonly ParticleSystem.Particle[] moving = new ParticleSystem.Particle[1800];
 
+        public void Hit(Vector3 at, Vector3 velocity, Prop prop)
+        {
+            float strength = Clamp01(velocity.magnitude / 24);
+            bool brush = prop == Prop.Shrub || prop == Prop.Cactus;
+            bool metal = prop == Prop.Tractor || prop == Prop.Barrel || prop == Prop.Sign;
+            Color tint =
+                brush ? Hex(0x99b943)
+                : metal ? Hex(0xffb52b)
+                : prop == Prop.Stone || prop == Prop.Scree ? Hex(0x837362)
+                : Hex(0xd19a56);
+            int count = RoundToInt(4 + strength * (metal ? 17 : 10));
+            for (int i = 0; i < count; i++)
+            {
+                var speed = velocity * r.R(.05f, .28f) + new Vector3(r.R(-3, 3), r.R(.5f, 5.2f), r.R(-3, 3));
+                Emit(
+                    chips,
+                    at,
+                    speed,
+                    i % 3 == 0 && metal ? Hex(0xffedb5) : tint,
+                    r.R(.027f, brush ? .133f : .073f),
+                    r.R(.27f, .76f)
+                );
+            }
+            tint = brush ? Hex(0xafb767) : Hex(0xbca987);
+            tint.a = .43f;
+            for (int i = 0; i < 3; i++)
+                Emit(dust, at, velocity * .06f + Vector3.up * r.R(.4f, 1.3f), tint, r.R(.57f, 1.1f), .68f);
+        }
+
         public void ShiftOrigin(Vector3 delta)
         {
             for (int i = 0; i < 4; i++)

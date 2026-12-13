@@ -10,6 +10,7 @@ namespace Dustbound
     {
         public readonly Knot[] rows = new Knot[Steps + 1];
         public int number;
+        public readonly Roadside roadside;
         public Encounter encounter { get; private set; }
         public Vector3 origin { get; private set; }
         public Vector3 End => origin + rows[Steps].p;
@@ -95,6 +96,7 @@ namespace Dustbound
                 r.receiveShadows = true;
                 return r;
             }
+            roadside = new Roadside(root, owner.style.paint);
             layer(surface, false);
             large = layer(props, true);
             fine = layer(details, true);
@@ -104,6 +106,7 @@ namespace Dustbound
 
         public void Release()
         {
+            roadside.Release();
             Object.Destroy(surface);
             Object.Destroy(terrain);
             Object.Destroy(alternate);
@@ -119,13 +122,14 @@ namespace Dustbound
 
         public void Reuse(int index, Vector3 pos, Shapes b)
         {
+            roadside.Clear();
             number = index;
             pos.y = 0;
             origin = pos;
             root.position = pos;
             root.name = "Km " + (index * .096f).ToString("F3");
             crossing = plan.Crossing(index);
-            encounter = Encounter.Plan(plan,index);
+            encounter = Encounter.Plan(plan, index);
             if (crossing)
                 waterline = Min(plan.Altitude(index * Length), plan.Altitude((index + 1) * Length)) - 6.5f;
             var point = Vector3.zero;
@@ -176,12 +180,15 @@ namespace Dustbound
             {
                 Scenery(b);
                 b.Apply(props);
+                roadside.Build();
                 stage = 1;
             }
             else if (stage == 1)
             {
                 Verge(b);
                 b.Apply(details);
+                if (roadside.art.Count > 0)
+                    roadside.Build();
                 stage = 2;
             }
         }
@@ -201,6 +208,7 @@ namespace Dustbound
                     );
             bool show = stage > 0 && range <= (quality == 0 ? 5 : 9);
             bool shadow = range <= 3;
+            roadside.Show(show && range <= 3);
             if (nearby != fineVisible)
                 fine.enabled = fineVisible = nearby;
             if (show != largeVisible)
@@ -221,7 +229,7 @@ namespace Dustbound
             }
         }
 
-        void Block(Vector3 at, Vector3 size, Quaternion rotation)
+        BoxCollider Block(Vector3 at, Vector3 size, Quaternion rotation)
         {
             BoxCollider c;
             if (obstacleCount >= obstacles.Count)
@@ -238,6 +246,7 @@ namespace Dustbound
             c.enabled = activeObstacles;
             c.transform.SetLocalPositionAndRotation(at, rotation);
             c.size = size;
+            return c;
         }
 
         Color Grass(int s)
@@ -359,6 +368,7 @@ namespace Dustbound
                                 0,
                                 1
                             );
+                            b.Shoulder(a, e, (int)sign, bands[k], bands[k + 1], encounter);
                             continue;
                         }
                         float stripeTone = 1 + .033f * Sin((a.s % 2048) * .081f + side + k * .64f);

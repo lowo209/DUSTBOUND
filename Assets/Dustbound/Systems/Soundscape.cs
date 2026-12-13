@@ -87,6 +87,20 @@ namespace Dustbound
         public void Alert(bool major) =>
             fx.PlayOneShot(major ? goal : select, prefs.effects * (major ? .43f : .32f));
 
+        float nextProp;
+
+        public void PropHit(Prop prop, float speed)
+        {
+            if (Time.time < nextProp || prop == Prop.Shrub && speed < 4)
+                return;
+            nextProp = Time.time + .085f;
+            bool light = prop == Prop.Shrub || prop == Prop.Marker;
+            fx.PlayOneShot(
+                light ? click : impact,
+                prefs.effects * Clamp(speed * .019f, .07f, light ? .16f : .46f)
+            );
+        }
+
         public void Tap() => fx.PlayOneShot(click, prefs.effects * .21f);
 
         public void Select() => fx.PlayOneShot(select, prefs.effects * .34f);
