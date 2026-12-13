@@ -111,6 +111,8 @@ namespace Dustbound
             t.text = str;
         }
 
+        public float LastWidth => lines[line - 1].preferredWidth / scale;
+
         public void Mark(float x, float y, float s)
         {
             art.Rect(x, y, 13 * s, 47 * s, vermilion, 19 * s);

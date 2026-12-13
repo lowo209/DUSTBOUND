@@ -33,7 +33,8 @@ namespace Dustbound
         readonly string[] gears = new string[10],
             speeds = new string[401],
             tach = new string[1001],
-            steps = new string[71];
+            steps = new string[71],
+            fractions = new string[100];
 
         static string Dial(string[] dial, int key, System.Func<int, string> format)
         {
@@ -58,6 +59,29 @@ namespace Dustbound
         Readout<(int, int)> comboDistance,
             split;
         Readout<(bool, int)> gapLine;
+
+        float clockScale,
+            clockWidth;
+        string measuredPrefix;
+
+        void Timer(int ticks)
+        {
+            // Keep the hundredths as a separate two-digit label. Only typeset the
+            // wider part on a whole second or scale change.
+            string prefix = time.Show(ticks / 100, static s =>
+            {
+                string clock = RallyRun.FormatClock(s * 100);
+                return clock.Substring(0, clock.Length - 2);
+            });
+            Label(prefix, 88, 113, 41, paper, 1);
+            if (measuredPrefix != prefix || clockScale != ink.scale)
+            {
+                clockWidth = ink.LastWidth;
+                clockScale = ink.scale;
+                measuredPrefix = prefix;
+            }
+            Label(Dial(fractions, ticks % 100, static v => v.ToString("D2")), 88 + clockWidth, 113, 41, paper, 1);
+        }
 
         void Hud()
         {
@@ -147,15 +171,10 @@ namespace Dustbound
                 );
             string total =
                 run.Endless || run.DriftMode ? score.Show(run.Total, static v => v.ToString("N0") + " PTS") : null;
-            string main =
-                run.Timed || run.DriftMode
-                    ? time.Show(
-                        RallyRun.Hundredths(run.Timed ? run.seconds : RallyRun.DriftSeconds - run.seconds),
-                        static v => RallyRun.FormatClock(v)
-                    )
-                : run.Endless ? total
-                : distance;
-            Label(main, 88, 113, 41, paper, 1);
+            if (run.Timed || run.DriftMode)
+                Timer(RallyRun.Hundredths(run.Timed ? run.seconds : RallyRun.DriftSeconds - run.seconds));
+            else
+                Label(run.Endless ? total : distance, 88, 113, 41, paper, 1);
             if (run.Timed || run.DriftMode || run.Endless)
             {
                 art.Rect(55, 152, 311, 49, A(night, .78f), 8);
