@@ -33,7 +33,7 @@ namespace Dustbound
         static readonly string[] Rates = { "Standard", "Frequent", "Off", "Sparse" };
         static readonly string[] Levels = { "Performance", "Balanced", "High" };
         static readonly string[] Surfaces = { "ASPHALT", "GRAVEL", "DIRT", "SAND", "GRASS", "MUD", "SNOW" };
-        static readonly string[] HomeItems = { "PLAY", "GARAGE", "CHALLENGES", "SETTINGS", "QUIT" };
+        static readonly string[] HomeItems = { "PLAY", "GARAGE", "CAREER", "CHALLENGES", "SETTINGS", "QUIT" };
         static readonly string[] PaintFields =
         {
             "Body paint",
@@ -223,6 +223,11 @@ namespace Dustbound
                 hold = .269f;
                 fresh = true;
             }
+            if (g.page == Page.Tour && fresh && (x != 0 || y != 0))
+            {
+                NavigateMap(x, y);
+                return;
+            }
             if (fresh && y != 0)
             {
                 Move(Loop(focus + y, count));
@@ -289,14 +294,23 @@ namespace Dustbound
             var id = focus;
             switch (g.page)
             {
+                case Page.Tour:
+                    TourAction(id, dx, confirm);
+                    break;
                 case Page.Home:
+                    if (id == 2)
+                    {
+                        g.Map();
+                        return;
+                    }
                     g.Switch(
                         id switch
                         {
                             0 => Page.Play,
                             1 => Page.Garage,
-                            2 => Page.Challenges,
-                            3 => Page.Settings,
+                            2 => Page.Tour,
+                            3 => Page.Challenges,
+                            4 => Page.Settings,
                             _ => Page.Quit,
                         }
                     );
@@ -512,10 +526,24 @@ namespace Dustbound
                         g.Switch(Page.Settings);
                     else if (id == 4)
                         g.Repair();
+                    else if (g.OnTour)
+                        g.Map(-1, plan.card.node);
                     else
                         g.Switch(Page.Home);
                     break;
                 case Page.Results:
+                    if (g.OnTour)
+                    {
+                        if (id == 0)
+                            g.Map(
+                                plan.card.Boss && plan.card.region < 5 ? plan.card.region + 1 : plan.card.region
+                            );
+                        else if (id == 1)
+                            g.StartRun();
+                        else
+                            g.Switch(Page.Home);
+                        break;
+                    }
                     if (id == 0)
                         g.StartRun();
                     else if (id == 1)

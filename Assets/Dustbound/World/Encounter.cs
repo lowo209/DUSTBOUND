@@ -109,7 +109,7 @@ namespace Dustbound
             float cost = float.MaxValue;
             for (int n = first; n < first + count; n++)
             {
-                if (plan.Crossing(n))
+                if (plan.Crossing(n) || plan.card != null && plan.card.Reserved(n))
                     continue;
                 plan.Curve(n, out float a, out float b, out float duration, out float entry);
                 for (int centre = 32; centre <= 64; centre += 16)

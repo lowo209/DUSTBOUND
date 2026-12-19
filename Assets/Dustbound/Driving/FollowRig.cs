@@ -22,6 +22,7 @@ namespace Dustbound
         int previousRig = -1;
         public float lookAhead = .64f;
         public Highway route;
+        public Flight jump;
         public Location location;
 
         public FollowRig(Camera view)
@@ -84,6 +85,20 @@ namespace Dustbound
                 : 3.04f;
             float d = (setback + (rear ? 0 : km * .92f)) * scale;
             float y = (height + (rear ? 0 : km * .54f)) * scale;
+            // Use the runway to lift the chase camera before take-off. Keep the
+            // horizon stable and let the driver see the chasm and landing together.
+            var flight = route?.plan.card?.Nearby((int)location.distance) ?? jump;
+            float reveal = 0;
+            if (flight.Active && !rear && mode != 1)
+            {
+                float approach = location.distance - flight.at;
+                reveal =
+                    SmoothStep(0, 1, (approach + 58) / 64f)
+                    * (1 - SmoothStep(0, 1, (approach - flight.gap * .68f) / 71f))
+                    * (mode == 2 ? .59f : 1);
+                d += reveal * 2.17f;
+                y += reveal * 5.34f;
+            }
             var behind = rear ? -h : heading;
             camera.fieldOfView = fov + (rig == 2 ? -6 : 0) + km * 6;
 
@@ -96,7 +111,7 @@ namespace Dustbound
             if (rig == 1)
                 d += (car.spec.length - 3.74f) * .5f;
             d = Max(d, tail + y / Tan(bottomAngle + pitchLimit));
-            Vector3 eye = focus - behind * d + up * (y + (rear ? 1 : -1) * slope * d + lift);
+            Vector3 eye = focus - behind * d + up * (y + (rear ? 1 : -1) * slope * d * (1 - reveal) + lift);
             Vector3 anchor = desired + up * 1.2f;
             Vector3 dir = eye - anchor;
             float available = 1;
@@ -131,7 +146,7 @@ namespace Dustbound
             var target =
                 focus
                 + heading * (mode == 2 ? 4.5f : 4.08f)
-                + up * (1.22f + slope * 4.08f)
+                + up * (1.22f + slope * 4.08f * (1 - reveal) - reveal * 2.36f)
                 + Vector3.Cross(up, heading) * apex;
             if (rear)
                 target = focus + behind * 3.47f + up * (1.15f - slope * 3.47f);

@@ -163,7 +163,15 @@ namespace Dustbound
             }
             art.Rect(59, 55, 315, 91, A(night, .82f), 17);
             art.Rect(59, 55, 6, 91, vermilion, 17);
-            Label(modeName.Show((int)plan.mode, static v => Caps(Modes[v])), 94, 79, 20, steel);
+            Label(
+                g.OnTour
+                    ? plan.card.Tier + "    /    CAREER"
+                    : modeName.Show((int)plan.mode, static v => Caps(Modes[v])),
+                94,
+                79,
+                20,
+                steel
+            );
             string distance = run.Timed
                 ? null
                 : kilometres.Show((int)System.Math.Round(run.metres / 10), static v =>
@@ -238,7 +246,8 @@ namespace Dustbound
             }
             if (!run.ready && !Controls.Rear && car.forward > -.5f)
             {
-                if (g.service > 0 && (!g.warning.Active || g.InBox && car.speed < 10))
+                if (g.stage != null && StageCall(where)) { }
+                else if (g.service > 0 && (!g.warning.Active || g.InBox && car.speed < 10))
                     ServiceBoard(where.distance);
                 else if (g.warning.Active)
                     EventBoard(g.warning, where.distance);

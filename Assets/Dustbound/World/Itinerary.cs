@@ -7,7 +7,8 @@ namespace Dustbound
     [Serializable]
     public sealed class Itinerary
     {
-        [NonSerialized] public StageCard card;
+        [NonSerialized]
+        public StageCard card;
         public int seed = 4317;
         public Route profile = Route.Rally;
         public Biome start = Biome.Forest;
@@ -74,6 +75,13 @@ namespace Dustbound
 
         public Biome Region(int s, out Biome next, out float blend)
         {
+            if (card?.Finale == true)
+            {
+                int i = Clamp(Div(s, 400), 0, 4);
+                next = Championship.Landscapes[Min(i + 1, 4)];
+                blend = Ease((s - i * 400 - 310) / 90f);
+                return Championship.Landscapes[i];
+            }
             int leg = Max(0, Div(s, Leg));
             next = District(leg + 1);
             blend = Ease((s - leg * Leg - (Leg - 300)) / 300f);
@@ -93,6 +101,19 @@ namespace Dustbound
                 return b == Biome.Desert ? Surface.Sand
                     : b == Biome.Snow ? Surface.Snow
                     : Surface.Grass;
+            if (card != null)
+            {
+                if (card.Boss && card.Nearby(s) is Flight j && j.Active && s >= j.at - 176 && s <= j.Far + 114)
+                    return j.theme == 4 && s > j.Far ? Surface.Snow : Surface.Asphalt;
+                if (card.Secret && card.Widen(s) > .1f)
+                    return card.region switch
+                    {
+                        0 or 3 => Surface.Asphalt,
+                        1 => Surface.Mud,
+                        4 => Surface.Snow,
+                        _ => Surface.Gravel,
+                    };
+            }
             int sector = Div(s + 32, Length * 3);
             float v = Pick(sector, 918);
             if (b == Biome.Forest && sector == 0)
@@ -120,6 +141,8 @@ namespace Dustbound
         // Mirrored pairs insert switchbacks. A straight dwell varies the radius and turn-in.
         public bool Crossing(int sector)
         {
+            if (card != null && card.Reserved(sector))
+                return false;
             int period =
                 profile == Route.Extreme ? 15
                 : profile == Route.Rally ? 18
@@ -131,6 +154,8 @@ namespace Dustbound
         {
             if (Crossing(i - 1))
                 i--;
+            if (card != null && card.Straight(i))
+                return 0;
             if (i == 0)
                 return 0;
             if (i == 1)
@@ -199,6 +224,39 @@ namespace Dustbound
 
         public float Altitude(int s)
         {
+            float height = NormalHeight(s);
+            if (card != null)
+            {
+                if (card.Boss)
+                {
+                    var j = card.Nearby(s);
+                    if (j.Active)
+                    {
+                        float offset = s - j.at;
+                        float weight = offset < 0 ? Ease((offset + 215) / 125f) : 1 - Ease((offset - 107) / 127f);
+                        float low = NormalHeight(j.at + 196) - j.Height(j.at + 145);
+                        float baseLevel = (NormalHeight(j.at - 168) + low) * .5f;
+                        return Lerp(height, baseLevel + j.Height(s), weight);
+                    }
+                }
+                else if (card.Secret || card.Clue)
+                {
+                    int target =
+                        card.Clue ? StageCard.Marker
+                        : s < 860 ? card.Stamp(0)
+                        : s < 1410 ? card.Stamp(1)
+                        : card.Stamp(2);
+                    if (Abs(s - target) < 81)
+                        return Lerp(height, NormalHeight(target), 1 - Ease((Abs(s - target) - 16) / 65f));
+                }
+            }
+            return height;
+        }
+
+        // Blend special sites over the completed bridge grade. Switching back
+        // to the bridge after a partial height override would leave a step.
+        float NormalHeight(int s)
+        {
             float height = RawHeight(s);
             int segment = Div(s, Length);
             if (!Crossing(segment))
@@ -242,6 +300,8 @@ namespace Dustbound
                 )
                 + Wave(s, .018, seed) * .38f
                 + Wave(s, .039, seed * .3) * .14f;
+            if (card != null)
+                half = Lerp(half, card.Boss ? 7.3f : 6.5f, card.Widen(s));
             centre.y = Altitude(s);
             return new Knot
             {

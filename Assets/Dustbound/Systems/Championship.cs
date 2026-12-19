@@ -288,7 +288,7 @@ namespace Dustbound
     }
 
     // Transient route data never overwrite the driver's free-play setup.
-    public sealed class StageCard
+    public sealed partial class StageCard
     {
         public readonly int region,
             node,

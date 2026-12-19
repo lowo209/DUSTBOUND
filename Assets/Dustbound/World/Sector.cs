@@ -35,13 +35,15 @@ namespace Dustbound
         static readonly int[] groundFaces = GroundTopology();
         readonly Vector3[] samples = new Vector3[(Steps + 1) * ContactColumns];
 
-        static int[] GroundTopology()
+        static int[] GroundTopology(int skip = 0, int missing = 0)
         {
-            var ids = new int[Steps * (ContactColumns - 1) * 6];
+            var ids = new int[(Steps - missing) * (ContactColumns - 1) * 6];
             int cursor = 0;
             for (int n = 0; n < Steps; n++)
             for (int k = 0; k < ContactColumns - 1; k++)
             {
+                if (n >= skip && n < skip + missing)
+                    continue;
                 int a = n * ContactColumns + k,
                     next = a + ContactColumns;
                 ids[cursor++] = a;
@@ -128,6 +130,8 @@ namespace Dustbound
             pos.y = 0;
             origin = pos;
             root.position = pos;
+            stamp = plan.card?.SpecialTile(index) ?? -1;
+            leap = stamp >= 0 && plan.card.Boss ? plan.card.Jump(stamp) : default;
             crossing = plan.Crossing(index);
             encounter = Encounter.Plan(plan, index);
             service = ServicePoint.Available(plan, index);
@@ -160,7 +164,9 @@ namespace Dustbound
             var target = swap ? terrain : alternate;
             bool first = target.vertexCount == 0;
             target.vertices = samples;
-            if (first)
+            if (leap.Active)
+                target.triangles = GroundTopology((leap.at - number * Length) / Stride, leap.gap / Stride);
+            else if (first || target.GetIndexCount(0) != groundFaces.Length)
                 target.triangles = groundFaces;
             else
                 target.RecalculateBounds();
@@ -283,7 +289,14 @@ namespace Dustbound
             p.y = RiverBed(s, d, p.y + y);
             if (terrace && side == VistaEdge && d > 3.1f)
                 p.y = Shelf(s, d, p.y);
-            return service && side == 1 ? Apron(p, row, d) : p;
+            if (stamp >= 0 && plan.card.Secret)
+            {
+                var t =
+                    SmoothStep(0, 1, InverseLerp(0, 16, d))
+                    * (1 - SmoothStep(0, 1, InverseLerp(24, 49, Abs(row.s - plan.card.Stamp(stamp)))));
+                p.y = Lerp(p.y, row.p.y - .42f, t);
+            }
+            return (service || stamp >= 0 && plan.card.Clue) && side == 1 ? Apron(p, row, d) : p;
         }
 
         void ShapeTrack(Shapes b)
@@ -294,6 +307,8 @@ namespace Dustbound
             {
                 var a = rows[n];
                 var e = rows[n + 1];
+                if (leap.Active && leap.Hole(a.s))
+                    continue;
                 var road = plan.SurfaceAt(a.s);
                 var paint = roads[(int)road];
                 b.finish = road == Surface.Asphalt ? 2 : 1;
@@ -346,9 +361,9 @@ namespace Dustbound
                         b.finish = 3;
                         var shoulder = road == Surface.Asphalt ? Hex(0xae967c) : paint;
                         Color color = green;
-                        if (service && side == 1 && n >= 15 && n < 33 && k < 5)
+                        if ((service || stamp >= 0 && plan.card.Clue) && side == 1 && n >= 12 && n < 36 && k < 5)
                         {
-                            var c = Hex(0x858489);
+                            var c = service ? Hex(0x858489) : Hex(0xc69b60);
                             b.Quad(l, l2, r2, r, c);
                             continue;
                         }

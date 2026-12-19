@@ -11,7 +11,9 @@ namespace Dustbound
         {
             ink.Begin();
             count = 0;
-            if (g.page == Page.Race)
+            if (g.page == Page.Tour)
+                DrawMap();
+            else if (g.page == Page.Race)
                 Hud();
             else if (g.page == Page.Photo)
             {
@@ -158,8 +160,16 @@ namespace Dustbound
             Label("DUSTBOUND", L - 8, baseY + 130, 155, paper, 1);
             art.Rect(L, baseY + 232, 64, 5, vermilion, 3);
             float y = baseY + 295;
-            for (int i = 0; i < 5; i++)
-                Action(HomeItems[i], y + i * 89, i, 452, 78);
+            for (int i = 0; i < HomeItems.Length; i++)
+                Action(
+                    HomeItems[i],
+                    y + i * 78,
+                    i == 2 ? 8
+                        : i > 2 ? i - 1
+                        : i,
+                    482,
+                    70
+                );
             CarTag();
         }
 
@@ -546,7 +556,7 @@ namespace Dustbound
                 Action("PHOTO MODE", 534);
                 Action("SETTINGS", 623);
                 Action(g.prefs.damage ? "REPAIR & WASH" : "WASH CAR", 712);
-                Action("MAIN MENU", 801);
+                Action(g.OnTour ? "REGION MAP" : "MAIN MENU", 801);
                 Label("+" + run.Earned.ToString("N0") + " CR    /    SAVED TO PROFILE", L + 4, 929, 21, amber);
             }
             else
@@ -626,8 +636,34 @@ namespace Dustbound
                     );
                     Label("SEED    " + plan.seed.ToString("D4"), x, H - 263, 23, steel, 0, 2);
                 }
-                Action("RETRY", 618);
-                Action("CHANGE ROUTE", 707);
+                if (g.OnTour)
+                {
+                    bool boss = plan.card.Boss;
+                    string msg =
+                        run.prize == null
+                            ? Caps(plan.card.name) + "     /     +" + run.stageCredit + " CR"
+                            : "AWARD    /    " + Caps(run.prize);
+                    Label(msg, W - L, H - 532, 32, amber, 1, 2);
+                    if (boss)
+                        Label(
+                            plan.card.Finale
+                                ? "TOUR COMPLETE"
+                                : Caps(Championship.Regions[plan.card.region + 1]) + "   /   UNLOCKED",
+                            W - L,
+                            H - 588,
+                            36,
+                            mint,
+                            1,
+                            2
+                        );
+                    Action(boss && !plan.card.Finale ? "NEXT REGION" : "REGION MAP", 618);
+                    Action("RETRY", 707);
+                }
+                else
+                {
+                    Action("RETRY", 618);
+                    Action("CHANGE ROUTE", 707);
+                }
                 Action("MAIN MENU", 796);
             }
         }

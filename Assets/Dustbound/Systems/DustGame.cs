@@ -19,16 +19,20 @@ namespace Dustbound
         Pause,
         Results,
         Photo,
+        Tour,
     }
 
-    public sealed class DustGame : MonoBehaviour
+    public sealed partial class DustGame : MonoBehaviour
     {
         public RallyTuning handling;
         public Canvas ui;
         public RallyCar car;
         public Career career { get; private set; }
         public Preferences prefs => career.options;
-        public Itinerary plan => career.route;
+        Itinerary excursion;
+        public Itinerary plan => excursion ?? career.route;
+        public StageProgress stage { get; private set; }
+        public bool OnTour => plan?.card != null;
         public Highway road { get; private set; }
         public FollowRig rig { get; private set; }
         public Look lightRig { get; private set; }
@@ -241,7 +245,7 @@ namespace Dustbound
                 rig.BeginPhoto();
                 visible = true;
             }
-            if (to == Page.Home || to == Page.Play)
+            if (to == Page.Home || to == Page.Play || to == Page.Tour)
             {
                 if (InRun)
                     Leave();
@@ -261,10 +265,34 @@ namespace Dustbound
                 Background();
         }
 
+        public void Map(int region = -1, int node = -1)
+        {
+            var j = career.journey;
+            if (region >= 0 && j.Open(region))
+                j.current = region;
+            int next = node < 0 ? j.Next(j.current) : node;
+            Switch(Page.Tour, next);
+            menus.BeginMap(next);
+            Save();
+        }
+
+        public void StartStage(int node)
+        {
+            var j = career.journey;
+            if (!j.Available(j.current, node))
+                return;
+            if (InRun)
+                Leave();
+            excursion = j.Card(j.current, node).MakeRoute();
+            Generate();
+            StartRun();
+        }
+
         public void StartRun()
         {
             if (InRun)
-                Leave();
+                Leave(true);
+            stage = OnTour ? new StageProgress(plan.card) : null;
             preview = career.selected;
             shell?.Dispose();
             shell = null;
@@ -320,7 +348,7 @@ namespace Dustbound
             shell?.Dent(car, pieces, point, normal, strength);
         }
 
-        void Leave()
+        void Leave(bool retry = false)
         {
             spray.Clear();
             pieces.Clear();
@@ -337,8 +365,11 @@ namespace Dustbound
             reference?.Dispose();
             reference = null;
             run = null;
+            stage = null;
+            if (!retry)
+                excursion = null;
             podium.gameObject.SetActive(true);
-            if (road.First != -4)
+            if (road.First != -4 || !ReferenceEquals(road.plan, plan))
                 Generate();
             preview = career.selected;
             Preview();
@@ -347,11 +378,13 @@ namespace Dustbound
         public void ResetAt(int s)
         {
             spray.Clear();
+            stage?.Reset(s);
             var row = road.Get(s);
             car.Place(row.p, row.Facing(plan));
+            loc = road.Locate(row.p);
+            rig.location = loc;
             rig.Follow(car, 0, true);
             stuck = 0;
-            loc = road.Locate(row.p);
             service = road.NextService(loc.distance);
             pitProgress = 0;
             warning = road.Ahead(loc.distance, 0);
@@ -400,13 +433,19 @@ namespace Dustbound
             if (run.ready)
                 return;
             run.Recover();
-            ResetAt(FloorToInt(loc.distance) - 2);
+            ResetAt(stage != null ? stage.Checkpoint(loc.distance) : FloorToInt(loc.distance) - 2);
         }
 
         public void Back()
         {
             switch (page)
             {
+                case Page.Tour:
+                    Switch(Page.Home, 2);
+                    break;
+                case Page.Results when OnTour:
+                    Map();
+                    break;
                 case Page.Race:
                     Switch(Page.Pause);
                     break;
@@ -431,7 +470,7 @@ namespace Dustbound
                     break;
                 case Page.Settings:
                     Save();
-                    Switch(InRun ? Page.Pause : Page.Home, 3);
+                    Switch(InRun ? Page.Pause : Page.Home, 4);
                     break;
                 case Page.Play:
                     Save();
@@ -442,7 +481,7 @@ namespace Dustbound
                     Switch(Page.Home, 1);
                     break;
                 case Page.Challenges:
-                    Switch(Page.Home, 2);
+                    Switch(Page.Home, 3);
                     break;
                 default:
                     Switch(Page.Home);
@@ -612,6 +651,8 @@ namespace Dustbound
                 rig.ShiftOrigin(shift);
             }
             road.React(this, dt);
+            if (stage != null && !stage.Step(this))
+                return;
             Service(dt);
             zone = road.EventAt(loc.distance);
             // A warning remains on screen while the driver brakes for it.

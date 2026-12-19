@@ -16,6 +16,48 @@ public static class TourChecks
     }
 
     // Edit-mode, self-contained v0.2.0-shaped fixture with no progression ledger.
+    public static string Grades()
+    {
+        float rise = 0,
+            bend = 0;
+        int n = 0;
+        string worst = "";
+        // Check the joins as well as the centres of the stunt sites. The air
+        // between a take-off and its landing must not be sampled as a road.
+        for (int key = 1; key <= 48; key++)
+        {
+            var j = New(1427 * key);
+            for (int r = 0; r < 6; r++)
+                foreach (int slot in new[] { 0, 6, 7 })
+                {
+                    var card = j.Card(r, slot);
+                    var p = card.MakeRoute();
+                    float old = p.Altitude(-2),
+                        dy = 0;
+                    for (int s = 0; s <= 2000; s += 2)
+                    {
+                        float alt = p.Altitude(s);
+                        var jump = card.Nearby(s);
+                        float slope = (alt - old) * .5f;
+                        if (!jump.Active || !jump.Hole(s) && !jump.Hole(s - 2) && !jump.Hole(s - 4))
+                        {
+                            if (Mathf.Abs(slope - dy) > bend)
+                            {
+                                bend = Mathf.Abs(slope - dy);
+                                worst = $"{p.seed}/{r}/{slot}@{s}";
+                            }
+                            rise = Mathf.Max(rise, Mathf.Abs(slope));
+                            n++;
+                        }
+                        dy = slope;
+                        old = alt;
+                    }
+                }
+        }
+        Check(rise < .54f && bend < .37f, $"Slope {rise:F3}, change {bend:F3} {worst}");
+        return $"{n} road samples, highest grade {rise:P1}, biggest slope change {bend:F3} at {worst}";
+    }
+
     public static string Ledger()
     {
         checks = 0;

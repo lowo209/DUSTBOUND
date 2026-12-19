@@ -8,7 +8,7 @@ namespace Dustbound
     // All geometry remains in the sector's existing scenery batch.
     public sealed partial class Sector
     {
-        bool Vista => number >= 0 && number % 17 == 4 && !crossing && !service;
+        bool Vista => number >= 0 && number % 17 == 4 && !crossing && !service && stamp < 0;
         int VistaEdge;
         float terraceY;
         bool terrace;

@@ -38,6 +38,10 @@ namespace Dustbound
             var rng = new Dice(unchecked(plan.seed + number * 1897 + 3346));
             var up = Vector3.up;
             var interactive = roadside.art;
+            if (stamp >= 0)
+                SpecialSite(b);
+            if (plan.card?.Boss == true)
+                ApproachArrows(b);
             if (crossing)
                 Bridge(b);
             if (number == 0 && (plan.mode == EventType.TimeAttack || plan.mode == EventType.DriftChallenge))
@@ -88,6 +92,8 @@ namespace Dustbound
                         && (StageLength - row.s) % 40 == 0
                     )
                         DistanceBoard(b, row, n, side, (StageLength - row.s) / 40);
+                    if (ClearSite(side, n))
+                        continue;
                     if (crossing && n > 1 && n < Steps - 2)
                         continue;
                     if (service && side == 1 && n >= 10 && n <= 38)
@@ -443,7 +449,7 @@ namespace Dustbound
             {
                 if (crossing && n > 1 && n < Steps - 2)
                     continue;
-                if (service && side == 1 && n >= 12 && n <= 36)
+                if (ClearSite(side, n) || service && side == 1 && n >= 12 && n <= 36)
                     continue;
                 Knot row = rows[n];
                 int sign = side == 0 ? -1 : 1;
