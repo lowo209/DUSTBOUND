@@ -172,6 +172,8 @@ namespace Dustbound
                 20,
                 steel
             );
+            if (g.race != null)
+                return;
             string distance = run.Timed
                 ? null
                 : kilometres.Show((int)System.Math.Round(run.metres / 10), static v =>

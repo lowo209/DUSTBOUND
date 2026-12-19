@@ -290,6 +290,11 @@ namespace Dustbound
 
         public void StartRun()
         {
+            if (race != null)
+            {
+                Rematch();
+                return;
+            }
             if (InRun)
                 Leave(true);
             stage = OnTour ? new StageProgress(plan.card) : null;
@@ -354,6 +359,7 @@ namespace Dustbound
             pieces.Clear();
             road.RestoreProps();
             Save();
+            EndHeat();
             if (car)
             {
                 car.gameObject.SetActive(false);
@@ -432,6 +438,13 @@ namespace Dustbound
         {
             if (run.ready)
                 return;
+            if (race != null)
+            {
+                race.Recover(race.me);
+                loc = race.me.loc;
+                spray.Clear();
+                return;
+            }
             run.Recover();
             ResetAt(stage != null ? stage.Checkpoint(loc.distance) : FloorToInt(loc.distance) - 2);
         }
@@ -628,6 +641,11 @@ namespace Dustbound
             if (page != Page.Race || !car)
                 return;
             float dt = Time.fixedDeltaTime;
+            if (race != null)
+            {
+                TickGrid(dt);
+                return;
+            }
             if (run.ready)
             {
                 if (input.gas < .08f && input.brake < .08f)
@@ -690,11 +708,16 @@ namespace Dustbound
 
         void LateUpdate()
         {
-            if (!InBay && refresh <= 0)
+            if (!InBay && refresh <= 0 && race == null)
                 road.Decorate(InRun ? car.transform.position : Vector3.zero, prefs.quality);
             if (InRun)
             {
-                if (page == Page.Race)
+                if (race != null)
+                {
+                    if (page == Page.Race)
+                        ShowGrid();
+                }
+                else if (page == Page.Race)
                 {
                     shell.Animate(car);
                     pieces.Step(Time.deltaTime);
@@ -758,6 +781,7 @@ namespace Dustbound
         {
             Time.timeScale = 1;
             Cursor.visible = true;
+            EndHeat();
             reference?.Dispose();
             sounds?.Release();
             spray?.Release();

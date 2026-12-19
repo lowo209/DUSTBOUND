@@ -1,0 +1,149 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+namespace Dustbound
+{
+    public sealed partial class DustGame
+    {
+        public RaceHeat race { get; private set; }
+        public RaceMode format;
+        public Pace difficulty = Pace.Rally;
+        public int opponents = 5;
+        public Sun raceLight = Sun.Afternoon;
+        static readonly string[] Drivers =
+        {
+            "Rue",
+            "Juno",
+            "Hayes",
+            "Leon",
+            "Sable",
+            "Kai",
+            "Remy",
+            "Ines",
+            "Olli",
+            "Eli",
+            "Sol",
+            "Mara",
+        };
+        static readonly int[] RacePaint = { 2, 3, 4, 8, 1, 6, 9, 5, 7, 0 };
+
+        public void StartOffline(int count, RaceMode mode, Pace pace, int heat = 0)
+        {
+            if (InRun)
+                Leave();
+            opponents = Clamp(count, 1, 7);
+            format = mode;
+            difficulty = pace;
+            var grid = new Seat[opponents + 1];
+            int owner = career.selected;
+            grid[0] = new Seat("You", owner, career.outfits[owner]);
+            for (int i = 1; i < grid.Length; i++)
+            {
+                int colour = RacePaint[(i + heat - 1) % RacePaint.Length];
+                if (colour == grid[0].trim.paint)
+                    colour = RacePaint[(heat + 8) % RacePaint.Length];
+                int carId = (i + heat) % handling.cars.Length;
+                // Rival cars use stock mechanics. Only cosmetics vary per heat.
+                var outfit = new Outfit
+                {
+                    paint = colour,
+                    number = 11 + (i * 9 + heat * 5) % 87,
+                    finish = i % 3,
+                    pattern = (i + heat) % 5,
+                    wheel = i % 4,
+                    spoiler = i % 3,
+                    rim = i % 4,
+                    decal = 1,
+                };
+                grid[i] = new Seat(Drivers[(i + heat - 1) % Drivers.Length], carId, outfit, true);
+            }
+            StartGrid(grid, 0, heat, false);
+        }
+
+        void StartGrid(Seat[] grid, int local, int heat, bool online)
+        {
+            if (InRun)
+                Leave();
+            preview = career.selected;
+            shell?.Dispose();
+            shell = null;
+            podium.gameObject.SetActive(false);
+            road.Hide(true);
+            hills.Hide(true);
+            bay.Show(false);
+            excursion = SummitDivide.Atmosphere(raceLight);
+            lightRig.Set(plan, 0, false, true);
+            input = default;
+            stage = null;
+            warning = zone = default;
+            service = -1;
+            pitProgress = refresh = stuck = season = 0;
+            rig.route = null;
+            rig.jump = default;
+            run = new RallyRun(career, plan, preview) { ready = true };
+            race = new RaceHeat(this, grid, local, format, difficulty, heat, online);
+            car = race.me.car;
+            shell = race.me.shell;
+            car.Hit += run.Impact;
+            car.Hit += sounds.Crash;
+            car.Contacted = Collision;
+            loc = race.me.loc;
+            ApplyPreferences();
+            rig.location = loc;
+            rig.Follow(car, 0, true);
+            Switch(Page.Race);
+            Save();
+        }
+
+        public void Rematch()
+        {
+            if (race == null)
+                return;
+            StartOffline(opponents, format, difficulty, race.round + 1);
+        }
+
+        void EndHeat()
+        {
+            if (race == null)
+                return;
+            race.Release();
+            race = null;
+            rig.jump = default;
+            rig.route = road;
+            car = null;
+            shell = null;
+            road.Hide(false);
+            hills.Hide(false);
+        }
+
+        void TickGrid(float dt)
+        {
+            race.Step(input, dt);
+            loc = race.me.loc;
+            if (race.complete)
+            {
+                var pilot = race.me;
+                run.done = true;
+                run.seconds = pilot.finish;
+                int award =
+                    120
+                    + Max(0, race.Count - pilot.place) * 26
+                    + (pilot.place == 1 ? 150 : 0)
+                    + (pilot.landed ? 65 : 0)
+                    + (race.mode == RaceMode.Chaos ? 65 : 0);
+                career.Earn(award);
+                Switch(Page.Results);
+                Save();
+            }
+        }
+
+        void ShowGrid()
+        {
+            race.Animate();
+            pieces.Step(Time.deltaTime);
+            rig.location = loc;
+            rig.jump = race.me.line == Fork.Jump ? race.track.jump : default;
+            rig.Follow(car, Time.deltaTime);
+        }
+    }
+}
