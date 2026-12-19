@@ -35,7 +35,7 @@ public class Handling : IGround
         try
         {
             var map = new Handling();
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < library.cars.Length; i++)
             {
                 go = new GameObject("Chassis");
                 var car = go.AddComponent<RallyCar>();

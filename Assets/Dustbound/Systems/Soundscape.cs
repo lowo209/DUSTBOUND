@@ -185,9 +185,15 @@ namespace Dustbound
                 amount[i] = 0;
             if (car && game.InRun)
             {
-                if (vehicle != game.run.id)
+                int bank = game.run.id switch
                 {
-                    vehicle = game.run.id;
+                    6 => 3,
+                    7 => 2,
+                    _ => game.run.id,
+                };
+                if (vehicle != bank)
+                {
+                    vehicle = bank;
                     coast.clip = engines[vehicle];
                     pull.clip = engines[6 + vehicle];
                     coast.Play();

@@ -35,6 +35,7 @@ namespace Dustbound
             0x202c37,
             0xf08196,
             0x40e1e3,
+            0xffc448,
         };
         public static readonly string[] Names =
         {
@@ -48,8 +49,17 @@ namespace Dustbound
             "Graphite",
             "Petal",
             "Glacier",
+            "Champion gold",
         };
-        public static readonly string[] WheelNames = { "Speedline", "Turbinette", "Gravel disc", "Cross star" };
+        public static readonly string[] WheelNames =
+        {
+            "Speedline",
+            "Turbinette",
+            "Gravel disc",
+            "Cross star",
+            "Forge",
+            "Comet",
+        };
         public static readonly string[] LiveryNames =
         {
             "Clean",
@@ -57,6 +67,8 @@ namespace Dustbound
             "Twin stripe",
             "Summit",
             "Velocity",
+            "Airmail",
+            "Aurora",
         };
         public static readonly string[] Finishes = { "Gloss", "Satin", "Metallic" };
         public static readonly string[] Decals = { "None", "Race panel", "Tricolour" };
@@ -124,11 +136,11 @@ namespace Dustbound
             rightSoil = Shader.PropertyToID("_SoilRight"),
             dustLevel = Shader.PropertyToID("_Dust"),
             brakeLight = Shader.PropertyToID("_Stop");
-        static readonly float[] deckLine = { .914f, .834f, .969f, .89f, 1.005f, .856f };
-        static readonly float[] rearGlass = { -.42f, -.41f, -.44f, -.515f, -.345f, -.49f };
-        static readonly float[] rearRoof = { -.364f, -.186f, -.278f, -.305f, -.269f, -.21f };
-        static readonly float[] windscreen = { .274f, .198f, .252f, .25f, .222f, .28f };
-        static readonly float[] frontRoof = { .115f, .054f, .088f, .101f, .135f, .073f };
+        static readonly float[] deckLine = { .914f, .834f, .969f, .89f, 1.005f, .856f, .827f, 1.024f };
+        static readonly float[] rearGlass = { -.42f, -.41f, -.44f, -.515f, -.345f, -.49f, -.375f, -.466f };
+        static readonly float[] rearRoof = { -.364f, -.186f, -.278f, -.305f, -.269f, -.21f, -.132f, -.388f };
+        static readonly float[] windscreen = { .274f, .198f, .252f, .25f, .222f, .28f, .229f, .302f };
+        static readonly float[] frontRoof = { .115f, .054f, .088f, .101f, .135f, .073f, .099f, .152f };
 
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
@@ -410,6 +422,20 @@ namespace Dustbound
             {
                 Stripe(-length, bottom, length, bottom, .09f, accent);
                 Stripe(-length, bottom + .11f, length, bottom + .11f, .03f, accent);
+            }
+            if (look.pattern >= 5)
+            {
+                bool aurora = look.pattern == 6;
+                for (int j = 0; j < 4; j++)
+                {
+                    float y = bottom + j * .066f;
+                    Color c =
+                        aurora ? Color.Lerp(Hex(0x1085b0), Hex(0xb6ffab), j / 3f)
+                        : j % 2 == 0 ? cream
+                        : Hex(0xd52f30);
+                    Stripe(-length, y + .096f, .12f, y, .065f, c);
+                    Stripe(.12f, y, length, y + (aurora ? .16f : .058f), .065f, c);
+                }
             }
             if (look.decal != 0)
             {

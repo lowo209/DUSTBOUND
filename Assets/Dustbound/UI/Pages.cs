@@ -292,7 +292,7 @@ namespace Dustbound
 
         // Standing start on a dry, level road. Recorded from the stock physics
         // tests in AgentScripts/Handling.cs, separate from fitted performance parts.
-        static readonly string[] Hundred = { "5.33", "4.45", "3.92", "3.57", "3.52", "2.70" };
+        static readonly string[] Hundred = { "5.33", "4.45", "3.92", "3.57", "3.52", "2.70", "3.51", "3.31" };
 
         void Garage()
         {
@@ -302,9 +302,10 @@ namespace Dustbound
             if (g.page == Page.Garage)
             {
                 Title("GARAGE");
-                Row("Vehicle   " + (g.preview + 1) + " / 6", carName, y, true, 73);
-                string choose = g.isOwned
-                    ? (g.preview == c.selected ? "SELECTED" : "SELECT CAR")
+                Row("Vehicle   " + (g.preview + 1) + " / " + Career.Fleet, carName, y, true, 73);
+                string choose =
+                    g.isOwned ? (g.preview == c.selected ? "SELECTED" : "SELECT CAR")
+                    : g.preview >= 6 ? "SECRET    /    " + (g.preview == 6 ? "COPPER SANDS" : "FROSTLINE")
                     : "UNLOCK    /    " + car.price.ToString("N0") + " CR";
                 Action(choose, y + 93, -1, rowWidth - 16);
                 Action("CUSTOMIZE", y + 181, -1, rowWidth - 16);
@@ -338,15 +339,9 @@ namespace Dustbound
                 }
                 if (custom >= 0)
                 {
-                    string info =
-                        focus == 0 && custom >= 7
-                            ? "Challenge reward    /    "
-                                + Career.Titles[
-                                    custom == 7 ? 5
-                                    : custom == 8 ? 1
-                                    : 3
-                                ]
-                            : "Select to unlock    /    " + Price(focus) + " CR";
+                    string info = Special(focus, custom) is string goal
+                        ? "Reward    /    " + goal
+                        : "Select to unlock    /    " + Price(focus) + " CR";
                     Label(info, L + 4, 923, 25, amber);
                 }
                 else

@@ -39,6 +39,8 @@ namespace Dustbound
     [Serializable]
     public sealed class Career
     {
+        public const int Fleet = 8;
+        public Championship journey;
         public int version = 1,
             selected,
             garage = 1,
@@ -57,9 +59,9 @@ namespace Dustbound
             endless;
         public float fastest,
             longest;
-        public double[] driven = new double[6],
+        public double[] driven = new double[Fleet],
             regions = new double[5];
-        public Outfit[] outfits = new Outfit[6];
+        public Outfit[] outfits = new Outfit[Fleet];
         public List<Record> records = new List<Record>();
         public Preferences options = new Preferences();
         public Itinerary route = new Itinerary();
@@ -160,6 +162,8 @@ namespace Dustbound
         {
             string key =
                 $"{plan.seed}.{(int)plan.profile}.{(int)plan.start}.{(int)plan.weather}.{(plan.tour ? 1 : 0)}";
+            if (plan.card != null)
+                return $"tour.{plan.card.region}.{plan.card.node}.{key}";
             // v0.1 courses were run without hazards. Their personal bests and
             // replay filenames remain valid on the original course.
             return plan.events == EventDensity.Off ? key : key + ".e" + (int)plan.events;
@@ -193,10 +197,10 @@ namespace Dustbound
 
         public static Career Fresh()
         {
-            var c = new Career();
-            int[] paints =  { 0, 3, 2, 1, 3, 2 },
-                liveries =  { 1, 1, 2, 3, 1, 4 };
-            for (int i = 0; i < 6; i++)
+            var c = new Career { journey = Championship.New(Guid.NewGuid().GetHashCode()) };
+            int[] paints =  { 0, 3, 2, 1, 3, 2, 1, 2 },
+                liveries =  { 1, 1, 2, 3, 1, 4, 3, 4 };
+            for (int i = 0; i < Fleet; i++)
                 c.outfits[i] = new Outfit
                 {
                     paint = paints[i],
@@ -218,19 +222,33 @@ namespace Dustbound
 
         static bool Valid(Career c)
         {
+            if (c != null && c.version == 1 && c.outfits?.Length == 6 && c.driven?.Length == 6)
+            {
+                // Preserve every original slot. Only the two secret chassis are new.
+                var defaults = Fresh();
+                Array.Resize(ref c.outfits, Fleet);
+                Array.Resize(ref c.driven, Fleet);
+                for (int i = 6; i < Fleet; i++)
+                    c.outfits[i] = defaults.outfits[i];
+                c.garage &= 63;
+            }
             if (
                 c == null
                 || c.version != 1
-                || c.outfits?.Length != 6
-                || c.driven?.Length != 6
+                || c.outfits?.Length != Fleet
+                || c.driven?.Length != Fleet
                 || c.regions?.Length != 5
                 || c.selected < 0
-                || c.selected > 5
+                || c.selected >= Fleet
                 || !c.Own(c.selected)
                 || c.options == null
                 || c.route == null
                 || c.records == null
             )
+                return false;
+            if (c.journey == null || c.journey.root == 0)
+                c.journey = Championship.New(Guid.NewGuid().GetHashCode());
+            if (!c.journey.Valid())
                 return false;
             foreach (var r in c.records)
                 if (

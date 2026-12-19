@@ -214,6 +214,54 @@ MonoBehaviour:
     damper: 23
     travel: 0.16
     balance: 0.98
+  - name: KESTREL R
+    category: Homologation coupe
+    character: Featherweight with a playful rear axle
+    drive: 1
+    price: 0
+    mass: 943
+    hp: 290
+    launch: 10.32
+    vmax: 225
+    boost: 0.21
+    frontSplit: 0
+    wheelbase: 2.38
+    track: 1.64
+    radius: 0.323
+    length: 4.14
+    height: 1.27
+    steer: 37
+    response: 4.13
+    grip: 1.08
+    rearBite: 1.09
+    spring: 245
+    damper: 21
+    travel: 0.2
+    balance: 1.03
+  - name: LYNX 4
+    category: Expedition wagon
+    character: Stable four-wheel drive and long travel
+    drive: 2
+    price: 0
+    mass: 1280
+    hp: 326
+    launch: 10.82
+    vmax: 223
+    boost: 0.15
+    frontSplit: 0.46
+    wheelbase: 2.7
+    track: 1.69
+    radius: 0.374
+    length: 4.42
+    height: 1.55
+    steer: 34
+    response: 3.8
+    grip: 1.12
+    rearBite: 1.045
+    spring: 192
+    damper: 19
+    travel: 0.24
+    balance: 0.98
   yawControl: 1
   brakeStrength: 15
   handbrakeBite: 9.8

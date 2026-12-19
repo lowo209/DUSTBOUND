@@ -39,7 +39,7 @@ namespace Dustbound
                 var bottomP = Vector3.Lerp(a, f, mid);
                 var topP = Vector3.Lerp(e, d, mid);
                 Bar(bottomP, topP, .049f, black);
-                if (kind == 2 || kind == 0)
+                if (kind == 2 || kind == 0 || kind == 7)
                     Bar(bottomP + Vector3.forward * .046f, topP + Vector3.forward * .046f, .025f, body, 4);
                 // Mirrors on short stems.
                 var mount = Vector3.Lerp(f, a, .074f) + Vector3.up * .067f;
@@ -98,6 +98,28 @@ namespace Dustbound
                 int rib = b.Count;
                 Box(.452f * j, deck + .016f, (zD + front) * .5f, .014f, .016f, front - zD - .067f, body * .72f);
                 Mark(Part.Hood, rib);
+            }
+            if (look.pattern >= 5)
+            {
+                for (int j = -1; j <= 1; j++)
+                {
+                    var colour =
+                        look.pattern == 5 ? (j == 0 ? cream : Hex(0xd43031))
+                        : j == 0 ? Hex(0x86ffc2)
+                        : Hex(0x17a7b3);
+                    Box(.32f + j * .094f, top + .006f, midZ, .092f, .009f, zC - zB + .095f, colour);
+                    int start = b.Count;
+                    Box(
+                        .32f + j * .094f,
+                        deck + .026f,
+                        (zD + front) * .5f - .023f,
+                        .092f,
+                        .009f,
+                        front - zD - .066f,
+                        colour
+                    );
+                    Mark(Part.Hood, start);
+                }
             }
             if (look.pattern == 2 || look.pattern == 3)
             {
@@ -177,7 +199,7 @@ namespace Dustbound
             for (int s = -1; s <= 1; s += 2)
             {
                 int lamp = b.Count;
-                if (kind == 1 || kind == 4)
+                if (kind == 1 || kind == 4 || kind == 6)
                     for (int n = 0; n < 2; n++)
                     {
                         var p = V((w - .17f - .199f * n) * s, y - .122f, z + .071f);
@@ -410,10 +432,45 @@ namespace Dustbound
                     for (int j = 0; j < 4; j++)
                         Box(side * (width + .072f), deck - .081f - j * .051f, -.639f, .025f, .027f, .18f, black);
                 }
+            if (kind == 6)
+            {
+                // Short fastback with rear louvers, a single tail band and side scoops.
+                for (int j = 0; j < 6; j++)
+                {
+                    float t = (j + 1) / 7f;
+                    Box(
+                        0,
+                        Lerp(deck, top, t) + .04f,
+                        model.length * Lerp(rearGlass[kind], rearRoof[kind], t),
+                        width * 1.41f,
+                        .027f,
+                        .082f,
+                        black
+                    );
+                }
+                Box(0, deck - .16f, back - .032f, width * 1.62f, .052f, .033f, red, 7);
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    Box(s * (width + .018f), deck - .134f, -.864f, .056f, .199f, .34f, black);
+                    Box(s * (width + .066f), deck - .05f, -.868f, .076f, .046f, .373f, alternate, 4);
+                }
+            }
+            if (kind == 7)
+            {
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    Box(s * .526f, top + .053f, -.411f, .052f, .061f, 1.96f, black);
+                    Box(0, top + .11f, -.414f + s * .62f, 1.33f, .067f, .054f, steel);
+                }
+                Box(0, top + .175f, .206f, 1.06f, .104f, .114f, rubber);
+                for (int j = -4; j <= 4; j++)
+                    Box(j * .109f, top + .175f, .269f, .088f, .063f, .014f, cream, 6);
+                Box(0, deck - .155f, back - .13f, 1.33f, .105f, .126f, steel);
+            }
             if (look.spoiler == 0)
                 return;
             int wing = b.Count;
-            bool upper = kind == 0 || kind == 3 || kind == 4;
+            bool upper = kind == 0 || kind == 3 || kind == 4 || kind == 7;
             float z = upper ? rearRoof[kind] * model.length - .13f : back + .117f;
             float y = upper ? top + .051f : deck + .149f;
             bool race = look.spoiler == 2;
@@ -470,6 +527,8 @@ namespace Dustbound
                 look.wheel == 0 ? 8
                 : look.wheel == 1 ? 13
                 : look.wheel == 2 ? 9
+                : look.wheel == 4 ? 6
+                : look.wheel == 5 ? 10
                 : 5;
             for (int k = 0; k < spokes; k++)
             {
@@ -484,17 +543,31 @@ namespace Dustbound
                     b.finish = 4;
                     b.Box(
                         c,
-                        V(.024f, rimR * .79f, look.wheel == 0 ? .046f : .029f),
+                        V(
+                            .024f,
+                            rimR * .79f,
+                            look.wheel == 4 ? .079f
+                                : look.wheel == 0 ? .046f
+                                : .029f
+                        ),
                         look.Rim,
                         q
                             * Quaternion.Euler(
-                                look.wheel == 1 ? 24
+                                look.wheel == 5 ? -33
+                                    : look.wheel == 1 ? 24
                                     : look.wheel == 3 ? 17
                                     : 0,
                                 0,
                                 0
                             )
                     );
+                    if (look.wheel == 5)
+                        b.Box(
+                            c + axis * .013f,
+                            V(.016f, rimR * .398f, .026f),
+                            accent,
+                            q * Quaternion.Euler(12, 0, 0)
+                        );
                     if (look.wheel == 3)
                         b.Box(c, V(.024f, rimR * .79f, .029f), look.Rim, q * Quaternion.Euler(-17, 0, 0));
                 }

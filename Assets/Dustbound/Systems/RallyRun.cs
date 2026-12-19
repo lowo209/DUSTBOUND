@@ -49,6 +49,8 @@ namespace Dustbound
         public int Total => RoundToInt(points + bonus + style);
         public int Earned => career.earned - startFunds;
         public int blink;
+        public int stageCredit;
+        public string prize;
         public string note;
         public float noteTime;
         public const int DriftSeconds = 90;
@@ -268,6 +270,8 @@ namespace Dustbound
                         crashes == 0 && recoveries == 0 && gates == 4
                     );
                     career.Earn(160 + medal * 155);
+                    if (plan.card != null)
+                        stageCredit = career.journey.Finish(career, plan.card, out prize);
                 }
                 else
                 {

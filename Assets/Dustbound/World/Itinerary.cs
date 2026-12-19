@@ -7,6 +7,7 @@ namespace Dustbound
     [Serializable]
     public sealed class Itinerary
     {
+        [NonSerialized] public StageCard card;
         public int seed = 4317;
         public Route profile = Route.Rally;
         public Biome start = Biome.Forest;

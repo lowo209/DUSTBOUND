@@ -319,7 +319,7 @@ namespace Dustbound
                         case 2:
                             do
                             {
-                                g.preview = Loop(g.preview + dx, 6);
+                                g.preview = Loop(g.preview + dx, Career.Fleet);
                             } while (!c.Own(g.preview));
                             c.selected = g.preview;
                             g.Preview();
@@ -369,12 +369,21 @@ namespace Dustbound
                 case Page.Garage:
                     if (id == 0)
                     {
-                        g.preview = Loop(g.preview + dx, 6);
+                        g.preview = Loop(g.preview + dx, Career.Fleet);
                         g.Preview();
                         return;
                     }
                     if (id == 1)
                     {
+                        if (!g.isOwned && g.preview >= 6)
+                        {
+                            g.Say(
+                                g.preview == 6
+                                    ? "Win the Copper Sands secret stage"
+                                    : "Win the Frostline secret stage"
+                            );
+                            return;
+                        }
                         if (!g.isOwned && !c.Buy(g.machine.price))
                         {
                             g.Say("Earn more credits on the road");
@@ -603,14 +612,28 @@ namespace Dustbound
             : id == 2 ? 255
             : 325;
 
+        static string Special(int id, int item) =>
+            (id, item) switch
+            {
+                (0, 7) => Career.Titles[5],
+                (0, 8) => Career.Titles[1],
+                (0, 9) => Career.Titles[3],
+                (0, 10) => "Win the Triple Crown",
+                (2, 4) => "Cedar Valley secret",
+                (2, 5) => "The Traverse secret",
+                (5, 5) => "Sunfields secret",
+                (5, 6) => "High Pass secret",
+                _ => null,
+            };
+
         void PaintAction(int dx, bool confirm)
         {
             int id = focus;
             if (confirm && custom >= 0)
             {
-                if (id == 0 && custom >= 7)
+                if (Special(id, custom) != null)
                 {
-                    g.Say("Complete the matching challenge");
+                    g.Say(Special(id, custom));
                     return;
                 }
                 if (!c.Buy(Price(id)))
