@@ -178,6 +178,11 @@ Shader "Dustbound/Enamel"
                 if(type>5.5&&type<6.5) color=c*2.7;
                 if(type>6.5&&type<7.5) color=c*(.77+_Stop*4);
                 if(type>7.5 && type<8.5) color=c;
+                if(type>8.1 && type<8.4) {
+                    float2 race=float2(f.world.z*.055,(f.world.y+_Time.y*19)*.029);
+                    float fall=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,race).r;
+                    color=lerp(color,half3(.94,1,1),smoothstep(.42,.82,fall)*.57);
+                }
                 if(type==12) color=lerp(float3(.12,2.5,.87),float3(2.6,.15,.035),_DBReady);
                 // Overhead spans may be between the raised chase camera and the roof.
                 if(((type>8.5 && type<9.5)||type==12) && _WorldSpaceCameraPos.y-_DBCar.y>3.32) {

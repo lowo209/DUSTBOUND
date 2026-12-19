@@ -48,6 +48,9 @@ namespace Dustbound
         int bent;
         public int Count => items.Count;
         public int Broken { get; private set; }
+
+        // Competition sites are bounded to 64 props. The full mask is idempotent.
+        public ulong Removed { get; private set; }
         public float Progress => progress;
 
         public struct Item
@@ -98,6 +101,7 @@ namespace Dustbound
             dirty = disturbed = false;
             progress = 0;
             Broken = bent = 0;
+            Removed = 0;
         }
 
         public void Show(bool state)
@@ -174,6 +178,7 @@ namespace Dustbound
             disturbed = false;
             progress = 0;
             Broken = bent = 0;
+            Removed = 0;
             Build();
         }
 
@@ -272,26 +277,54 @@ namespace Dustbound
 
         public void Step(DustGame game, Vector3 origin, Encounter site, float dt)
         {
-            var car = game.car;
-            Vector3 local = car.body.position - origin;
-            if (moving.Count > 0 && progress < 1)
-            {
-                // Commit the motion well before contact. Reversing never winds
-                // a tree back up, and pausing the physics clock freezes the site.
-                float t = InverseLerp(90, 23, site.at - game.loc.distance);
-                if (t > progress)
+            Advance(
+                game,
+                origin,
+                InverseLerp(90, 23, site.at - game.loc.distance),
+                site.at - game.loc.distance > 6
+            );
+            Interact(game, origin, game.car, dt);
+        }
+
+        public void Advance(DustGame game, Vector3 origin, float t, bool effects)
+        {
+            if (moving.Count == 0 || t <= progress)
+                return;
+            progress = Clamp01(t);
+            Pose(SmoothStep(0, 1, progress));
+            if (progress >= 1 && effects)
+                for (int j = 0; j < moving.Count; j++)
                 {
-                    progress = t;
-                    Pose(SmoothStep(0, 1, t));
-                    if (t >= 1 && site.at - game.loc.distance > 6)
-                        for (int j = 0; j < moving.Count; j++)
-                        {
-                            var item = items[moving[j]];
-                            if (item.prop == Prop.Scree || item.prop == Prop.Timber)
-                                game.Landing(origin + item.centre, item.prop == Prop.Timber);
-                        }
+                    var item = items[moving[j]];
+                    if (item.prop == Prop.Scree || item.prop == Prop.Timber)
+                        game.Landing(origin + item.centre, item.prop == Prop.Timber);
                 }
+            Upload();
+        }
+
+        public void RemoveShared(ulong mask)
+        {
+            ulong diff = mask & ~Removed;
+            if (diff == 0)
+                return;
+            for (int i = 0; i < items.Count && i < 64; i++)
+            {
+                if ((diff & (1UL << i)) == 0)
+                    continue;
+                var item = items[i];
+                item.gone = true;
+                Hide(item);
+                items[i] = item;
+                Removed |= 1UL << i;
+                disturbed = true;
+                Broken++;
             }
+            Upload();
+        }
+
+        public void Interact(DustGame game, Vector3 origin, RallyCar car, float dt, bool effects = true)
+        {
+            Vector3 local = car.body.position - origin;
             if (car.speed < .65f && bent == 0)
             {
                 Upload();
@@ -335,38 +368,43 @@ namespace Dustbound
                 {
                     item.gone = true;
                     Broken++;
+                    if (i < 64)
+                        Removed |= 1UL << i;
                     Hide(item);
                     var away = Vector3.ProjectOnPlane(world - (origin + hit), Vector3.up).normalized;
                     var launch =
                         velocity * .36f
                         + away * Min(car.speed * .23f, 4.2f)
                         + Vector3.up * Clamp(car.speed * .24f, 1.3f, 6.8f);
-                    if (item.Response == Reaction.Move || item.prop == Prop.Sign || item.prop == Prop.Marker)
-                        game.pieces.Part(
-                            art,
-                            item.first,
-                            item.end,
-                            item.centre,
-                            world,
-                            Quaternion.identity,
-                            launch,
-                            Clamp(Min(item.half.x, item.half.z), .075f, .44f)
-                        );
-                    else
+                    if (effects)
                     {
-                        bool timber = item.prop == Prop.Timber;
-                        game.pieces.Chips(
-                            origin + hit,
-                            launch,
-                            timber ? Hex(0x825131)
-                                : item.prop == Prop.Cactus ? Hex(0x458456)
-                                : Hex(0xc3854a),
-                            car.speed > 12 ? 5
-                                : car.speed > 3 ? 3
-                                : 2,
-                            timber ? 1.26f : .71f,
-                            true
-                        );
+                        if (item.Response == Reaction.Move || item.prop == Prop.Sign || item.prop == Prop.Marker)
+                            game.pieces.Part(
+                                art,
+                                item.first,
+                                item.end,
+                                item.centre,
+                                world,
+                                Quaternion.identity,
+                                launch,
+                                Clamp(Min(item.half.x, item.half.z), .075f, .44f)
+                            );
+                        else
+                        {
+                            bool timber = item.prop == Prop.Timber;
+                            game.pieces.Chips(
+                                origin + hit,
+                                launch,
+                                timber ? Hex(0x825131)
+                                    : item.prop == Prop.Cactus ? Hex(0x458456)
+                                    : Hex(0xc3854a),
+                                car.speed > 12 ? 5
+                                    : car.speed > 3 ? 3
+                                    : 2,
+                                timber ? 1.26f : .71f,
+                                true
+                            );
+                        }
                     }
                     float loss = item.prop switch
                     {
@@ -378,10 +416,14 @@ namespace Dustbound
                         _ => .006f,
                     };
                     float kick = Min(car.speed * loss, 10);
-                    car.body.AddForce(-travel * kick, ForceMode.VelocityChange);
-                    if (kick >= 1.6f)
-                        car.Impact(origin + hit, -travel, kick, true);
-                    game.Disturb(item.prop, origin + hit, velocity);
+                    if (!car.body.isKinematic)
+                    {
+                        car.body.AddForce(-travel * kick, ForceMode.VelocityChange);
+                        if (kick >= 1.6f)
+                            car.Impact(origin + hit, -travel, kick, true);
+                    }
+                    if (effects)
+                        game.Disturb(item.prop, origin + hit, velocity);
                 }
                 disturbed = true;
                 items[i] = item;

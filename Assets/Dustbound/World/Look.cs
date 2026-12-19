@@ -107,7 +107,7 @@ namespace Dustbound
             Application.targetFrameRate = limit == 1 ? -1 : limit;
         }
 
-        public void Set(Itinerary plan, float distance, bool studio = false)
+        public void Set(Itinerary plan, float distance, bool studio = false, bool panorama = false)
         {
             float skyCover = 0,
                 mist = 0;
@@ -198,7 +198,13 @@ namespace Dustbound
                 new Color(.48f, .55f, .66f),
                 skyCover
             );
-            float density = Lerp(high ? .004f : .00255f, .022f, mist);
+            float density = Lerp(
+                high ? .004f
+                    : panorama ? .00162f
+                    : .00255f,
+                .022f,
+                mist
+            );
             if (studio)
             {
                 fill = new Color(.53f, .62f, .72f);
