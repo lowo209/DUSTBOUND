@@ -20,6 +20,7 @@ namespace Dustbound
         Results,
         Photo,
         Tour,
+        Grid,
     }
 
     public sealed partial class DustGame : MonoBehaviour
@@ -208,6 +209,12 @@ namespace Dustbound
 
         void Background()
         {
+            if (AtGrid)
+            {
+                PrepareVista();
+                return;
+            }
+            ClearVista();
             road.Hide(InBay);
             hills.Hide(InBay);
             bay.Show(InBay);
@@ -245,7 +252,7 @@ namespace Dustbound
                 rig.BeginPhoto();
                 visible = true;
             }
-            if (to == Page.Home || to == Page.Play || to == Page.Tour)
+            if (to == Page.Home || to == Page.Play || to == Page.Tour || to == Page.Grid)
             {
                 if (InRun)
                     Leave();
@@ -453,6 +460,13 @@ namespace Dustbound
         {
             switch (page)
             {
+                case Page.Grid:
+                    Save();
+                    Switch(Page.Home, 3);
+                    break;
+                case Page.Results when race != null:
+                    Switch(Page.Grid);
+                    break;
                 case Page.Tour:
                     Switch(Page.Home, 2);
                     break;
@@ -483,7 +497,7 @@ namespace Dustbound
                     break;
                 case Page.Settings:
                     Save();
-                    Switch(InRun ? Page.Pause : Page.Home, 4);
+                    Switch(InRun ? Page.Pause : Page.Home, InRun ? 3 : 5);
                     break;
                 case Page.Play:
                     Save();
@@ -494,7 +508,7 @@ namespace Dustbound
                     Switch(Page.Home, 1);
                     break;
                 case Page.Challenges:
-                    Switch(Page.Home, 3);
+                    Switch(Page.Home, 4);
                     break;
                 default:
                     Switch(Page.Home);
@@ -708,7 +722,7 @@ namespace Dustbound
 
         void LateUpdate()
         {
-            if (!InBay && refresh <= 0 && race == null)
+            if (!InBay && refresh <= 0 && race == null && !AtGrid)
                 road.Decorate(InRun ? car.transform.position : Vector3.zero, prefs.quality);
             if (InRun)
             {
@@ -716,6 +730,8 @@ namespace Dustbound
                 {
                     if (page == Page.Race)
                         ShowGrid();
+                    else if (page == Page.Results)
+                        ResultsCamera();
                 }
                 else if (page == Page.Race)
                 {
@@ -734,6 +750,8 @@ namespace Dustbound
                     }
                 }
             }
+            else if (AtGrid)
+                PreviewVista();
             else
             {
                 solar += Time.unscaledDeltaTime;
@@ -782,6 +800,7 @@ namespace Dustbound
             Time.timeScale = 1;
             Cursor.visible = true;
             EndHeat();
+            ClearVista();
             reference?.Dispose();
             sounds?.Release();
             spray?.Release();

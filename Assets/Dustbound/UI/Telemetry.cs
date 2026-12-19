@@ -85,6 +85,11 @@ namespace Dustbound
 
         void Hud()
         {
+            if (g.race != null && g.race.seconds < -1.02f)
+            {
+                GridIntro();
+                return;
+            }
             var car = g.car;
             var run = g.run;
             var where = g.loc;
@@ -161,6 +166,11 @@ namespace Dustbound
                     2
                 );
             }
+            if (g.race != null)
+            {
+                RaceHUD();
+                return;
+            }
             art.Rect(59, 55, 315, 91, A(night, .82f), 17);
             art.Rect(59, 55, 6, 91, vermilion, 17);
             Label(
@@ -172,8 +182,6 @@ namespace Dustbound
                 20,
                 steel
             );
-            if (g.race != null)
-                return;
             string distance = run.Timed
                 ? null
                 : kilometres.Show((int)System.Math.Round(run.metres / 10), static v =>

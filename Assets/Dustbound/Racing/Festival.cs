@@ -212,8 +212,62 @@ namespace Dustbound
             }
         }
 
+        public void Podium(bool third)
+        {
+            var p = road.Main(road.finish + 84).p;
+            for (int i = 0; i < 3; i++)
+            {
+                int side =
+                    i == 0 ? 0
+                    : i == 1 ? 1
+                    : -1;
+                float high =
+                    i == 0 ? 1.31f
+                    : i == 1 ? .76f
+                    : .34f;
+                var point = p + new Vector3(side * 4.68f, 0, i == 0 ? 0 : -.74f);
+                var colour =
+                    i == 0 ? Sunburst
+                    : i == 1 ? Alloy
+                    : Hex(0xc67241);
+                if (i == 2 && !third)
+                    colour = Steel;
+                b.Box(point + up * (high * .5f - .06f), new(4.63f, high + .12f, 6.78f), Steel);
+                b.Box(point + up * (high - .091f), new(4.66f, .18f, 6.83f), colour);
+                for (int sign = -1; sign <= 1; sign += 2)
+                    b.Box(point + new Vector3(sign * 1.6f, high * .45f, 3.407f), new(.94f, .18f, .051f), colour);
+            }
+            b.Box(p + new Vector3(0, 1.08f, -5.5f), new(18, 3.21f, .31f), InkBlue);
+            for (int i = -15; i <= 15; i++)
+            for (int n = 0; n < 3; n++)
+                b.Box(
+                    p + new Vector3(i * .55f, 1.07f + n * .55f, -5.271f),
+                    new(.55f, .55f, .08f),
+                    (i + n) % 2 == 0 ? Alloy : Steel
+                );
+            for (int side = -1; side <= 1; side += 2)
+            for (int i = 0; i < 4; i++)
+            {
+                var pole = p + new Vector3(side * (4 + i * 1.72f), 0, -6 - i * .47f);
+                b.Box(pole + up * 4, new(.14f, 8.35f, .14f), Steel);
+                int start = b.Count;
+                b.Box(pole + up * 5 + Vector3.right * .69f, new(1.43f, 6, .1f), i % 2 == 0 ? signal : Steel);
+                for (int n = -1; n <= 1; n++)
+                    b.Box(
+                        pole + new Vector3(.69f, 6 + n * .53f, .12f),
+                        new(1.07f, .27f, .1f),
+                        cream,
+                        Quaternion.Euler(0, 0, 22)
+                    );
+                b.Fabric(start, pole, Vector3.right);
+            }
+            Upload("Champagne terrace");
+        }
+
         void Landmarks()
         {
+            Village(0, false);
+            Village(road.finish, true);
             Overhead(0, false);
             Overhead(road.finish, true);
             Upload("Rally arches");

@@ -80,8 +80,9 @@ namespace Dustbound
             pitProgress = refresh = stuck = season = 0;
             rig.route = null;
             rig.jump = default;
-            run = new RallyRun(career, plan, preview) { ready = true };
+            run = new RallyRun(career, plan, preview) { ready = true, previousBest = TrackBest };
             race = new RaceHeat(this, grid, local, format, difficulty, heat, online);
+            rig.circuit = race.track;
             car = race.me.car;
             shell = race.me.shell;
             car.Hit += run.Impact;
@@ -109,6 +110,7 @@ namespace Dustbound
             race.Release();
             race = null;
             rig.jump = default;
+            rig.circuit = null;
             rig.route = road;
             car = null;
             shell = null;
@@ -132,7 +134,22 @@ namespace Dustbound
                     + (pilot.landed ? 65 : 0)
                     + (race.mode == RaceMode.Chaos ? 65 : 0);
                 career.Earn(award);
+                career.races++;
+                if (pilot.place == 1)
+                    career.wins++;
+                if (
+                    race.mode == RaceMode.TimeAttack
+                    && (
+                        run.previousBest <= 0
+                        || RallyRun.Hundredths(run.seconds) < RallyRun.Hundredths(run.previousBest)
+                    )
+                )
+                {
+                    run.personalBest = true;
+                    career.summitBest = run.seconds;
+                }
                 Switch(Page.Results);
+                ArrangePodium();
                 Save();
             }
         }
@@ -141,9 +158,7 @@ namespace Dustbound
         {
             race.Animate();
             pieces.Step(Time.deltaTime);
-            rig.location = loc;
-            rig.jump = race.me.line == Fork.Jump ? race.track.jump : default;
-            rig.Follow(car, Time.deltaTime);
+            GridCamera();
         }
     }
 }

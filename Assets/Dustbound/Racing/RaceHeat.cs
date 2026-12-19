@@ -46,8 +46,8 @@ namespace Dustbound
             round = restart;
             Online = online;
             contact = mode != RaceMode.TimeAttack && !online;
-            track = new SummitDivide();
-            scenery = new CourseArt(track, game.lightRig);
+            scenery = game.TakeVenue();
+            track = scenery.road;
             events = new RaceEvents(scenery, game.lightRig, mode);
             grid = new Racer[seats.Length];
             order = new Racer[seats.Length];

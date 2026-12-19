@@ -15,6 +15,8 @@ namespace Dustbound
                 DrawMap();
             else if (g.page == Page.Race)
                 Hud();
+            else if (g.page == Page.Results && g.race != null)
+                Standings();
             else if (g.page == Page.Photo)
             {
                 if (g.noticeTime > 0)
@@ -72,6 +74,9 @@ namespace Dustbound
                 {
                     case Page.Home:
                         Home();
+                        break;
+                    case Page.Grid:
+                        GridSetup();
                         break;
                     case Page.Play:
                         DriveSetup();
@@ -154,21 +159,28 @@ namespace Dustbound
 
         void Home()
         {
-            float baseY = H * .143f;
+            float baseY = H * .095f;
             ink.Mark(L, baseY, 1);
             Label("A R C A D E    /    R A L L Y", L + 90, baseY + 24, 21, paper);
             Label("DUSTBOUND", L - 8, baseY + 130, 155, paper, 1);
             art.Rect(L, baseY + 232, 64, 5, vermilion, 3);
-            float y = baseY + 295;
+            float y = baseY + 276;
             for (int i = 0; i < HomeItems.Length; i++)
                 Action(
                     HomeItems[i],
-                    y + i * 78,
-                    i == 2 ? 8
-                        : i > 2 ? i - 1
-                        : i,
-                    482,
-                    70
+                    y + i * 72,
+                    i switch
+                    {
+                        0 => 0,
+                        1 => 1,
+                        2 => 8,
+                        3 => 9,
+                        4 => 2,
+                        5 => 3,
+                        _ => 4,
+                    },
+                    535,
+                    65
                 );
             CarTag();
         }
@@ -545,7 +557,10 @@ namespace Dustbound
             {
                 Title("PAUSED");
                 Label(
-                    Caps(Modes[(int)plan.mode]) + "    /    " + (run.metres / 1000).ToString("F2") + " KM",
+                    (g.race != null ? Caps(Formats[(int)g.race.mode]) : Caps(Modes[(int)plan.mode]))
+                        + "    /    "
+                        + (run.metres / 1000).ToString("F2")
+                        + " KM",
                     L,
                     277,
                     25,
@@ -556,7 +571,12 @@ namespace Dustbound
                 Action("PHOTO MODE", 534);
                 Action("SETTINGS", 623);
                 Action(g.prefs.damage ? "REPAIR & WASH" : "WASH CAR", 712);
-                Action(g.OnTour ? "REGION MAP" : "MAIN MENU", 801);
+                Action(
+                    g.race != null ? "RACE SETUP"
+                        : g.OnTour ? "REGION MAP"
+                        : "MAIN MENU",
+                    801
+                );
                 Label("+" + run.Earned.ToString("N0") + " CR    /    SAVED TO PROFILE", L + 4, 929, 21, amber);
             }
             else

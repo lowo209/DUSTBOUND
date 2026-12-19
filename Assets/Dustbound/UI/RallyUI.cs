@@ -33,7 +33,16 @@ namespace Dustbound
         static readonly string[] Rates = { "Standard", "Frequent", "Off", "Sparse" };
         static readonly string[] Levels = { "Performance", "Balanced", "High" };
         static readonly string[] Surfaces = { "ASPHALT", "GRAVEL", "DIRT", "SAND", "GRASS", "MUD", "SNOW" };
-        static readonly string[] HomeItems = { "PLAY", "GARAGE", "CAREER", "CHALLENGES", "SETTINGS", "QUIT" };
+        static readonly string[] HomeItems =
+        {
+            "PLAY",
+            "GARAGE",
+            "CAREER",
+            "SINGLE-PLAYER RACE",
+            "CHALLENGES",
+            "SETTINGS",
+            "QUIT",
+        };
         static readonly string[] PaintFields =
         {
             "Body paint",
@@ -297,6 +306,9 @@ namespace Dustbound
                 case Page.Tour:
                     TourAction(id, dx, confirm);
                     break;
+                case Page.Grid:
+                    SetupAction(id, dx);
+                    break;
                 case Page.Home:
                     if (id == 2)
                     {
@@ -309,8 +321,9 @@ namespace Dustbound
                             0 => Page.Play,
                             1 => Page.Garage,
                             2 => Page.Tour,
-                            3 => Page.Challenges,
-                            4 => Page.Settings,
+                            3 => Page.Grid,
+                            4 => Page.Challenges,
+                            5 => Page.Settings,
                             _ => Page.Quit,
                         }
                     );
@@ -526,12 +539,22 @@ namespace Dustbound
                         g.Switch(Page.Settings);
                     else if (id == 4)
                         g.Repair();
+                    else if (g.race != null)
+                        g.Switch(Page.Grid);
                     else if (g.OnTour)
                         g.Map(-1, plan.card.node);
                     else
                         g.Switch(Page.Home);
                     break;
                 case Page.Results:
+                    if (g.race != null)
+                    {
+                        if (id == 0)
+                            g.Rematch();
+                        else
+                            g.Switch(id == 1 ? Page.Grid : Page.Home);
+                        break;
+                    }
                     if (g.OnTour)
                     {
                         if (id == 0)

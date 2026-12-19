@@ -18,6 +18,7 @@ namespace Dustbound
             gust,
             fx;
         readonly AudioSource[] tyres = new AudioSource[7];
+        readonly AudioSource[] rivals = new AudioSource[8];
         readonly AudioClip[] engines = new AudioClip[12];
         readonly AudioClip click,
             select,
@@ -149,6 +150,54 @@ namespace Dustbound
         public void Crash(float strength) =>
             fx.PlayOneShot(impact, prefs.effects * Clamp(strength * .074f, .17f, .94f));
 
+        static int Bank(int id) =>
+            id switch
+            {
+                6 => 3,
+                7 => 2,
+                _ => id,
+            };
+
+        void Field(RaceHeat race, float gain, float t)
+        {
+            for (int i = 0; i < rivals.Length; i++)
+            {
+                var voice = rivals[i];
+                var who = race != null && i < race.Count ? race.grid[i] : null;
+                float mix = 0;
+                if (gain > 0 && who != null && !who.local && who.Racing)
+                {
+                    var car = who.car;
+                    var delta = car.transform.position - race.me.car.transform.position;
+                    float distance = delta.magnitude;
+                    if (distance < 56)
+                    {
+                        if (voice == null)
+                            rivals[i] = voice = Voice("Rival " + i, null);
+                        int type = Bank(who.entry.model);
+                        var sound = engines[6 + type];
+                        if (voice.clip != sound)
+                            voice.clip = sound;
+                        if (!voice.isPlaying)
+                            voice.Play();
+                        voice.pitch = Lerp(voice.pitch, Clamp(car.rpm / PulseRate[type], .32f, 2.4f), t);
+                        voice.panStereo = Lerp(
+                            voice.panStereo,
+                            Vector3.Dot(race.me.car.transform.right, delta) / Max(7, distance) * .88f,
+                            t
+                        );
+                        float rolloff = 1 - SmoothStep(0, 1, distance / 56);
+                        mix = gain * rolloff * rolloff * Lerp(.038f, .137f, Abs(car.throttle));
+                    }
+                }
+                if (voice == null)
+                    continue;
+                voice.volume = Lerp(voice.volume, mix, t);
+                if (mix <= 0 && voice.volume < .001f && voice.isPlaying)
+                    voice.Stop();
+            }
+        }
+
         public void Update(DustGame game, float dt)
         {
             var car = game.car;
@@ -156,6 +205,7 @@ namespace Dustbound
             float t = 1 - Exp(-dt * 12);
             float gain = driving ? prefs.effects : 0;
             AudioListener.volume = prefs.volume;
+            Field(game.race, gain, t);
             if (last != game.page)
             {
                 if (game.page == Page.Results)
@@ -185,12 +235,7 @@ namespace Dustbound
                 amount[i] = 0;
             if (car && game.InRun)
             {
-                int bank = game.run.id switch
-                {
-                    6 => 3,
-                    7 => 2,
-                    _ => game.run.id,
-                };
+                int bank = Bank(game.run.id);
                 if (vehicle != bank)
                 {
                     vehicle = bank;

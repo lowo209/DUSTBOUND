@@ -22,6 +22,8 @@ namespace Dustbound
         int previousRig = -1;
         public float lookAhead = .64f;
         public Highway route;
+        public RaceTrack circuit;
+        public Fork line;
         public Flight jump;
         public Location location;
 
@@ -135,9 +137,13 @@ namespace Dustbound
             // Look a short way into a corner, without tethering the camera to the centreline.
             float activity = InverseLerp(2, 15, car.forward);
             float bias = 0;
-            if (route != null && activity > 0 && Abs(location.offset) < location.half + 2)
+            if ((route != null || circuit != null) && activity > 0 && Abs(location.offset) < location.half + 2)
             {
-                Vector3 ahead = route.Point(location.distance + Clamp(car.speed * .96f, 9, 38)) - location.p;
+                float station = location.distance + Clamp(car.speed * .96f, 9, 38);
+                Vector3 ahead =
+                    route != null
+                        ? route.Point(station) - location.p
+                        : circuit.Guide(station, line) - circuit.Guide(location.distance, line);
                 bias = Clamp(Vector3.Dot(Vector3.Cross(up, heading), ahead.normalized) * 4, -1.15f, 1.15f);
             }
             float steerBias = car.steer * .58f;

@@ -218,6 +218,48 @@ namespace Dustbound
             System.Array.Clear(carry, 0, 4);
         }
 
+        readonly float[] trail = new float[8];
+
+        // Nearby wheels feed a bounded share of the same pool. Keep dust
+        // translucent and low over the road so the next braking point stays visible.
+        void Field(RaceHeat race, float dt, float quality)
+        {
+            for (int i = 0; i < race.Count; i++)
+            {
+                var who = race.grid[i];
+                if (who.local || !who.Racing)
+                    continue;
+                var car = who.car;
+                if (
+                    car.speed < 6
+                    || car.planted < 1
+                    || (car.transform.position - race.me.car.transform.position).sqrMagnitude > 95 * 95
+                )
+                    continue;
+                var surface = race.track.Material(who.Distance, who.line);
+                float rate = surface == Surface.Asphalt ? InverseLerp(13, 38, Abs(car.angle)) * .46f : .81f;
+                trail[i] += rate * dt * quality * 24;
+                while (trail[i] >= 1)
+                {
+                    trail[i]--;
+                    int side = r.N(2) == 0 ? 1 : -1;
+                    var anchor = car.transform.TransformPoint(
+                        new Vector3(side * car.spec.track * .5f, .116f, -car.spec.wheelbase * .51f)
+                    );
+                    var tint = dirt[(int)surface];
+                    tint.a = .27f;
+                    Emit(
+                        dust,
+                        anchor,
+                        car.transform.right * (side * .76f) + Vector3.up * r.R(.41f, 1.14f),
+                        tint,
+                        r.R(.46f, 1.21f),
+                        r.R(.44f, .83f)
+                    );
+                }
+            }
+        }
+
         public void Step(DustGame g, float dt)
         {
             var car = g.car;
@@ -263,6 +305,8 @@ namespace Dustbound
             if (!racing || dt <= 0)
                 return;
             dt = Min(dt, .055f);
+            if (g.race != null)
+                Field(g.race, dt, quality);
             Air(g, dt, quality);
             Engine(car, dt, quality);
             bool changed = false;

@@ -50,6 +50,9 @@ namespace Dustbound
             stages,
             gold,
             cleanStages;
+        public float summitBest;
+        public int races,
+            wins;
         public int bestScore,
             bestDriftScore;
 
@@ -246,6 +249,8 @@ namespace Dustbound
                 || c.records == null
             )
                 return false;
+            if (!float.IsFinite(c.summitBest) || c.summitBest < 0)
+                c.summitBest = 0;
             if (c.journey == null || c.journey.root == 0)
                 c.journey = Championship.New(Guid.NewGuid().GetHashCode());
             if (!c.journey.Valid())

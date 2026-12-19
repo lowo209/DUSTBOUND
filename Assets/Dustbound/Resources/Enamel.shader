@@ -183,9 +183,9 @@ Shader "Dustbound/Enamel"
                     float fall=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,race).r;
                     color=lerp(color,half3(.94,1,1),smoothstep(.42,.82,fall)*.57);
                 }
-                if(type==12) color=lerp(float3(.12,2.5,.87),float3(2.6,.15,.035),_DBReady);
+                if(type>11.5 && type<12.5) color=lerp(float3(.12,2.5,.87),float3(2.6,.15,.035),_DBReady);
                 // Overhead spans may be between the raised chase camera and the roof.
-                if(((type>8.5 && type<9.5)||type==12) && _WorldSpaceCameraPos.y-_DBCar.y>3.32) {
+                if(((type>8.5 && type<9.5)||(type>11.5 && type<12.5)) && _WorldSpaceCameraPos.y-_DBCar.y>3.32) {
                     float depth=dot(f.world.xz-_DBCar.xz,normalize(_WorldSpaceCameraPos.xz-_DBCar.xz));
                     clip(1.05-depth);
                 }

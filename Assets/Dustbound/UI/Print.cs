@@ -208,6 +208,13 @@ namespace Dustbound
                     L(5, -2, 5, -9);
                     L(-5, -9, 5, -9);
                     break;
+                case 9:
+                    L(-10, -13, -10, 13);
+                    for (int i = 0; i < 4; i++)
+                    for (int j = 0; j < 3; j++)
+                        if ((i + j) % 2 == 0)
+                            art.Rect(x + (-10 + i * 5.7f) * k, y + (-12 + j * 5.4f) * k, 5.8f * k, 5.6f * k, col);
+                    break;
                 case 8:
                     L(-13, 10, -3, -10);
                     L(-3, -10, 7, 10);

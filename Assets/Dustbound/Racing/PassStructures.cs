@@ -121,10 +121,10 @@ namespace Dustbound
                 var p = road.Main(road.jump.at + 16 + h * 32).p;
                 p.x += 39;
                 p.y = h == 0 ? 78 : 60;
-                b.Boulder(p - new Vector3(8, 51, 0), new(10.49f, 67, 25), Rock, 7);
-                b.Boulder(p - new Vector3(3, 7, 0), new(6.7f, 7.6f, 19), Rock, 7);
-                b.Boulder(p - new Vector3(8, 3, 11), new(8.5f, 12, 10), Rock * .84f, 6);
-                b.Boulder(p - new Vector3(9, 8, -12), new(10, 14, 9), Rock * .96f, 7);
+                b.Boulder(p - new Vector3(10, 51, 0), new(9.49f, 67, 25), Rock, 7);
+                b.Boulder(p - new Vector3(5, 7, 0), new(6.7f, 7.6f, 19), Rock, 7);
+                b.Boulder(p - new Vector3(10, 3, 11), new(8.5f, 12, 10), Rock * .84f, 6);
+                b.Boulder(p - new Vector3(12, 8, -12), new(10, 14, 9), Rock * .96f, 7);
                 for (int n = -5; n <= 5; n++)
                 {
                     float d = n * 1.98f;
