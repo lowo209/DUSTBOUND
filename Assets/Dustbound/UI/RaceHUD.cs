@@ -8,9 +8,11 @@ namespace Dustbound
     public sealed partial class RallyUI
     {
         readonly Vector2[] markers = new Vector2[8];
-        Readout<int> remaining;
+        Readout<int> gridSize,
+            graceSeconds;
+        string watched,
+            watching;
         Readout<(int, int)> mySpot;
-        Readout<int> signalDistance;
         readonly string[] lightText = { "GO", "1", "2", "3" };
 
         void GridIntro()
@@ -21,7 +23,15 @@ namespace Dustbound
             art.Rect(L, y, 10, 140, vermilion, 24);
             Label(FormatsLarge[(int)r.mode], L + 51, y + 19, 25, amber);
             Label("SUMMIT DIVIDE", L + 37, y + 83, 101, paper, 1);
-            Label("2.7 KM    /    " + Nos[r.Count - 1] + " CARS", W - L, H - 97, 30, paper, 0, 2);
+            Label(
+                gridSize.Show(r.Count, static n => "2.7 KM    /    " + Nos[n - 1] + " CARS"),
+                W - L,
+                H - 97,
+                30,
+                paper,
+                0,
+                2
+            );
             if (r.seconds >= -3)
                 Countdown();
         }
@@ -61,13 +71,10 @@ namespace Dustbound
                 2
             );
             art.Rect(50, 155, 327, 49, A(night, .71f), 9);
-            Label(
-                me.Finished ? "ACROSS THE LINE" : remaining.Show(left, static v => v + " M TO FINISH"),
-                74,
-                179,
-                21,
-                paper
-            );
+            if (me.Finished)
+                Label("ACROSS THE LINE", 74, 179, 21, paper);
+            else
+                FinishDistance(left, 74, 179, 21, paper);
             art.Rect(50, 204, 327, 6, A(night, .69f));
             art.Rect(50, 204, 327 * Clamp01(s / r.track.finish), 6, amber);
             int start = Clamp(me.place - 3, 0, Max(0, r.Count - 5));
@@ -96,13 +103,26 @@ namespace Dustbound
                     for (int i = 0; i < r.Count; i++)
                         if (r.order[i].Racing)
                         {
-                            title = "WATCHING    /    " + r.order[i].Name;
+                            if (watched != r.order[i].Name)
+                            {
+                                watched = r.order[i].Name;
+                                watching = "WATCHING    /    " + watched;
+                            }
+                            title = watching;
                             break;
                         }
                 }
                 art.Rect(W * .5f - 238, 55, 476, 70, A(night, .87f), 10);
                 Label(title, W * .5f - 201, 90, 22, paper);
-                Label(CeilToInt(Max(0, r.cutoff - r.seconds)) + " S", W * .5f + 208, 90, 28, amber, 1, 2);
+                Label(
+                    graceSeconds.Show(CeilToInt(Max(0, r.cutoff - r.seconds)), static v => v + " S"),
+                    W * .5f + 208,
+                    90,
+                    28,
+                    amber,
+                    1,
+                    2
+                );
                 if (me.Finished)
                     return;
             }
@@ -130,7 +150,7 @@ namespace Dustbound
                 Label(top, x + 34, 85, 32, paper, 1);
                 Label(bottom, x + 28, 126, 21, accent);
                 if (metres >= 0)
-                    Label(signalDistance.Show(metres, static v => v + " M"), x + 338, 85, 21, paper, 2, 2);
+                    Label(MarkerDistance(metres), x + 338, 85, 21, paper, 2, 2);
             }
             if (g.run.wrongWay > .65f)
                 Tile("WRONG WAY", "Turn around", vermilion);

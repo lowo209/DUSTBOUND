@@ -784,16 +784,7 @@ namespace Dustbound
                 float spread = Clamp01((view.aspect - 1.778f) / .61f);
                 float fitting = (1 + .72f * (machine.length / 3.74f - 1)) * Max(.91f, 1.7778f / view.aspect);
                 if (InBay)
-                    ServiceBay.Frame(
-                        view,
-                        podium,
-                        bay.angle,
-                        bay.pitch,
-                        8.48f * fitting * bay.distance,
-                        .668f - .02f * spread,
-                        .61f,
-                        34
-                    );
+                    bay.Showcase(view, podium, machine);
                 else
                 {
                     float angle = 183 + Sin(solar * .137f) * 6;

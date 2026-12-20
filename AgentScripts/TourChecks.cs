@@ -115,6 +115,8 @@ public static class TourChecks
                         j.Finish(c, card, out var duplicate) == card.reward / 4 && duplicate == null,
                         "Single issue"
                     );
+                    if (n == first || n == 7 - first - 1)
+                        Check(j.Next(r) == (n == first ? 3 : Boss), "Skip the other fork");
                     Check(n < 6 || !String.IsNullOrEmpty(reward), "Prize");
                 }
                 Check(j.Cleared(r) == 8 && j.Reshuffle(r), "Fresh routes");

@@ -139,13 +139,17 @@ namespace Dustbound
 
         public int Next(int r)
         {
-            for (int i = 0; i <= Boss; i++)
-            {
-                if (i == 2 && Done(r, 1) || i == 5 && Done(r, 4))
-                    continue;
-                if (Available(r, i) && !Done(r, i))
-                    return i;
-            }
+            // The other fork stays optional, whichever branch was taken.
+            if (!Done(r, 0))
+                return 0;
+            if (!Available(r, 3))
+                return 1;
+            if (!Done(r, 3))
+                return 3;
+            if (!Available(r, Boss))
+                return 4;
+            if (!Done(r, Boss))
+                return Boss;
             if (Found(r) && !Done(r, Secret))
                 return Secret;
             for (int i = 1; i <= 5; i++)

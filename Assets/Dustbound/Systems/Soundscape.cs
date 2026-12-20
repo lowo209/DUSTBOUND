@@ -47,6 +47,9 @@ namespace Dustbound
         Page last;
         readonly Preferences prefs;
 
+        // Batch players and automated editor runs should never use the speakers.
+        readonly bool silent = Application.isBatchMode;
+
         AudioClip Load(string name) => Resources.Load<AudioClip>("Sound/" + name);
 
         AudioSource Voice(string name, string clip)
@@ -69,6 +72,8 @@ namespace Dustbound
         public Soundscape(Preferences options)
         {
             prefs = options;
+            if (silent)
+                AudioListener.volume = 0;
             root = new GameObject("Rally radio");
             music = Voice("Wayward", "Wayward");
             coast = Voice("Exhaust", null);
@@ -204,7 +209,7 @@ namespace Dustbound
             bool driving = game.page == Page.Race;
             float t = 1 - Exp(-dt * 12);
             float gain = driving ? prefs.effects : 0;
-            AudioListener.volume = prefs.volume;
+            AudioListener.volume = silent ? 0f : prefs.volume;
             Field(game.race, gain, t);
             if (last != game.page)
             {

@@ -34,7 +34,55 @@ namespace Dustbound
             speeds = new string[401],
             tach = new string[1001],
             steps = new string[71],
-            fractions = new string[100];
+            fractions = new string[100],
+            metres = new string[221],
+            hundreds = new string[32],
+            lastDigits = new string[200];
+        string lastTier,
+            heading;
+        float digitScale,
+            digitWidth;
+        int digitSize,
+            lastHundreds;
+
+        string StageHeading(string tier)
+        {
+            if (tier != lastTier)
+            {
+                lastTier = tier;
+                heading = tier + "    /    CAREER";
+            }
+            return heading;
+        }
+
+        string MarkerDistance(int distance) => Dial(metres, distance, static v => v.ToString() + " M");
+
+        // Only the last two digits change each metre. Share the same 200
+        // padded and unpadded endings across all courses, including replays.
+        void FinishDistance(int distance, float x, float y, int size, Color colour)
+        {
+            int head = distance / 100;
+            if (head > 0)
+            {
+                Label(Dial(hundreds, head, static v => v.ToString()), x, y, size, colour);
+                if (lastHundreds != head || digitScale != ink.scale || digitSize != size)
+                {
+                    lastHundreds = head;
+                    digitWidth = ink.LastWidth;
+                    digitScale = ink.scale;
+                    digitSize = size;
+                }
+                x += digitWidth;
+            }
+            int ending = head == 0 ? distance : 100 + distance % 100;
+            Label(
+                Dial(lastDigits, ending, static v => (v % 100).ToString(v < 100 ? "D" : "D2") + " M TO FINISH"),
+                x,
+                y,
+                size,
+                colour
+            );
+        }
 
         static string Dial(string[] dial, int key, System.Func<int, string> format)
         {
@@ -50,7 +98,6 @@ namespace Dustbound
             time,
             score,
             kilometres,
-            toFinish,
             gateCount,
             gatesPassed,
             linked,
@@ -180,7 +227,7 @@ namespace Dustbound
             art.Rect(59, 55, 6, 91, vermilion, 17);
             Label(
                 g.OnTour
-                    ? plan.card.Tier + "    /    CAREER"
+                    ? StageHeading(plan.card.Tier)
                     : modeName.Show((int)plan.mode, static v => Caps(Modes[v])),
                 94,
                 79,
@@ -201,21 +248,21 @@ namespace Dustbound
             if (run.Timed || run.DriftMode || run.Endless)
             {
                 art.Rect(55, 152, 311, 49, A(night, .78f), 8);
-                Label(
-                    run.Timed
-                            ? toFinish.Show(Max(0, Itinerary.StageLength - (int)where.distance), static v =>
-                                v + " M TO FINISH"
-                            )
-                        : run.DriftMode ? total
-                        : comboDistance.Show(
-                            (RoundToInt(run.combo * 10), Max(0, run.sector * 500 - (int)where.distance)),
-                            static v => (v.Item1 / 10f).ToString("F1") + "×      /      " + v.Item2 + " M"
-                        ),
-                    83,
-                    176,
-                    23,
-                    run.DriftMode ? paper : amber
-                );
+                if (run.Timed)
+                    FinishDistance(Max(0, Itinerary.StageLength - (int)where.distance), 83, 176, 23, amber);
+                else
+                    Label(
+                        run.DriftMode
+                            ? total
+                            : comboDistance.Show(
+                                (RoundToInt(run.combo * 10), Max(0, run.sector * 500 - (int)where.distance)),
+                                static v => (v.Item1 / 10f).ToString("F1") + "×      /      " + v.Item2 + " M"
+                            ),
+                        83,
+                        176,
+                        23,
+                        run.DriftMode ? paper : amber
+                    );
                 if (run.Timed)
                 {
                     art.Rect(56, 205, 311, 5, A(night, .78f));

@@ -505,14 +505,17 @@ namespace Dustbound
             var axis = Vector3.right * side;
             float half = kind == 4 ? .164f : .118f,
                 rimR = radius * (kind == 4 ? .56f : .667f);
-            b.Tube(axis * (-half + .028f), axis * (half - .025f), radius, radius, rubber, 24);
+            // The off-road tyre's raised blocks must fit inside the same
+            // rolling radius used to place the hub against the floor.
+            float casing = kind == 4 ? radius - .019f : radius;
+            b.Tube(axis * (-half + .028f), axis * (half - .025f), casing, casing, rubber, 24);
             for (int s = -1; s <= 1; s += 2)
-                b.Tube(axis * (half - .026f) * s, axis * half * s, radius, radius * .924f, Hex(0x23252a), 24);
+                b.Tube(axis * (half - .026f) * s, axis * half * s, casing, casing * .924f, Hex(0x23252a), 24);
             if (kind == 4)
                 for (int i = 0; i < 22; i++)
                 {
                     var q = Quaternion.Euler(360f * i / 22, 0, 0);
-                    b.Box(q * Vector3.up * radius, V(.29f, .038f, .066f), rubber, q);
+                    b.Box(q * Vector3.up * casing, V(.29f, .038f, .066f), rubber, q);
                 }
             void Disk(float rad, float depth, Color c, int n = 20)
             {

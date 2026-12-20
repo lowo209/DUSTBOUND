@@ -32,6 +32,82 @@ public static class HudChecks
         return $"{count} matched, through {RallyRun.Clock(7200.01f)}.";
     }
 
+    // Run in a stationary boss stage, or at a paused point within an AI race
+    // (timeScale 0, page Race). Sample the distance and clock changing at 120 Hz.
+    public static string LiveCalls()
+    {
+        var g = UnityEngine.Object.FindAnyObjectByType<DustGame>();
+        if (!g || g.page != Page.Race || (!g.OnTour && g.race == null))
+            throw new InvalidOperationException("Run during a career stage or offline heat.");
+        var race = g.race;
+        var run = g.run;
+        float clock = run.seconds,
+            speed = g.car.speed,
+            seconds = race?.seconds ?? 0;
+        var old = g.loc;
+        var at = race == null ? old : race.me.loc;
+        var ready = run.ready;
+        var setter =
+            (Action<Location>)
+                typeof(DustGame).GetProperty("loc").GetSetMethod(true).CreateDelegate(typeof(Action<Location>), g);
+        var report = new StringBuilder();
+        void Draw(int frame, bool moving)
+        {
+            var current = at;
+            if (moving)
+            {
+                current.distance += frame / 4f;
+                g.car.speed = 29f + frame * .006f;
+                run.seconds = 39 + frame / 120f;
+                if (race != null)
+                    race.seconds = run.seconds;
+            }
+            if (race != null)
+                race.me.loc = current;
+            setter(current);
+            g.menus.Draw();
+        }
+        try
+        {
+            run.ready = false;
+            for (int i = 0; i < 20; i++)
+                Draw(0, false);
+            for (int pass = 0; pass < 3; pass++)
+            {
+                using var counter = ProfilerRecorder.StartNew(
+                    ProfilerCategory.Internal,
+                    "GC.Alloc",
+                    60000,
+                    ProfilerRecorderOptions.CollectOnlyOnCurrentThread
+                );
+                if (!counter.Valid)
+                    throw new Exception("GC.Alloc unavailable");
+                for (int i = 0; i < Frames; i++)
+                    Draw(i, pass > 0);
+                counter.Stop();
+                if (counter.Count >= counter.Capacity)
+                    throw new Exception("Too many samples");
+                report.AppendLine(
+                    $"{(race == null ? "Career" : "Summit")} {(pass == 0 ? "held" : pass == 1 ? "new numbers" : "repeat")}: {counter.Count} managed allocations in {Frames} draws"
+                );
+            }
+            return report.ToString();
+        }
+        finally
+        {
+            if (race != null)
+            {
+                race.me.loc = at;
+                race.seconds = seconds;
+            }
+            setter(old);
+            run.ready = ready;
+            run.seconds = clock;
+            g.car.speed = speed;
+            g.menus.Draw();
+        }
+    }
+
     public static string Allocations()
     {
         var g = UnityEngine.Object.FindAnyObjectByType<DustGame>();

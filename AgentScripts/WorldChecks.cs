@@ -38,7 +38,7 @@ public static class WorldChecks
         {
             save.SetValue(g, test);
             career.SetValue(g, Career.Fresh());
-            g.career.garage = 63;
+            g.career.garage = (1 << Career.Fleet) - 1;
             g.prefs.ghost = false;
             g.prefs.damage = true;
             g.plan.profile = Route.Rally;
@@ -537,7 +537,7 @@ public static class WorldChecks
             (g, log) =>
             {
                 int cases = 0;
-                for (int car = 0; car < 6; car++)
+                for (int car = 0; car < Career.Fleet; car++)
                 for (int spec = 0; spec < 3; spec++)
                 {
                     var trim = g.career.outfits[car];

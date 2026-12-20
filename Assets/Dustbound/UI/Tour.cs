@@ -17,8 +17,7 @@ namespace Dustbound
         static readonly string[] columns = { "START", "FORK 1", "LINK", "FORK 2", "BOSS" };
         static readonly string[] callTitles = { "JUMP   1 / 1", "JUMP   1 / 3", "JUMP   2 / 3", "JUMP   3 / 3" };
         static readonly string[] stampTitles = { "SEAL   1 / 3", "SEAL   2 / 3", "SEAL   3 / 3" };
-        Readout<int> stampPace,
-            stampSpeed;
+        Readout<int> stampSpeed;
         Championship journey => c.journey;
 
         public void BeginMap(int chosen)
@@ -552,15 +551,7 @@ namespace Dustbound
             ink.Icon(jump ? 8 : 2, x + 51, y + 50, 1.51f, amber);
             Label(title, x + 93, y + 30, 33, paper, 1);
             Label(text, x + 89, y + 74, 22, good ? mint : amber);
-            Label(
-                stampPace.Show(Max(0, RoundToInt(distance / 5) * 5), static d => d + " M"),
-                x + 371,
-                y + 32,
-                22,
-                paper,
-                0,
-                2
-            );
+            Label(MarkerDistance(Max(0, RoundToInt(distance / 5) * 5)), x + 371, y + 32, 22, paper, 0, 2);
             return true;
         }
     }

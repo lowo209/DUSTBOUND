@@ -40,7 +40,9 @@ public static class StageChecks
 
     public static string Traverse() => Exercise(Route.Rally, false, true, 732771, 13);
 
-    static DriveInput Follow(DustGame g, bool warnings)
+    public static string Playthrough() => Exercise(Route.Rally, false, true, 732771, playthrough: true);
+
+    static DriveInput Follow(DustGame g, bool warnings, bool findSpur = false)
     {
         RallyCar car = g.car;
         float speed = car.speed,
@@ -57,6 +59,15 @@ public static class StageChecks
                 target -= g.road.Get(FloorToInt(s + ahead)).side * e.side * 1.39f * danger;
             float cap = e.kind == Incident.Ice || e.kind == Incident.Squall ? 12 : 19;
             limitAtSite = Sqrt(cap * cap + Max(0, approach - 4) * 9);
+        }
+        if (findSpur)
+        {
+            float approach = StageCard.Marker - s - ahead;
+            var row = g.road.Get(FloorToInt(s + ahead));
+            float w = 1 - SmoothStep(0, 1, InverseLerp(6, 48, Abs(approach)));
+            target += row.side * (row.half + 3.54f) * w;
+            if (approach > -45)
+                limitAtSite = Min(limitAtSite, Sqrt(225 + Max(0, approach - 25) * 8));
         }
         if (g.OnTour && g.stage.card.Secret && !g.stage.Complete)
         {
@@ -92,7 +103,157 @@ public static class StageChecks
         );
     }
 
-    static string Exercise(Route profile, bool fleet, bool warnings = false, int seed = 4317, int tour = -1)
+    static string FirstRegion(DustGame g, FieldInfo input, Action tick, string file)
+    {
+        const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+        var late = (Action)typeof(DustGame).GetMethod("LateUpdate", hidden).CreateDelegate(typeof(Action), g);
+        var act = typeof(RallyUI).GetMethod("Act", hidden);
+        var move = typeof(RallyUI).GetMethod("NavigateMap", hidden);
+        int checks = 0;
+        var summary = new StringBuilder();
+        void Require(bool ok, string msg)
+        {
+            if (!ok)
+                throw new Exception(msg + " / " + g.page + " / " + g.menus.Focus + " / " + summary);
+            checks++;
+        }
+        void Button(int id)
+        {
+            g.menus.Select(id);
+            late();
+            int choices = (int)typeof(RallyUI).GetField("count", hidden).GetValue(g.menus);
+            Require(id < choices, $"Button {id} unavailable");
+            act.Invoke(g.menus, new object[] { 1, true });
+            late();
+        }
+        void Move(int dx, int dy, int expected)
+        {
+            move.Invoke(g.menus, new object[] { dx, dy });
+            late();
+            Require(g.menus.Focus == expected, $"Map navigation to {expected}");
+        }
+        var c = g.career;
+        var j = c.journey;
+        g.preview = c.selected;
+        g.Generate();
+        g.Preview();
+        g.Switch(Page.Home);
+        Button(2);
+        Require(g.page == Page.Tour && g.menus.Focus == 0 && !j.Open(1) && c.garage == 1, "Fresh map");
+        Move(0, -1, 8);
+        Move(1, 0, 9);
+        Button(9);
+        Require(j.current == 0 && g.page == Page.Tour, "Locked region");
+        Button(6);
+        Button(7);
+        Require(!g.InRun && g.page == Page.Tour && !j.Available(0, 7), "Locked stage");
+        int count = 0;
+        foreach (int n in new[] { 0, 7, 2, 3, 4, 6 })
+        {
+            if (n == 7)
+            {
+                Require(j.Found(0) && j.Available(0, 7), "Discovery");
+                Require(g.menus.Focus == 1, "First fork");
+                Move(1, 0, 3);
+                Move(0, 1, 7);
+            }
+            if (n == 2)
+            {
+                foreach (var trim in c.outfits)
+                    Require((trim.ownedLiveries & 32) != 0, "Airmail");
+                Move(0, 1, 2);
+            }
+            if (n == 3 || n == 4 || n == 6)
+                Require(g.menus.Focus == n, "Suggested next stage");
+            Button(n);
+            Require(g.page == Page.Race && g.OnTour && g.stage.card.node == n, "Start stage " + n);
+            g.car.body.interpolation = RigidbodyInterpolation.None;
+            Physics.SyncTransforms();
+            for (int t = 0; g.page == Page.Race && t < 24000; t++)
+            {
+                input.SetValue(g, Follow(g, true, n == 0));
+                tick();
+                Physics.SyncTransforms();
+                Physics.Simulate(Time.fixedDeltaTime);
+            }
+            late();
+            count++;
+            summary.AppendLine(
+                $"{g.plan.card.name} {g.run.seconds:F2}s, {g.run.crashes} impacts, {g.run.recoveries} retries, {g.run.stageCredit} CR."
+            );
+            Require(
+                g.page == Page.Results
+                    && g.run.done
+                    && g.stage.Complete
+                    && g.run.personalBest
+                    && g.run.stageCredit > 0,
+                "Finish"
+            );
+            var snapshot = Career.Load(file);
+            Require(
+                snapshot.journey.Won(0, n)
+                    && snapshot.journey.Found(0)
+                    && snapshot.records.Count == count
+                    && snapshot.credits == c.credits,
+                "Persisted finish"
+            );
+            Button(0);
+            Require(g.page == Page.Tour && !g.InRun && ReferenceEquals(g.plan, c.route), "Return to map");
+        }
+        Require(j.current == 1 && j.Open(1) && !j.Open(2) && c.Own(1), "Boss reward");
+        Button(14);
+        Require(c.selected == 1, "New vehicle selection");
+        Button(8);
+        int oldRoad = j.Card(0, 0).seed;
+        Button(16);
+        Require(
+            j.Card(0, 0).seed != oldRoad && !j.Done(0, 0) && j.Available(0, 7) && j.Open(1) && j.Cleared(0) == 6,
+            "Fresh draw with unlocks"
+        );
+        Button(9);
+        g.Back();
+        Require(g.page == Page.Home, "Exit to Home");
+        var reloaded = Career.Load(file);
+        typeof(DustGame).GetProperty("career").SetValue(g, reloaded);
+        g.Generate();
+        g.Preview();
+        Button(2);
+        j = reloaded.journey;
+        Require(
+            j.current == 1
+                && j.Open(0)
+                && j.Open(1)
+                && !j.Open(2)
+                && j.Found(0)
+                && j.Won(0, 6)
+                && j.Won(0, 7)
+                && j.tours[0] == 1,
+            "Reloaded map"
+        );
+        Require(
+            reloaded.selected == 1
+                && reloaded.Own(1)
+                && (reloaded.outfits[1].ownedLiveries & 32) != 0
+                && reloaded.route.seed == 6312
+                && reloaded.records.Count == 6,
+            "Reloaded garage and route"
+        );
+        g.Back();
+        return summary
+            .AppendLine(
+                $"{checks} checks passed, {reloaded.credits} CR, six records and both rewards retained after reload."
+            )
+            .ToString();
+    }
+
+    static string Exercise(
+        Route profile,
+        bool fleet,
+        bool warnings = false,
+        int seed = 4317,
+        int tour = -1,
+        bool playthrough = false
+    )
     {
         var g = UnityEngine.Object.FindAnyObjectByType<DustGame>();
         if (g == null || g.career == null || g.page != Page.Home || g.InRun)
@@ -109,25 +270,31 @@ public static class StageChecks
         string folder = Path.Combine(Application.temporaryCachePath, "drive-" + Guid.NewGuid().ToString("N"));
         var summary = new StringBuilder();
         var c = Career.Fresh();
-        c.garage = 255;
         c.journey = Championship.New(seed);
-        c.journey.secrets = 63;
-        for (int i = 0; i < 6; i++)
-            c.journey.wins[i] = c.journey.sheet[i] = 63;
-        if (tour >= 0)
+        c.route.seed = 6312;
+        if (!playthrough)
+        {
+            c.garage = 255;
+            c.journey.secrets = 63;
             for (int i = 0; i < 6; i++)
-                c.journey.wins[i] |= 64;
-        c.options.ghost = false;
-        c.options.damage = true;
-        c.route.profile = profile;
-        c.route.seed = seed;
-        c.route.mode = EventType.TimeAttack;
-        c.route.tour = true;
+                c.journey.wins[i] = c.journey.sheet[i] = 63;
+            if (tour >= 0)
+                for (int i = 0; i < 6; i++)
+                    c.journey.wins[i] |= 64;
+            c.options.ghost = false;
+            c.options.damage = true;
+            c.route.profile = profile;
+            c.route.seed = seed;
+            c.route.mode = EventType.TimeAttack;
+            c.route.tour = true;
+        }
         try
         {
             save.SetValue(g, Path.Combine(folder, "test.json"));
             profileProperty.SetValue(g, c);
             Physics.simulationMode = SimulationMode.Script;
+            if (playthrough)
+                return FirstRegion(g, input, tick, (string)save.GetValue(g));
             for (
                 int i = 0;
                 i
