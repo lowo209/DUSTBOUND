@@ -237,6 +237,21 @@ namespace Dustbound
             b.Clear();
         }
 
+        static readonly int cover = Shader.PropertyToID("_Cover");
+        public float Occlusion { get; private set; }
+
+        public void PassThrough(float amount)
+        {
+            if (Abs(amount - Occlusion) < .0001f)
+                return;
+            if (Occlusion == 0 && amount > 0)
+                enamel.EnableKeyword("DUSTBOUND_RIVAL");
+            if (amount == 0)
+                enamel.DisableKeyword("DUSTBOUND_RIVAL");
+            enamel.SetFloat(cover, amount);
+            Occlusion = amount;
+        }
+
         public void Animate(RallyCar car)
         {
             for (int i = 0; i < 4; i++)

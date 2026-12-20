@@ -6,7 +6,7 @@ namespace Dustbound
     public sealed partial class DustGame
     {
         public CourseArt vista { get; private set; }
-        public bool AtGrid => page == Page.Grid;
+        public bool AtGrid => page == Page.Grid || page == Page.Multiplayer;
         public float TrackBest => career.summitBest;
 
         void PrepareVista()
@@ -58,6 +58,28 @@ namespace Dustbound
         {
             var r = race;
             var t = r.track;
+            if (r.Online && r.me.Finished && r.seconds - r.me.finish > 1.3f)
+            {
+                var focus = r.Subject;
+                if (focus != r.me)
+                {
+                    var p = focus.car.transform.position;
+                    var row = t.Row((int)focus.Distance, focus.line);
+                    bool inside =
+                        focus.line == Fork.Tunnel
+                        && focus.Distance >= SummitDivide.Portal - 16
+                        && focus.Distance <= SummitDivide.Exit + 16;
+                    var from =
+                        p
+                        - row.fwd * (inside ? 7.2f : 12.4f)
+                        + Vector3.up * (inside ? 2.3f : 4.7f)
+                        + row.side * (inside ? 0 : 3.3f);
+                    view.transform.position = from;
+                    view.transform.LookAt(p + Vector3.up * .92f + row.fwd * 2.7f, Vector3.up);
+                    view.fieldOfView = 55;
+                }
+                return;
+            }
             if (r.seconds < -3)
             {
                 float phase = Clamp01(1 + (r.seconds + 3) / RaceHeat.Intro);
@@ -91,6 +113,7 @@ namespace Dustbound
             {
                 var who = r.order[i];
                 bool shown = i < 3 && !who.retired;
+                who.shell.PassThrough(0);
                 who.Park(!shown);
                 if (!shown)
                     continue;

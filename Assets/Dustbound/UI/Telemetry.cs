@@ -90,6 +90,11 @@ namespace Dustbound
                 GridIntro();
                 return;
             }
+            if (g.race?.Online == true && g.race.me.Finished)
+            {
+                RaceHUD();
+                return;
+            }
             var car = g.car;
             var run = g.run;
             var where = g.loc;

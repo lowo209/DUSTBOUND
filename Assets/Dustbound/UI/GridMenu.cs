@@ -101,8 +101,17 @@ namespace Dustbound
             art.Wash(w, 0, W - w, 232, A(night, .49f), A(night, 0), true);
             ink.Mark(L, 54, .68f);
             Label("SUMMIT DIVIDE    /    " + FormatsLarge[(int)r.mode], L + 70, 68, 22, steel);
-            Label(pilot.place == 1 ? "VICTORY" : PlaceNames[pilot.place - 1] + " PLACE", L, 163, 91, paper, 1);
-            Label(RallyRun.Clock(pilot.finish), L + 543, 164, 50, amber, 1, 2);
+            Label(
+                pilot.retired ? "DNF"
+                    : pilot.place == 1 ? "VICTORY"
+                    : PlaceNames[pilot.place - 1] + " PLACE",
+                L,
+                163,
+                91,
+                paper,
+                1
+            );
+            Label(pilot.retired ? "" : RallyRun.Clock(pilot.finish), L + 543, 164, 50, amber, 1, 2);
             Label("DRIVER", L + 82, 248, 20, steel);
             Label("ROUTE", L + 305, 248, 20, steel);
             Label("AT FLAG", L + 546, 248, 20, steel, 0, 2);
@@ -130,7 +139,8 @@ namespace Dustbound
             }
             Label("+" + g.run.Earned.ToString("N0") + " CR", L, 658, 31, amber, 1);
             Label(
-                g.run.personalBest ? "NEW PERSONAL BEST"
+                pilot.retired ? "NO FINISH BONUS"
+                    : g.run.personalBest ? "NEW PERSONAL BEST"
                     : pilot.landed ? "VALLEY JUMP   +65 CR"
                     : "SAVED TO PROFILE",
                 L + 542,
@@ -140,9 +150,9 @@ namespace Dustbound
                 0,
                 2
             );
-            Action("REMATCH", 711, -1, 535, 67);
-            Action("RACE SETUP", 789, -1, 535, 67);
-            Action("MAIN MENU", 867, -1, 535, 67);
+            Action(r.Online ? (g.room.Host ? "NEXT HEAT" : "READY FOR REMATCH") : "REMATCH", 711, -1, 535, 67);
+            Action(r.Online ? "PRIVATE ROOM" : "RACE SETUP", 789, -1, 535, 67);
+            Action(r.Online ? (g.room.Host ? "CLOSE ROOM" : "LEAVE ROOM") : "MAIN MENU", 867, -1, 535, 67);
             for (int i = 0; i < Min(3, r.Count); i++)
             {
                 var who = r.order[i];
@@ -154,7 +164,7 @@ namespace Dustbound
                 art.Rect(x - 87, y - 23, 174, 48, A(night, .92f), 7);
                 art.Rect(x - 87, y - 23, 43, 48, i == 0 ? amber : steel, 7);
                 Label(Nos[i], x - 62, y - 1, 31, night, 1, 1);
-                Label(who.Name, x + 23, y + 1, 22, paper, 0, 1);
+                Label(who.Name, x + 23, y + 1, who.Name.Length > 7 ? 16 : 21, paper, 0, 1);
             }
             Bottom();
         }

@@ -64,7 +64,7 @@ namespace Dustbound
         {
             if (InRun)
                 Leave();
-            preview = career.selected;
+            preview = grid[local].model;
             shell?.Dispose();
             shell = null;
             podium.gameObject.SetActive(false);
@@ -96,11 +96,26 @@ namespace Dustbound
             Save();
         }
 
+        internal void StartPrivate(Lineup seats, int mine)
+        {
+            format = seats.mode;
+            raceLight = seats.light;
+            StartGrid(seats.Seats(), mine, seats.heat, true);
+        }
+
         public void Rematch()
         {
             if (race == null)
                 return;
-            StartOffline(opponents, format, difficulty, race.round + 1);
+            if (race.Online)
+            {
+                if (!race.complete)
+                    return;
+                Switch(Page.Multiplayer);
+                room.Choose(true);
+            }
+            else
+                StartOffline(opponents, format, difficulty, race.round + 1);
         }
 
         void EndHeat()
@@ -126,27 +141,30 @@ namespace Dustbound
             {
                 var pilot = race.me;
                 run.done = true;
-                run.seconds = pilot.finish;
+                run.seconds = Max(0, pilot.finish);
                 int award =
                     120
                     + Max(0, race.Count - pilot.place) * 26
                     + (pilot.place == 1 ? 150 : 0)
                     + (pilot.landed ? 65 : 0)
                     + (race.mode == RaceMode.Chaos ? 65 : 0);
-                career.Earn(award);
-                career.races++;
-                if (pilot.place == 1)
-                    career.wins++;
-                if (
-                    race.mode == RaceMode.TimeAttack
-                    && (
-                        run.previousBest <= 0
-                        || RallyRun.Hundredths(run.seconds) < RallyRun.Hundredths(run.previousBest)
-                    )
-                )
+                if (pilot.Finished)
                 {
-                    run.personalBest = true;
-                    career.summitBest = run.seconds;
+                    career.Earn(award);
+                    career.races++;
+                    if (pilot.place == 1)
+                        career.wins++;
+                    if (
+                        race.mode == RaceMode.TimeAttack
+                        && (
+                            run.previousBest <= 0
+                            || RallyRun.Hundredths(run.seconds) < RallyRun.Hundredths(run.previousBest)
+                        )
+                    )
+                    {
+                        run.personalBest = true;
+                        career.summitBest = run.seconds;
+                    }
                 }
                 Switch(Page.Results);
                 ArrangePodium();
@@ -159,6 +177,7 @@ namespace Dustbound
             race.Animate();
             pieces.Step(Time.deltaTime);
             GridCamera();
+            race.ClearSight(view.transform.position);
         }
     }
 }

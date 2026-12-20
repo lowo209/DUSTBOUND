@@ -302,6 +302,82 @@ namespace Dustbound
             Upload();
         }
 
+        public uint SharedContact(Vector3 at, Quaternion rotation, Machine spec)
+        {
+            Vector3 p = at + rotation * Vector3.up * .48f;
+            Vector3 side = rotation * Vector3.right,
+                forward = rotation * Vector3.forward;
+            uint mask = 0;
+            for (int i = 0; i < items.Count && i < 32; i++)
+            {
+                var item = items[i];
+                if (item.gone || item.Response == Reaction.Solid || item.Response == Reaction.Soft)
+                    continue;
+                if (Touch(item, p, side, forward, spec.track * .5f + .09f, spec.length * .5f, out _))
+                    mask |= 1U << i;
+            }
+            return mask;
+        }
+
+        static float ImpactLoss(Prop prop) =>
+            prop switch
+            {
+                Prop.Timber => .21f,
+                Prop.Scree => .14f,
+                Prop.Bale => .083f,
+                Prop.Fence or Prop.Crate => .04f,
+                Prop.Barricade or Prop.Barrel or Prop.Sign => .022f,
+                _ => .006f,
+            };
+
+        // Competition sites use world-space vertices. Replay the first
+        // confirmed impact once. Debris is cosmetic and never becomes a hazard.
+        public void ApplyShared(DustGame game, uint mask, ulong struckBy, int local)
+        {
+            uint fresh = mask & ~(uint)Removed;
+            if (fresh == 0)
+                return;
+            var car = game.car;
+            Vector3 at = car.body.position;
+            for (int i = 0; i < items.Count && i < 32; i++)
+            {
+                if ((fresh & (1U << i)) == 0)
+                    continue;
+                var item = items[i];
+                bool mine = ((struckBy >> (2 * i)) & 3) == (ulong)local;
+                var delta = item.centre - at;
+                if (delta.sqrMagnitude > 95 * 95)
+                    continue;
+                Vector3 travel = mine ? car.body.linearVelocity : item.facing * Vector3.forward * 24;
+                if (mine && !car.body.isKinematic && delta.sqrMagnitude < 32 * 32)
+                {
+                    float kick = Min(car.speed * ImpactLoss(item.prop), 10);
+                    car.body.AddForce(-travel.normalized * kick, ForceMode.VelocityChange);
+                    if (kick >= 1.6f)
+                    {
+                        var point = at + Vector3.ClampMagnitude(delta, car.spec.length * .5f);
+                        car.Impact(point, -travel.normalized, kick, true);
+                    }
+                }
+                var launch = travel * .36f + Vector3.up * Clamp(travel.magnitude * .24f, 1.3f, 6.8f);
+                if (item.Response == Reaction.Move)
+                    game.pieces.Part(
+                        art,
+                        item.first,
+                        item.end,
+                        item.centre,
+                        item.centre,
+                        Quaternion.identity,
+                        launch,
+                        Clamp(Min(item.half.x, item.half.z), .075f, .44f)
+                    );
+                else
+                    game.pieces.Chips(item.centre, launch, Hex(0xc3854a), 4, .72f, true);
+                game.Disturb(item.prop, item.centre, travel);
+            }
+            RemoveShared(mask);
+        }
+
         public void RemoveShared(ulong mask)
         {
             ulong diff = mask & ~Removed;
@@ -406,15 +482,7 @@ namespace Dustbound
                             );
                         }
                     }
-                    float loss = item.prop switch
-                    {
-                        Prop.Timber => .21f,
-                        Prop.Scree => .14f,
-                        Prop.Bale => .083f,
-                        Prop.Fence or Prop.Crate => .04f,
-                        Prop.Barricade or Prop.Barrel or Prop.Sign => .022f,
-                        _ => .006f,
-                    };
+                    float loss = ImpactLoss(item.prop);
                     float kick = Min(car.speed * loss, 10);
                     if (!car.body.isKinematic)
                     {

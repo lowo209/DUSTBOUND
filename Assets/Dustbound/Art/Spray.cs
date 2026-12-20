@@ -233,7 +233,7 @@ namespace Dustbound
                 if (
                     car.speed < 6
                     || car.planted < 1
-                    || (car.transform.position - race.me.car.transform.position).sqrMagnitude > 95 * 95
+                    || (car.transform.position - race.Subject.car.transform.position).sqrMagnitude > 95 * 95
                 )
                     continue;
                 var surface = race.track.Material(who.Distance, who.line);
@@ -307,6 +307,8 @@ namespace Dustbound
             dt = Min(dt, .055f);
             if (g.race != null)
                 Field(g.race, dt, quality);
+            if (g.race != null && g.race.me.Finished)
+                return;
             Air(g, dt, quality);
             Engine(car, dt, quality);
             bool changed = false;

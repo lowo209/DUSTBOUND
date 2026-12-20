@@ -62,6 +62,46 @@ namespace Dustbound
             );
         }
 
+        // Six five-bit panel pressures, then one bit per detachable part.
+        // Dirt travels separately. This is presentation only, never physics.
+        ulong remoteShape;
+
+        static ulong Pair(Vector2 v) =>
+            (ulong)(uint)RoundToInt(Clamp01(v.x) * 31) | ((ulong)(uint)RoundToInt(Clamp01(v.y) * 31) << 5);
+
+        static Vector2 Spread(ulong bits) => new Vector2(bits & 31, (bits >> 5) & 31) / 31f;
+
+        public ulong PanelState
+        {
+            get
+            {
+                ulong value = Pair(nose) | (Pair(flank) << 10) | (Pair(tail) << 20);
+                if (modules != null)
+                    for (int i = 0; i < modules.Count && i < 34; i++)
+                        if (modules[i].missing)
+                            value |= 1UL << (30 + i);
+                return value;
+            }
+        }
+
+        public void RemotePanels(ulong state)
+        {
+            if (state == remoteShape || clean == null)
+                return;
+            remoteShape = state;
+            nose = Spread(state);
+            flank = Spread(state >> 10);
+            tail = Spread(state >> 20);
+            for (int i = 0; i < modules.Count && i < 34; i++)
+            {
+                var m = modules[i];
+                m.missing = (state & (1UL << (30 + i))) != 0;
+                modules[i] = m;
+            }
+            if (!hidden)
+                Redraw();
+        }
+
         public void DamageVisible(bool visible)
         {
             if (clean == null || visible == !hidden)

@@ -50,7 +50,7 @@ namespace Dustbound
             art.Rect(59, 55, 327, 95, A(night, .84f), 17);
             art.Rect(59, 55, 7, 95, vermilion, 17);
             Label(FormatsLarge[(int)r.mode], 92, 79, 20, steel);
-            Timer(RallyRun.Hundredths(Max(0, r.seconds)));
+            Timer(RallyRun.Hundredths(me.Finished ? me.finish : Max(0, r.seconds)));
             Label(
                 mySpot.Show((me.place, r.Count), static v => v.Item1 + " / " + v.Item2),
                 365,
@@ -61,7 +61,13 @@ namespace Dustbound
                 2
             );
             art.Rect(50, 155, 327, 49, A(night, .71f), 9);
-            Label(remaining.Show(left, static v => v + " M TO FINISH"), 74, 179, 21, paper);
+            Label(
+                me.Finished ? "ACROSS THE LINE" : remaining.Show(left, static v => v + " M TO FINISH"),
+                74,
+                179,
+                21,
+                paper
+            );
             art.Rect(50, 204, 327, 6, A(night, .69f));
             art.Rect(50, 204, 327 * Clamp01(s / r.track.finish), 6, amber);
             int start = Clamp(me.place - 3, 0, Max(0, r.Count - 5));
@@ -81,6 +87,25 @@ namespace Dustbound
             }
             if (r.seconds > -1)
                 Tags(r);
+            if (r.Online && r.cutoff > 0 && (me.Finished || r.cutoff - r.seconds < 36))
+            {
+                string title = "FINISH WITHIN";
+                if (me.Finished)
+                {
+                    title = "WAITING FOR RESULTS";
+                    for (int i = 0; i < r.Count; i++)
+                        if (r.order[i].Racing)
+                        {
+                            title = "WATCHING    /    " + r.order[i].Name;
+                            break;
+                        }
+                }
+                art.Rect(W * .5f - 238, 55, 476, 70, A(night, .87f), 10);
+                Label(title, W * .5f - 201, 90, 22, paper);
+                Label(CeilToInt(Max(0, r.cutoff - r.seconds)) + " S", W * .5f + 208, 90, 28, amber, 1, 2);
+                if (me.Finished)
+                    return;
+            }
             Plot(r);
             if (r.seconds > .35f)
                 Caution(r, s);
@@ -163,7 +188,7 @@ namespace Dustbound
             for (int i = 0; i < r.Count; i++)
             {
                 var who = r.order[i];
-                if (who.local || !who.Racing)
+                if (who.local || !who.Racing || who.shell.Occlusion > .25f || who == r.Subject)
                     continue;
                 if (
                     who.line != r.me.line
@@ -213,7 +238,7 @@ namespace Dustbound
                     1,
                     1
                 );
-                Label(who.Name, p.x + 16, p.y - 21, 18, A(paper, alpha), 0, 1);
+                Label(who.Name, p.x + 16, p.y - 21, who.Name.Length > 7 ? 14 : 18, A(paper, alpha), 0, 1);
             }
         }
 

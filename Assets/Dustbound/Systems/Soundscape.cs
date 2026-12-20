@@ -168,7 +168,7 @@ namespace Dustbound
                 if (gain > 0 && who != null && !who.local && who.Racing)
                 {
                     var car = who.car;
-                    var delta = car.transform.position - race.me.car.transform.position;
+                    var delta = car.transform.position - race.Subject.car.transform.position;
                     float distance = delta.magnitude;
                     if (distance < 56)
                     {
@@ -183,7 +183,7 @@ namespace Dustbound
                         voice.pitch = Lerp(voice.pitch, Clamp(car.rpm / PulseRate[type], .32f, 2.4f), t);
                         voice.panStereo = Lerp(
                             voice.panStereo,
-                            Vector3.Dot(race.me.car.transform.right, delta) / Max(7, distance) * .88f,
+                            Vector3.Dot(race.Subject.car.transform.right, delta) / Max(7, distance) * .88f,
                             t
                         );
                         float rolloff = 1 - SmoothStep(0, 1, distance / 56);
@@ -233,7 +233,7 @@ namespace Dustbound
                 level = 0;
             for (int i = 0; i < 7; i++)
                 amount[i] = 0;
-            if (car && game.InRun)
+            if (car && game.InRun && game.race?.me.Finished != true)
             {
                 int bank = Bank(game.run.id);
                 if (vehicle != bank)

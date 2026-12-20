@@ -21,13 +21,67 @@ namespace Dustbound
         public const float Intro = 1.96f;
         public bool started,
             complete;
-        public float seconds;
+        public float seconds,
+            cutoff;
         public int finishers;
         public int lastCue = int.MaxValue;
         double stopwatch;
         public float Leader => order[0].Distance;
         public int Count => grid.Length;
         public bool Solo => Count == 1;
+        public Racer Subject
+        {
+            get
+            {
+                if (Online && me.Finished && seconds - me.finish > 1.3f && !complete)
+                    for (int i = 0; i < Count; i++)
+                        if (order[i].Racing)
+                            return order[i];
+                return me;
+            }
+        }
+
+        // A non-contact rival can pass through the chase camera. Test the
+        // full sight line in the rival's local frame, including the bonnet.
+        public void ClearSight(Vector3 eye)
+        {
+            if (contact)
+                return;
+            var subject = Subject;
+            var focus = subject.car.transform.position + Vector3.up * .83f;
+            for (int i = 0; i < Count; i++)
+            {
+                var who = grid[i];
+                float fade = 0;
+                if (
+                    who != subject
+                    && who.Racing
+                    && started
+                    && !complete
+                    && (who.car.transform.position - focus).sqrMagnitude < 24 * 24
+                )
+                {
+                    var t = who.car.transform;
+                    var size = who.car.spec;
+                    var extent = new Vector3(
+                        1 / (size.track * .5f + .74f),
+                        1 / (size.height * .5f + .52f),
+                        1 / (size.length * .5f + 1.26f)
+                    );
+                    var centre = t.position + t.up * (size.height * .5f);
+                    var inv = Quaternion.Inverse(t.rotation);
+                    var a = Vector3.Scale(inv * (eye - centre), extent);
+                    var ray = Vector3.Scale(inv * (focus - eye), extent);
+                    float u = Clamp01(-Vector3.Dot(a, ray) / Max(.001f, ray.sqrMagnitude));
+                    float clearance = (a + ray * u).magnitude;
+                    float along = Vector3.Dot(centre - focus, (focus - eye).normalized);
+                    float clearsFront = 1 - SmoothStep(0, 1, InverseLerp(.75f, 3.55f, along));
+                    fade = .94f * clearsFront * (1 - SmoothStep(0, 1, InverseLerp(.62f, 1.53f, clearance)));
+                }
+                who.shell.PassThrough(fade);
+            }
+        }
+
         public bool Online { get; private set; }
 
         public RaceHeat(
@@ -84,6 +138,8 @@ namespace Dustbound
                 return a.Finished;
             if (a.Finished && a.finish != b.finish)
                 return a.finish < b.finish;
+            if (a.retired && b.retired)
+                return a.slot < b.slot;
             if (!a.Finished && a.Distance != b.Distance)
                 return a.Distance > b.Distance;
             return a.slot < b.slot;
@@ -167,7 +223,7 @@ namespace Dustbound
             Ignore(who, false);
         }
 
-        void Lights()
+        internal void Lights()
         {
             if (started)
                 return;
@@ -199,7 +255,7 @@ namespace Dustbound
             who.Park();
         }
 
-        void Simulate(Racer who, DriveInput input, float dt)
+        internal void Simulate(Racer who, DriveInput input, float dt)
         {
             var car = who.car;
             RestoreContact(who, dt);
@@ -210,7 +266,8 @@ namespace Dustbound
                 Recover(who);
                 return;
             }
-            events.Contacts(game, car, who.Distance, dt);
+            if (!Online)
+                events.Contacts(game, car, who.Distance, dt);
             if (who.local)
                 game.run.Tick(dt, car, who.loc, game.road);
             if (who.CanFinish)
@@ -224,6 +281,13 @@ namespace Dustbound
         {
             if (complete)
                 return;
+            if (Online)
+            {
+                var wire = game.room.wire;
+                if (wire)
+                    wire.Step(this, input, dt);
+                return;
+            }
             stopwatch += System.Math.Round((double)dt, 6);
             seconds = (float)stopwatch;
             Lights();
@@ -249,6 +313,7 @@ namespace Dustbound
 
         public void Animate()
         {
+            var subject = Subject;
             for (int i = 0; i < Count; i++)
             {
                 var who = grid[i];
@@ -256,7 +321,7 @@ namespace Dustbound
                     !who.retired
                     && (
                         who.local
-                        || (who.car.transform.position - me.car.transform.position).sqrMagnitude < 210 * 210
+                        || (who.car.transform.position - subject.car.transform.position).sqrMagnitude < 210 * 210
                     )
                 )
                     who.shell.Animate(who.car);

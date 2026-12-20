@@ -75,6 +75,9 @@ namespace Dustbound
                     case Page.Home:
                         Home();
                         break;
+                    case Page.Multiplayer:
+                        PrivateMenu();
+                        break;
                     case Page.Grid:
                         GridSetup();
                         break;
@@ -137,7 +140,15 @@ namespace Dustbound
                 Label("CEDAR   /   RALLY CLUB", W - L, H - 58, 20, paper, 0, 2);
             }
             else if (!g.InRun)
-                Label("LOCAL PROFILE", W - L, H - 58, 19, steel, 0, 2);
+                Label(
+                    g.page == Page.Multiplayer ? "PRIVATE RACING" : "LOCAL PROFILE",
+                    W - L,
+                    H - 58,
+                    19,
+                    steel,
+                    0,
+                    2
+                );
         }
 
         void Action(string title, float y, int icon = -1, float width = 510, float h = 75)
@@ -164,19 +175,20 @@ namespace Dustbound
             Label("A R C A D E    /    R A L L Y", L + 90, baseY + 24, 21, paper);
             Label("DUSTBOUND", L - 8, baseY + 130, 155, paper, 1);
             art.Rect(L, baseY + 232, 64, 5, vermilion, 3);
-            float y = baseY + 276;
+            float y = baseY + 260;
             for (int i = 0; i < HomeItems.Length; i++)
                 Action(
                     HomeItems[i],
-                    y + i * 72,
+                    y + i * 70,
                     i switch
                     {
                         0 => 0,
                         1 => 1,
                         2 => 8,
                         3 => 9,
-                        4 => 2,
-                        5 => 3,
+                        4 => 10,
+                        5 => 2,
+                        6 => 3,
                         _ => 4,
                     },
                     535,
@@ -555,6 +567,15 @@ namespace Dustbound
             var run = g.run;
             if (g.page == Page.Pause)
             {
+                if (g.race?.Online == true)
+                {
+                    Title("RACE MENU");
+                    Label("The race continues while this menu is open.", L, 277, 25, amber, 3);
+                    Action("RESUME", 356);
+                    Action("RECOVER CAR", 445);
+                    Action(g.room.Host ? "END ROOM FOR ALL" : "LEAVE ROOM", 534);
+                    return;
+                }
                 Title("PAUSED");
                 Label(
                     (g.race != null ? Caps(Formats[(int)g.race.mode]) : Caps(Modes[(int)plan.mode]))

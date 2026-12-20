@@ -208,6 +208,29 @@ namespace Dustbound
                     L(5, -2, 5, -9);
                     L(-5, -9, 5, -9);
                     break;
+                case 10:
+                    for (int i = 0; i < 2; i++)
+                    {
+                        float side = i == 0 ? -5 : 6;
+                        float slope = i * 2;
+                        for (int n = 0; n < 12; n++)
+                        {
+                            float a = n * PI / 6;
+                            L(
+                                side + 4 * Cos(a),
+                                -6 + slope + 4 * Sin(a),
+                                side + 4 * Cos(a + PI / 6),
+                                -6 + slope + 4 * Sin(a + PI / 6),
+                                2.3f
+                            );
+                        }
+                        L(side - 7, 10 + slope, side - 7, 6 + slope, 2.4f);
+                        L(side - 7, 6 + slope, side - 3, 2 + slope, 2.4f);
+                        L(side - 3, 2 + slope, side + 3, 2 + slope, 2.4f);
+                        L(side + 3, 2 + slope, side + 7, 6 + slope, 2.4f);
+                        L(side + 7, 6 + slope, side + 7, 10 + slope, 2.4f);
+                    }
+                    break;
                 case 9:
                     L(-10, -13, -10, 13);
                     for (int i = 0; i < 4; i++)

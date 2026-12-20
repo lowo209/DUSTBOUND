@@ -9,6 +9,7 @@ Shader "Dustbound/Enamel"
         _Stop("Brake", Float) = 0
         _Polish("Polish", Float) = 1
         _Cull("Cull", Float) = 0
+        _Cover("Chase camera clearance", Range(0,1)) = 0
     }
     SubShader {
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
@@ -47,6 +48,7 @@ Shader "Dustbound/Enamel"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile_local_fragment _ DUSTBOUND_RIVAL
             #pragma target 3.5
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
@@ -59,7 +61,7 @@ Shader "Dustbound/Enamel"
             CBUFFER_START(UnityPerMaterial)
                 float _Dust, _Stop, _Polish, _Cull;
                 float4 _SoilLeft, _SoilRight;
-                float _Wheelbase;
+                float _Wheelbase, _Cover;
             CBUFFER_END
             float4 _DBFog, _DBZenith, _DBFill, _DBSun;
             float _DBRain, _DBReady;
@@ -106,6 +108,12 @@ Shader "Dustbound/Enamel"
                 return o;
             }
             half4 Frag(F f):SV_Target {
+                #if defined(DUSTBOUND_RIVAL)
+                    // Stable screen-space coverage on the foreground rival only.
+                    // All panels and wheels share the same mask, including their back faces.
+                    float coverage = frac(52.982 * frac(dot(floor(f.position.xy), float2(.06711056,.00583715))));
+                    clip(coverage - _Cover);
+                #endif
                 float3 view=_WorldSpaceCameraPos-f.world;
                 float dist=length(view);
                 view/=max(dist,.0001);
@@ -208,7 +216,7 @@ Shader "Dustbound/Enamel"
             CBUFFER_START(UnityPerMaterial)
                 float _Dust, _Stop, _Polish, _Cull;
                 float4 _SoilLeft, _SoilRight;
-                float _Wheelbase;
+                float _Wheelbase, _Cover;
             CBUFFER_END
             float4 ShadowVert(float4 pos:POSITION,float3 normal:NORMAL,float4 uv:TEXCOORD0):SV_POSITION {
                 float3 n=TransformObjectToWorldNormal(normal);

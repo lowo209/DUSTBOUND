@@ -39,6 +39,7 @@ namespace Dustbound
             "GARAGE",
             "CAREER",
             "SINGLE-PLAYER RACE",
+            "MULTIPLAYER",
             "CHALLENGES",
             "SETTINGS",
             "QUIT",
@@ -86,6 +87,7 @@ namespace Dustbound
 
         public void Select(int selected = 0)
         {
+            EndEdit(false);
             focus = selected;
             count = 0;
             pulse = 0;
@@ -156,6 +158,8 @@ namespace Dustbound
 
         public void Input(float dt)
         {
+            if (EntryInput())
+                return;
             pulse = Min(1, pulse + dt * 6.6f);
             var pad = Controls.Pad;
             var m = Controls.Mouse;
@@ -306,6 +310,9 @@ namespace Dustbound
                 case Page.Tour:
                     TourAction(id, dx, confirm);
                     break;
+                case Page.Multiplayer:
+                    RoomAction(id, dx);
+                    break;
                 case Page.Grid:
                     SetupAction(id, dx);
                     break;
@@ -322,8 +329,9 @@ namespace Dustbound
                             1 => Page.Garage,
                             2 => Page.Tour,
                             3 => Page.Grid,
-                            4 => Page.Challenges,
-                            5 => Page.Settings,
+                            4 => Page.Multiplayer,
+                            5 => Page.Challenges,
+                            6 => Page.Settings,
                             _ => Page.Quit,
                         }
                     );
@@ -529,6 +537,22 @@ namespace Dustbound
                     g.Back();
                     break;
                 case Page.Pause:
+                    if (g.race?.Online == true)
+                    {
+                        if (id == 0)
+                            g.Back();
+                        else if (id == 1)
+                        {
+                            g.Recover();
+                            g.Back();
+                        }
+                        else
+                        {
+                            g.room.Close();
+                            g.Switch(Page.Multiplayer);
+                        }
+                        break;
+                    }
                     if (id == 0)
                         g.Back();
                     else if (id == 1)
@@ -552,7 +576,7 @@ namespace Dustbound
                         if (id == 0)
                             g.Rematch();
                         else
-                            g.Switch(id == 1 ? Page.Grid : Page.Home);
+                            g.Switch(id == 1 ? (g.race.Online ? Page.Multiplayer : Page.Grid) : Page.Home);
                         break;
                     }
                     if (g.OnTour)

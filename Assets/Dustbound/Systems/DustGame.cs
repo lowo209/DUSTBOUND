@@ -21,10 +21,12 @@ namespace Dustbound
         Photo,
         Tour,
         Grid,
+        Multiplayer,
     }
 
     public sealed partial class DustGame : MonoBehaviour
     {
+        public RaceRoom room { get; private set; }
         public RallyTuning handling;
         public Canvas ui;
         public RallyCar car;
@@ -112,6 +114,7 @@ namespace Dustbound
             sounds = new Soundscape(prefs);
             spray = new Spray(lightRig);
             pieces = new LooseParts(lightRig);
+            room = new RaceRoom(this);
             menus = new RallyUI(this, ui);
             ApplyPreferences();
             Resolution();
@@ -174,7 +177,11 @@ namespace Dustbound
             sinceSave = 0;
         }
 
-        void OnApplicationQuit() => Save();
+        void OnApplicationQuit()
+        {
+            room?.Close();
+            Save();
+        }
 
         void OnApplicationFocus(bool focused)
         {
@@ -244,15 +251,20 @@ namespace Dustbound
 
         public void Switch(Page to, int selection = 0)
         {
+            if (to == Page.Home || to == Page.Grid)
+                room?.Close();
             if (to == Page.Pause)
+            {
+                input = default;
                 Save();
+            }
             if (to == Page.Photo)
             {
                 cameraReturn = page;
                 rig.BeginPhoto();
                 visible = true;
             }
-            if (to == Page.Home || to == Page.Play || to == Page.Tour || to == Page.Grid)
+            if (to == Page.Home || to == Page.Play || to == Page.Tour || to == Page.Grid || to == Page.Multiplayer)
             {
                 if (InRun)
                     Leave();
@@ -266,7 +278,7 @@ namespace Dustbound
             page = to;
             noticeTime = 0;
             menus.Select(selection);
-            Time.timeScale = InRun && page != Page.Race ? 0 : 1;
+            Time.timeScale = InRun && page != Page.Race && race?.Online != true ? 0 : 1;
             Cursor.visible = page != Page.Race && page != Page.Photo;
             if (!InRun)
                 Background();
@@ -460,12 +472,25 @@ namespace Dustbound
         {
             switch (page)
             {
+                case Page.Multiplayer:
+                    if (room.Active)
+                    {
+                        room.Close();
+                        Switch(Page.Multiplayer);
+                    }
+                    else
+                    {
+                        room.ClearMessage();
+                        Save();
+                        Switch(Page.Home, 4);
+                    }
+                    break;
                 case Page.Grid:
                     Save();
                     Switch(Page.Home, 3);
                     break;
                 case Page.Results when race != null:
-                    Switch(Page.Grid);
+                    Switch(race.Online ? Page.Multiplayer : Page.Grid);
                     break;
                 case Page.Tour:
                     Switch(Page.Home, 2);
@@ -497,7 +522,7 @@ namespace Dustbound
                     break;
                 case Page.Settings:
                     Save();
-                    Switch(InRun ? Page.Pause : Page.Home, InRun ? 3 : 5);
+                    Switch(InRun ? Page.Pause : Page.Home, InRun ? 3 : 6);
                     break;
                 case Page.Play:
                     Save();
@@ -508,7 +533,7 @@ namespace Dustbound
                     Switch(Page.Home, 1);
                     break;
                 case Page.Challenges:
-                    Switch(Page.Home, 4);
+                    Switch(Page.Home, 5);
                     break;
                 default:
                     Switch(Page.Home);
@@ -528,6 +553,7 @@ namespace Dustbound
 
         void Update()
         {
+            room.Update();
             float dt = Time.unscaledDeltaTime;
             elapsed += dt;
             noticeTime = Max(0, noticeTime - dt);
@@ -539,7 +565,7 @@ namespace Dustbound
                 input = Controls.Drive(prefs.deadZone);
                 if (Controls.Back)
                     Switch(Page.Pause);
-                else if (Controls.Photo)
+                else if (Controls.Photo && race?.Online != true)
                     Switch(Page.Photo);
                 else if (Controls.Reset)
                     Recover();
@@ -652,7 +678,7 @@ namespace Dustbound
 
         void FixedUpdate()
         {
-            if (page != Page.Race || !car)
+            if ((page != Page.Race && !(page == Page.Pause && race?.Online == true)) || !car)
                 return;
             float dt = Time.fixedDeltaTime;
             if (race != null)
@@ -728,7 +754,7 @@ namespace Dustbound
             {
                 if (race != null)
                 {
-                    if (page == Page.Race)
+                    if (page == Page.Race || page == Page.Pause && race.Online)
                         ShowGrid();
                     else if (page == Page.Results)
                         ResultsCamera();
@@ -797,6 +823,8 @@ namespace Dustbound
 
         void OnDestroy()
         {
+            room?.Close();
+            menus?.EndEdit(false);
             Time.timeScale = 1;
             Cursor.visible = true;
             EndHeat();
