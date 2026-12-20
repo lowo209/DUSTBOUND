@@ -6,8 +6,8 @@ The goal is a small, free friends' race with a playable host. Direct IPv4 over U
 Transport needs a reachable address and UDP 29467. Friends on the same LAN or
 an existing private virtual network can paste the host's address and six-digit
 room code. There is no account, public matchmaking, relay, hosted compute, or
-change to router or firewall settings. The code identifies an invitation to a
-casual game. It is not a password. Use a trusted network. Unity's installed
+change to router or firewall settings. The code identifies a casual
+room. Treat the invitation as private and use a trusted network. Unity's installed
 `Documentation~/basics/connection-approval.md` cautions that NGO "doesn't
 encrypt or authenticate any of the raw information sent over connection
 approval". Never put credentials there.
@@ -280,3 +280,77 @@ netcode.gameobjects.simulator set --enable false
 These runs establish cross-process gameplay on a reachable private IPv4
 address. They do not measure Wi-Fi coverage, home router reachability,
 geographical latency or how a public Internet match would play.
+
+## Release check on 20 December 2026
+
+The final gameplay inputs in `e45bb7e` were exercised with two independent
+editors and two Windows players. Separate processes used the machine's LAN
+address. Scripted drivers used the game’s menu handlers to ready up
+and request a rematch. Both editors reported one network manager and one
+registered prefab with zero audit issues.
+
+### All three routes in the same four-driver heat
+
+These are excerpts from the final Unity CLI probes. Start and finish reads
+were sequential, so local ticks and car positions naturally differ.
+
+```text
+netcode.gameobjects status (host, then guest)
+{"role":"host","isConnectedClient":true,"localClientId":0,"connectedClientCount":4,"spawnedObjectCount":1,"tickRate":20,"serverTick":413,"localTick":413,"transport":"UnityTransport","port":29467}
+{"role":"client","isConnectedClient":true,"localClientId":1,"connectedClientCount":4,"spawnedObjectCount":1,"tickRate":20,"serverTick":420,"localTick":423,"transport":"UnityTransport","port":29467}
+netcode.gameobjects list_objects (host, then guest)
+"total":1,"returned":1,"objects":[{"networkObjectId":1,"name":"RaceWire(Clone)","prefabIdHash":270710267,"ownerClientId":0,"isOwner":true,"hasAuthority":true
+"total":1,"returned":1,"objects":[{"networkObjectId":1,"name":"RaceWire(Clone)","prefabIdHash":270710267,"ownerClientId":0,"isOwner":false,"hasAuthority":false
+netcode.gameobjects.profiler get_stats (guest)
+"frames":900,"seconds":7.504,"bytesSent":14592,"bytesReceived":54648,"bytesSentPerSecond":1944.5,"bytesReceivedPerSecond":7282.3
+script eval (roster and board at start and finish)
+Host  "heat":1,"green":13.715284337289631,"closed":0
+Peer  "heat":1,"green":13.715284337289631,"closed":0
+Host  RIDGE 1455.1m Bridge rx0 SKYLINE 1724.2m Jump rx1103 LARK 1618.5m Bridge rx1103 VALLEY 1911.2m Tunnel rx1102
+Peer  RIDGE 1459.5m Bridge rx1108 SKYLINE 1738.1m Jump rx0 LARK 1627.5m Bridge rx1108 VALLEY 1920.5m Tunnel rx1108
+Host  "heat":1,"green":13.715284337289631,"closed":1
+Peer  "heat":1,"green":13.715284337289631,"closed":1
+Host  1.VALLEY 79.697s Tunnel CAR 2.SKYLINE 86.177s Jump JUMP 3.LARK 91.236s Bridge CAR 4.RIDGE 101.618s Bridge CAR
+Peer  1.VALLEY 79.697s Tunnel CAR 2.SKYLINE 86.177s Jump JUMP 3.LARK 91.236s Bridge CAR 4.RIDGE 101.618s Bridge CAR
+47 live checks, 4 drivers, 2030 regular sends in 101.62s, 15 reliable marks. Slot 0.
+47 live checks, 4 drivers, 1718 regular sends in 101.64s, 18 reliable marks. Slot 1.
+```
+
+Both Windows players agreed with the classification. The fixed-step
+observers saw no repeated or out-of-budget regular sends in 20,318 steps.
+An additional Windows-only test ran two complete Chaos heats with a
+playable host and three clients. All four passed all 13 checkpoints, agreed
+on every rank, event time and removal mask, and earned one result per
+heat. The spread between the first and last observed starts was 47 ms in
+the first heat and 26 ms in the rematch.
+
+### Final two-driver rematch
+
+The editor pair stayed connected after the Windows guests left. A 380 ms
+lag spike was added to the guest at about ten seconds. Both sides saw
+the same two rocks break near 1,748 m. The single warning was the CLI
+simulator status notification. It was disabled at the end of the run.
+
+```text
+netcode.gameobjects.simulator set (guest)
+"current":{"enabled":true,"preset":"Custom","packetDelayMs":60,"packetJitterMs":17,"packetDropPercent":4,"timeoutActive":false,"lagSpikeMsLeft":0}
+netcode.gameobjects list_clients (host)
+{"clientId":1,"isLocal":false,"isServer":false,"isSessionOwner":false,"playerObjectId":null,"ownedObjectCount":0,"rttMs":125}
+netcode.gameobjects.simulator lag_spike
+"lagSpikeMsLeft":379},"appliedLiveTo":["RaceControl"]
+script eval (event state at start and finish)
+Host  "heat":2,"green":130.4940621573478,"closed":0  0.000/0/0 0.000/0/0 0.000/0/0 0.000/0/0 0.000/0/0 0.000/0/0 0.000/0/0
+Peer  "heat":2,"green":130.4940621573478,"closed":0  0.000/0/0 0.000/0/0 0.000/0/0 0.000/0/0 0.000/0/0 0.000/0/0 0.000/0/0
+Host  "heat":2,"green":130.4940621573478,"closed":1  0.000/0/0 12.905/0/0 20.086/0/0 48.335/3/0 55.005/0/0 0.000/0/0 73.115/0/0
+Peer  "heat":2,"green":130.4940621573478,"closed":1  0.000/0/0 12.905/0/0 20.086/0/0 48.335/3/0 55.005/0/0 0.000/0/0 73.115/0/0
+Host  1.RIDGE 85.220s Jump JUMP 2.SKYLINE 88.847s Tunnel CAR
+Peer  1.RIDGE 85.220s Jump JUMP 2.SKYLINE 88.847s Tunnel CAR
+39 live checks, 2 drivers, 1698 regular sends in 88.94s, 17 reliable marks. Slot 0.
+39 live checks, 2 drivers, 1774 regular sends in 89.03s, 15 reliable marks. Slot 1.
+netcode.gameobjects.simulator set --enable false
+"current":{"enabled":false,"preset":"Custom","packetDelayMs":60,"packetJitterMs":17,"packetDropPercent":4,"timeoutActive":false,"lagSpikeMsLeft":0}
+```
+
+The two fixed-step observers saw zero tick or rate violations across 17,803
+steps. See the [mid-air view](Documentation/Private-Race.png) and the
+[shared podium](Documentation/Private-Podium.png) from the four-driver race.

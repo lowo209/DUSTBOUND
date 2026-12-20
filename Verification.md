@@ -1,8 +1,99 @@
 # DUSTBOUND · Build and test report
 
-**Windows x64 · 0.2.0 · 13 December 2026**
+**Windows x64 · 0.3.0 · 20 December 2026**
 
-[Player guide](README.md) · [Handling library](Assets/Dustbound/Resources/Handling.asset) · [Sound sources](Tools/Audio/README.md)
+[Player guide](README.md) · [Private races](NETWORKING.md) · [Handling library](Assets/Dustbound/Resources/Handling.asset) · [Sound sources](Tools/Audio/README.md)
+
+## 0.3.0 · Summit Divide
+
+Unity **6000.7.0f1** built the Windows player twice through the Unity Pipeline connection. The second project was created from tracked files without an existing Library. Both builds reported zero errors and zero warnings.
+
+| Build | Build time | Reported bytes |
+| --- | ---: | ---: |
+| Project | 139.80 s | 119,026,708 |
+| Fresh import | 127.54 s | 119,026,708 |
+
+The two projects used the same 334 inputs under Assets, Packages and ProjectSettings. A comparison of the compiled gameplay assemblies matched all 997 methods and 86,268 instructions. Build identifiers differed. The Windows ZIP contains 224 files, including the player guide and font licence. A separate launch of the extracted game reached Direct3D 12, PhysX, input initialization and scene load. The launch test stopped at the menu to preserve existing saves.
+
+### Career
+
+- **48 finishes from a clean profile.** A scripted driver used the menu actions and the actual 100 Hz physics simulation. With career key 29467, it discovered each spur, drove both branches of both forks and beat all six bosses. The test reloaded the temporary save between regions and checked a personal-best ghost in each. The final save held all eight cars, all six secrets, the cosmetic prizes and 48 records. There were 48 distinct ghost files. The driver started in the Kite 16, switched to the Kestrel R for High Pass and Frostline, and took the Lynx 4 through The Traverse.
+- **Second route set.** All 48 stages on key 732771 finished with four timing gates, zero impacts and zero resets. A further 72 checks followed a first-region run through the menu, a secret, a boss and a reload. The map now suggests the connecting stage after either branch.
+- **Jumps and retries.** There were 128 successful boss landings across the eight cars. Trials included the indicated approach speeds and 1,936 probes over the empty gaps. Missing a landing or a gold gate returned the car for a retry with one time penalty. Separate discovery runs collected all 18 gold gates across six hidden stages.
+- **Progress.** 311 progression checks covered both branches, repeated wins, permanent unlocks, rerolling a region and migration of a profile shaped like a v0.2.0 save. The grade survey sampled 858,288 points on generated roads. These tests use selected keys and a scripted driver. Results can vary with road layout and driving style.
+
+| Boss on key 732771 | Time | Airborne during stage |
+| --- | ---: | ---: |
+| Midnight Express | 73.05 s | 1.94 s |
+| Redwood Ravine | 83.38 s | 3.15 s |
+| Copper Canyon | 99.65 s | 2.08 s |
+| Broken Viaduct | 85.50 s | 2.67 s |
+| Nordic Flight | 107.51 s | 2.62 s |
+| Triple Crown | 84.42 s | 6.83 s |
+
+### Summit Divide
+
+The route survey covered 24,570 road samples, 153 gap probes and 1,924 barrier checks. The narrowest section measured 9.5 m. The greatest measured error was 15.1 cm along the course and 3.7 cm in surface height. All eight cars landed the valley jump twice. These are **complete runs** with the same scripted driver in the Kite 16.
+
+| Line | Time | Impacts | Airborne |
+| --- | ---: | ---: | ---: |
+| [Left bridge](Documentation/Bridge.jpg) | 90.46 s | 0 | 0 s |
+| [Centre tunnel](Documentation/Tunnel.jpg) | 88.49 s | 0 | 0 s |
+| [Right jump](Documentation/Valley-Jump.jpg) | 90.14 s | 0 | 2.43 s |
+
+- Standard Race placed two rockslides and 73 props. Chaos Rally placed five rockslides and 99 props. Both restored seven broken objects on reset. Time Attack cleared the route of interactive props and slides.
+- Nineteen grid runs covered one to seven rivals, all three difficulties, all modes, a blocked start, overtakes and forced rollovers. Every rival finished in each of the 17 tests run to the end of the field. The other two checked the player's finish, classification and payout while opponents could still be racing.
+- A 26-step menu test selected a race, paused, finished Time Attack in 79.02 s, checked the saved time and podium, started a rematch, released the venue and returned to Career.
+
+### Multiplayer
+
+Two four-driver Windows heats completed on a private IPv4 address. Every driver cleared all 13 checkpoints, and all four agreed on times, positions and shared destruction. The spread between observed starts was 47 ms, then 26 ms. A second setup used two Unity editors and two Windows players. One guest averaged 7,282 B/s received and 1,945 B/s sent over 900 frames of gameplay, excluding transport overhead. The two editor peers agreed on the rematch under 60 ms simulated delay, 17 ms jitter, 4% packet loss and a 380 ms lag spike.
+
+[Network design, test scenarios and CLI results](NETWORKING.md) include the scope of host authority and the non-contact car model. These were separate processes on **one PC**. They do not establish reachability between different homes, Wi-Fi quality or real-world internet performance.
+
+### Rendering and frame pacing
+
+These are wall-clock measurements from a separate Windows test player using the same game sources with a scripted driver. High detail, 4× MSAA, a 120 FPS cap, VSync off and an RTX 5070 Ti were used throughout. Each sample rendered the scene and HUD into a native-size offscreen target. The sample window starts 1.5 s after green and runs through the finish. Every recorded sample had a completed camera render. These numbers exclude presentation to a display and loading. They describe this system only.
+
+| Stage | Graphics API | Resolution | Frames | Mean FPS | 99th percentile | Worst | Above 16.67 ms |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Eight cars, Chaos Rally | D3D11 | 1920×1080 | 10,191 | 119.88 | 9.02 ms | 27.73 ms | 4 |
+| Triple Crown | D3D11 | 1920×1080 | 9,969 | 119.94 | 8.96 ms | 20.29 ms | 1 |
+| Eight cars, Chaos Rally | D3D11 | 3440×1440 | 10,196 | 119.94 | 9.00 ms | 20.82 ms | 2 |
+| Nordic Flight | D3D11 | 3440×1440 | 11,918 | 119.94 | 8.87 ms | 21.47 ms | 1 |
+| Eight cars, Chaos Rally | D3D12 | 3440×1440 | 10,197 | 119.95 | 9.05 ms | 19.40 ms | 1 |
+| Triple Crown | D3D12 | 2560×1440 | 9,969 | 119.95 | 8.99 ms | 16.85 ms | 1 |
+
+The HUD test used Unity's `GC.Alloc` recorder on 600 consecutive draws. Holding the numbers still produced zero allocations in Career and on Summit Divide. Redrawing the same changing sequence after the cache warmed up produced ten allocations in each. The isolated physics and late-update tests recorded zero allocations in 480 calls each. Streaming returned 32,500 successful wheel probes over 19 origin shifts.
+
+Framing tests covered 3,240 driving setups and 8,640 garage views. No garage sight lines were blocked after adjusting the close orbit. Visual checks included 1024×768, 1920×1080 and 3440×1440. Separate checks exercised virtual gamepad input, a 24-configuration bodywork test, damage recovery, service stops and all ten road events.
+
+Batch sessions run with the game listener at zero volume. Captured sample buffers were silent. Ordinary launches still read the driver's saved audio level. No test driver, capture component, personal save or editor cache ships with either archive.
+
+**Editor shutdown.** After closing the editor, Unity logged temporary allocation warnings. The diagnostic run traced them to `ShaderCompilation::CompileVariantJob`. A long editor session also reported four persistent allocations at shutdown. That message did not repeat on the fresh import. Neither type of warning appeared in the Windows race logs. The build reports above refer to player builds.
+
+**Graphics diagnostics.** At startup the Direct3D 12 log recorded an unavailable info queue interface (0x80004002). Rendering initialized at feature level 12.2, and both Direct3D 12 races completed with a render for every sample.
+
+### Repeating the checks
+
+Open the driving scene with Unity Pipeline connected. From the project root, run `unity command script run --file AgentScripts/TourChecks.cs --entry TourChecks.Ledger --format json`. Use the same command with the file and entry names below. For play checks, let the game reach Home and keep the Game view focused for the input test. Use a disposable editor profile. Run one check at a time.
+
+| Start state | File | Entry names |
+| --- | --- | --- |
+| Edit mode | [TourChecks](AgentScripts/TourChecks.cs) | Ledger, Grades |
+| Home | [StageChecks](AgentScripts/StageChecks.cs) | Playthrough, Sunfields, Cedar, Copper, Pass, Frost, Traverse, Bosses, Secrets |
+| Home | [RouteTrials](AgentScripts/RouteTrials.cs) | Starter, Field, Targets, Discoveries, Retry |
+| Home | [PassChecks](AgentScripts/PassChecks.cs) | Survey, Drive, Jump, Events |
+| Home | [GridChecks](AgentScripts/GridChecks.cs) | Club, Rally, Expert, Attack, Chaos, Rush, Block, Pair, Trio, Four, Five, Six, Seven, Coast, Bend, Late, Sprint, Race, Regrid |
+| Home | [GridMenuChecks](AgentScripts/GridMenuChecks.cs) | RoundTrip |
+| Home | [RoomChecks](AgentScripts/RoomChecks.cs) | Entry, Local, Survey |
+| Active private race | [RoomChecks](AgentScripts/RoomChecks.cs) | Live |
+| Home | [Framing](AgentScripts/Framing.cs) | Check, Workshop |
+| Career or offline race | [HudChecks](AgentScripts/HudChecks.cs) | LiveCalls |
+
+The final offline suite returned 73 reports without compiler diagnostics. The table highlights the new checks. The saved six-region run, live multiplayer and instrumented frame timing were separate passes. The previous release sections below record older measurements and tool versions.
+
+---
 
 ## 0.2.0 · Living Roads
 

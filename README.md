@@ -1,16 +1,95 @@
 # DUSTBOUND
 
-Race a two-kilometre time trial, chase your best ghost or pick a seed and drive as far as you like. DUSTBOUND is an offline arcade rally game with six cars, five landscapes and four event types.
+**[Download DUSTBOUND for Windows x64](https://github.com/lowo209/DUSTBOUND/releases/download/v0.3.0/Dustbound-Windows.zip)** · [Unity source](https://github.com/lowo209/DUSTBOUND/releases/download/v0.3.0/Dustbound-Unity.zip) · [v0.3.0 release notes](https://github.com/lowo209/DUSTBOUND/releases/tag/v0.3.0)
 
-**[Download DUSTBOUND for Windows x64](https://github.com/lowo209/DUSTBOUND/releases/download/v0.2.0/Dustbound-Windows.zip)** · [v0.2.0 release notes and Unity project](https://github.com/lowo209/DUSTBOUND/releases/tag/v0.2.0)
+![Seven rivals fan out across the bridge, tunnel and jump on Summit Divide](Documentation/Summit-Divide.jpg)
 
-![Kite 16 crossing the shallow ford in Cedar Valley](Documentation/Ford.jpg)
+Take a starter hatchback from the hayfields to the snow line, or race your friends across a mountain pass. DUSTBOUND is an arcade rally game with eight cars, six career regions and a separate course for head-to-head racing. You can play every solo mode offline.
 
-[Open in Unity](#open-in-unity) · [Build and test report](Verification.md) · [Audio sources](Tools/Audio/README.md)
+[Career](#career) · [Single-player race](#single-player-race) · [Private multiplayer](#private-multiplayer) · [Driving controls](#first-drive) · [Open in Unity](#open-in-unity) · [Test report](Verification.md)
+
+## Start here
+
+Extract **Dustbound-Windows.zip** and open **Dustbound.exe** in the DUSTBOUND folder. Keep the Data folder and DLLs beside the executable. No Unity installation or account is required. If you have an older version, extract this update into a fresh folder. Your local driver profile carries over.
+
+| From the main menu | Where it takes you |
+| --- | --- |
+| **Career** | A branching rally tour. Start at Hay Run and pick a route to the railway. |
+| **Single-Player Race** | Race one to seven computer drivers on Summit Divide. Try Club for your first run. |
+| **Multiplayer** | Host a private race or join a friend. Two to four drivers, including the host. |
+| **Play** | Free Drive, Endless Rally, Time Attack and Drift Challenge on the original seed-based roads. |
+| **Garage** and **Challenges** | Customize, tune, check stats and collect rewards across modes. |
+
+## Career
+
+![Sunfields with the first two choices after Hay Run](Documentation/Career.png)
+
+Choose a connected stage with the mouse, arrow keys or D-pad. Press **Enter** or **A** to drive. Use the region tabs to visit earlier regions. Select **Car** and use left and right to switch between vehicles you own.
+
+Each region has eight stages. You can beat the boss in five finishes by picking **one** branch at each fork. Both branches stay available. Compare the road profile, weather, event frequency and bonus on the right before choosing. The easier line has wider bends and fewer hazards. The harder line pays more. Finish the boss to unlock the next region. Medals are optional.
+
+For a jump, line up early, reach the indicated speed on the approach and keep the steering steady off the lip. The tyres have to touch down on the landing. A missed jump or gold gate returns you to a nearby run-up with a four-second penalty. Earlier jumps in the final stage stay cleared. **R** also recovers the car.
+
+| Region | Boss | Crossing | First clear |
+| --- | --- | --- | --- |
+| Sunfields | [Midnight Express](Documentation/Railway.jpg) | Freight railway, 20 m | Riva S |
+| Cedar Valley | Redwood Ravine | Forest gorge, 26 m | Vanta 4 |
+| Copper Sands | Copper Canyon | Canyon, 30 m | Tempest T |
+| High Pass | Broken Viaduct | Mountain viaduct, 36 m | Mesa X |
+| Frostline | [Nordic Flight](Documentation/Nordic-Flight.jpg) | Ski jump, 40 m | Ion RS |
+| The Traverse | Triple Crown | Railway, canyon and snow in one stage | Champion gold paint |
+
+If the boss car is already yours, the first clear awards 400 extra credits. After a boss, **New Routes** deals another set of roads. It resets the route connections for that region. Discovered secrets, previous wins, unlocked regions, cars and cosmetics stay with you. Replay bonuses are a quarter of the original stage bonus.
+
+<details>
+<summary>Where to find the six optional stages and what they unlock</summary>
+
+On an ordinary career stage, slow down and follow the gold diamonds onto the right-hand spur near 816 m. Drive through the marker on the ground. The stage opens immediately on the region map. To win the prize, follow the left and right calls through all three gold gates and cross the finish.
+
+| Region | Secret stage | Reward |
+| --- | --- | --- |
+| Sunfields | Airstrip 09 | Airmail livery |
+| Cedar Valley | Sawyers' Cut | Forge wheels |
+| Copper Sands | Dry Lake | [Kestrel R](Documentation/Kestrel.png) |
+| High Pass | Signal Station | Aurora livery |
+| Frostline | Blue Ice | [Lynx 4](Documentation/Lynx.png) |
+| The Traverse | The Last Post | Comet wheels |
+
+</details>
+
+## Single-player race
+
+![Eight cars lined up at Summit Divide](Documentation/Grid.jpg)
+
+**Summit Divide** is a 2.7 km point-to-point race. Choose one to seven rivals, Club, Rally or Expert pace, and afternoon, dawn or sunset. Rivals use the same car physics with stock parts. They choose lines, pass, avoid fallen rocks and recover after a crash. Try **Rematch** for another grid.
+
+The road splits about 880 m in. Pick a lane before the overhead sign. All three routes rejoin around 1.64 km. Leave room for cars coming in from the sides.
+
+| Left · [Bridge](Documentation/Bridge.jpg) | Centre · [Tunnel](Documentation/Tunnel.jpg) | Right · [Jump](Documentation/Valley-Jump.jpg) |
+| --- | --- | --- |
+| Follow the teal arrows for a wide, steady line over the valley. It takes the long way around. | The yellow line is the shortest. Set up for the bends inside the narrow tunnel. | Follow the orange arrows. Aim for 116 km/h at the ramp to clear a 52 m gap. Land it and finish for 65 extra credits. |
+
+- **Standard Race** has two rockslides. First across the line wins.
+- **Time Attack** removes the rockslides, roadside obstacles and car contact. Your fastest Summit Divide time is saved.
+- **[Chaos Rally](Documentation/Rivals.jpg)** adds five rockslides in total, barrels and breakable barricades. Follow the warnings for the clear side.
+
+Offline, Standard and Chaos allow car contact. The results show the field when you finish, including the distance left for trailing rivals.
+
+## Private multiplayer
+
+![A driver takes the valley jump in a private four-car race](Documentation/Private-Race.png)
+
+Use the same game version on two to four PCs connected by a trusted LAN or an existing private network that lets them reach each other. The game uses direct IPv4 and UDP port **29467**. It has no hosted relay, public matchmaking or subscription. The invitation includes an address and a six-digit room code. Share it privately. A code alone cannot connect separate networks.
+
+1. Choose **Multiplayer**, edit your driver name and pick an owned car. Names allow up to ten letters, numbers or hyphens.
+2. One player selects **Host Private Race**, chooses the mode and light, then selects **Copy Invite**. If several addresses appear, use the one on the network everyone shares.
+3. Friends select **Paste Invite → Join Race** or enter the host address and six digits manually. Each guest selects **Ready Up**. Changing the rules clears readiness.
+4. The host chooses **Start Race**. Wait for the countdown. Private races use non-contact cars. The host manages the shared grid, rockslides, broken objects and finish order.
+5. The clock keeps running while the online pause menu is open. The first finisher starts a 36-second grace period, subject to a six-minute race limit. Finishers can watch the remaining cars. At the [podium](Documentation/Private-Podium.png), choose **Next Heat** as host or **Ready for Rematch** as a guest.
+
+The host must stay in the room. If the host leaves, open a new room and share the new invite. Players can join between heats. If a connection fails, check the selected network address, matching versions, available seats and whether the network permits the game's UDP traffic. See [Networking](NETWORKING.md) for the architecture, trust model and live tests.
 
 ## First drive
-
-Extract **Dustbound-Windows.zip** and run **Dustbound.exe** inside the DUSTBOUND folder. Keep the Data folder and DLLs beside the executable. No Unity installation or account is required. If you played an earlier version, extract the update into a fresh folder. Your local career carries over.
 
 Choose **Play** and then **Start Engine**. The first route is Cedar Valley, Rally, seed **4317**. The opening gravel sweeper leads into a tighter sequence. A red 1 indicates a tight bend. Brake early and give the handbrake a short tap as you turn in. Ease the steering back toward the direction the car is travelling and feed the power back in when the nose points toward the exit.
 
@@ -57,7 +136,7 @@ Time Attack keeps separate personal bests and ghosts for each road-event frequen
 
 Turn on **Settings → Damage** for body damage and loss of power. It starts off for new drivers. A hard hit can knock off lights, mirrors or a spoiler. The position and strength of the impact determine the result. Inspect the car with **P**. An **R** recovery leaves the dents in place. Dust, sand, clay and snow build up even with damage disabled.
 
-- Choose **[Pause → Repair & Wash](Documentation/Repair.png)** to fix the car and keep driving. This preserves existing penalties. With damage disabled, use **Wash Car**.
+- During a solo run choose **[Pause → Repair & Wash](Documentation/Repair.png)** to fix the car and keep driving. This preserves existing penalties. With damage disabled, use **Wash Car**.
 - In Free Drive and Endless Rally, pull into the [teal service bay](Documentation/Service.jpg) on the right and stop on the pad for about 1.2 seconds. Drive off when the board reads **READY**. Service costs no credits. Try Rally seed **4317** with Standard events at **912 m**.
 
 ## Events
@@ -75,15 +154,15 @@ Turn on **Settings → Damage** for body damage and loss of power. It starts off
 
 ## Garage and progress
 
-![The garage](Documentation/Garage.png)
+![Kestrel R in the garage](Documentation/Kestrel.png)
 
-Start with the front-drive **Kite 16** and 400 credits. The rear-drive **Riva S** costs 700 credits. **Vanta 4** is an all-wheel-drive sedan, **Tempest T** has a late turbo surge, **Mesa X** has long suspension travel and **Ion RS** is the fastest prototype. A purchased part can be removed or refitted freely. Stock acceleration times refer to a dry, level road.
+Start with the front-drive **Kite 16** and 400 credits. The rear-drive **Riva S** costs 700 credits. **Vanta 4** is an all-wheel-drive sedan, **Tempest T** has a late turbo surge, **Mesa X** has long suspension travel and **Ion RS** is the fastest prototype. Two optional career stages award the rear-drive **Kestrel R** and the **Lynx 4** wagon. A purchased part can be removed or refitted freely. Stock acceleration times refer to a dry, level road.
 
 Use left and right to preview locked paint, liveries or wheels, then select to buy. The Sideways, Top Step and Postcards challenges unlock Petal, Glacier and Graphite paint respectively. The Challenges page includes your driver log. Repairs restore the current paint, livery, wheels and spoiler. Starting a new run gives you a clean car.
 
 ## Photos, settings and saves
 
-In photo mode use **WASD** to move, **Q/E** for height, hold the right mouse button to look, use the wheel to change field of view and hold Shift for faster movement. **H** hides the controls. **F12** saves a PNG without the HUD. With a gamepad use the sticks, triggers, shoulder buttons, A and Y.
+Photo mode is available in solo play. Use **WASD** to move, **Q/E** for height, hold the right mouse button to look, use the wheel to change field of view and hold Shift for faster movement. **H** hides the controls. **F12** saves a PNG without the HUD. With a gamepad use the sticks, triggers, shoulder buttons, A and Y.
 
 Windows saves in `%USERPROFILE%\AppData\LocalLow\Copper Kite\DUSTBOUND`. The game writes `career.json` and keeps the previous save as `career.json.bak`. Time Attack replays go in `career-ghosts`. Pictures go in `Photos`. Unity Play mode uses a separate `workshop.json`. Saves are local to this PC.
 
@@ -93,14 +172,14 @@ High uses native rendering with 4× MSAA. Balanced reduces antialiasing and shad
 
 The project uses C#, the Universal Render Pipeline and Unity's Input System. On Windows choose a short project path such as `C:\Games\Dustbound`. Deeply nested folders can exceed the path limit during Unity's package import.
 
-1. Clone the repository or extract [Dustbound-Unity.zip](https://github.com/lowo209/DUSTBOUND/releases/download/v0.2.0/Dustbound-Unity.zip). Open the folder containing `Assets`, `Packages` and `ProjectSettings` in Unity Hub with **Unity 6000.7.0f1**. A clean checkout needs network access once for the packages listed in `Packages/manifest.json`.
+1. Clone the repository or extract [Dustbound-Unity.zip](https://github.com/lowo209/DUSTBOUND/releases/download/v0.3.0/Dustbound-Unity.zip). Open the folder containing `Assets`, `Packages` and `ProjectSettings` in Unity Hub with **Unity 6000.7.0f1**. A clean checkout needs network access once for the packages listed in `Packages/manifest.json`.
 2. Open **Assets/Scenes/Dustbound.unity** or choose **Dustbound → Open driving scene**. Press Play and focus the Game view. The procedural world appears at runtime.
 3. Choose **Dustbound → Tune cars and surfaces**. The handling library lives at `Assets/Dustbound/Resources/Handling.asset`. Restart the drive after editing vehicle data. Each tyre samples its own material during the physics step.
 4. Choose **Dustbound → Build Windows** with Windows Build Support installed. The build target is a sibling Windows folder. Use a fresh output directory for distribution.
 
-Select **DUSTBOUND** in the Hierarchy to see the project inspector. It has a Play button, a tuning shortcut and live per-tyre information while driving. The Editor starts with just the controller, camera, light, volume and canvas. Use the Game tab in Play mode to drive.
+Select **DUSTBOUND** in the Hierarchy to see the project inspector. It has a Play button, a tuning shortcut and live per-tyre information while driving. The scene contains the controller, camera, light, volume, canvas and a network manager. The manager only connects when you host or join a room. Use the Game tab in Play mode to drive.
 
-The live Unity connection uses the **Unity** Codex plugin, Unity CLI and the project's `com.unity.pipeline` package. Only the editor needs this connection. The project includes no paid asset packages or online game services.
+The live Unity connection uses the **Unity** Codex plugin, Unity CLI and the project's `com.unity.pipeline` package. Only the editor needs this connection. The project uses Netcode for GameObjects and Unity Transport. Batch-mode tests run silently. Normal launches use the driver's saved audio settings.
 
 ## Credits
 
