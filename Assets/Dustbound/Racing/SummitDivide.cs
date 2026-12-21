@@ -76,6 +76,26 @@ namespace Dustbound
                     );
         }
 
+        public override void PaceNotes(int station, Machine car, ref float grip, ref float lead)
+        {
+            // The compression after the merge supports a fast exit. Settle
+            // the chassis before turning left over the following blind crest.
+            if (station > 250 && station < 475 && car.drive == Drive.RWD)
+            {
+                lead = 35;
+                grip *= .94f;
+            }
+            if (station > 1800 && station < 2150)
+                grip = .98f;
+            if (station > 2180 && station < 2330)
+            {
+                bool high = car.height > 1.5f;
+                lead = high ? 50 : 43;
+                if (high)
+                    grip *= .87f;
+            }
+        }
+
         public override Surface Material(float s, Fork line) =>
             s >= 248 && s < 670
             || s >= 1810 && s < 2060

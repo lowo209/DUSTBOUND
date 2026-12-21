@@ -71,7 +71,16 @@ namespace Dustbound
         public float GridX => slot % 2 == 0 ? -3.47f : 3.47f;
         readonly RaceTrack road;
 
-        public Racer(DustGame game, RaceTrack track, int id, Seat seat, bool player, Pace difficulty, int round)
+        public Racer(
+            DustGame game,
+            RaceTrack track,
+            int id,
+            Seat seat,
+            bool player,
+            Pace difficulty,
+            int round,
+            int field = 1
+        )
         {
             road = track;
             slot = id;
@@ -87,7 +96,7 @@ namespace Dustbound
             if (!local)
                 car.Contacted = (point, normal, kick) => shell.Dent(car, game.pieces, point, normal, kick);
             if (seat.cpu)
-                brain = new Opponent(this, difficulty, round);
+                brain = new Opponent(this, difficulty, round, field);
             car.body.isKinematic = true;
             if (Proxy)
                 car.body.detectCollisions = false;

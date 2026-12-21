@@ -26,6 +26,14 @@ public static class GridChecks
 
     public static string Expert() => Trial(7, Pace.Expert, RaceMode.Standard, 0);
 
+    public static string WorksClub() => Trial(5, Pace.Club, RaceMode.Standard, 0, works: true);
+
+    public static string WorksRally() => Trial(5, Pace.Rally, RaceMode.Standard, 0, works: true);
+
+    public static string WorksExpert() => Trial(5, Pace.Expert, RaceMode.Standard, 0, works: true);
+
+    public static string Duel() => Trial(1, Pace.Expert, RaceMode.Standard, 1, works: true);
+
     public static string Chaos() => Trial(7, Pace.Rally, RaceMode.Chaos, 1);
 
     public static string Rush() => Trial(7, Pace.Expert, RaceMode.Chaos, 2);
@@ -57,7 +65,8 @@ public static class GridChecks
         int heat,
         bool block = false,
         bool play = false,
-        bool rollover = false
+        bool rollover = false,
+        bool works = false
     )
     {
         var g = UnityEngine.Object.FindAnyObjectByType<DustGame>();
@@ -76,6 +85,12 @@ public static class GridChecks
         try
         {
             var c = Career.Fresh();
+            if (works)
+            {
+                c.garage = 255;
+                c.selected = 5;
+                c.outfits[5].parts = c.outfits[5].ownedParts = 63;
+            }
             c.options.damage = true;
             profile.SetValue(g, c);
             save.SetValue(g, file);
@@ -83,9 +98,11 @@ public static class GridChecks
             g.StartOffline(count, mode, pace, heat);
             var race = g.race;
             var pilot = race.me;
+            if (pilot.entry.model != race.grid[1].entry.model)
+                throw new Exception("Missing matched challenger");
             foreach (var who in race.grid)
             {
-                if (who.entry.cpu && who.entry.trim.parts != 0)
+                if (who.entry.cpu && who.entry.trim.parts != pilot.entry.trim.parts)
                     throw new Exception("Unfair upgrade");
                 who.car.body.interpolation = RigidbodyInterpolation.None;
             }
@@ -158,6 +175,15 @@ public static class GridChecks
             report.AppendLine(
                 $"{mode} {pace} {finished} finished, {restarts} resets, {contacts} hits, {passed} passes, {landed} landings, {peak * 3.6f:F0} km/h; {staged} steps in {timer.ElapsedMilliseconds}ms"
             );
+            if (works)
+            {
+                float target =
+                    pace == Pace.Club ? 77
+                    : pace == Pace.Rally ? 61
+                    : 58.66f;
+                if (!race.order[0].Finished || race.order[0].finish > target || restarts > 0)
+                    throw new Exception("Check pace or recovery in the Works field: " + report);
+            }
             if (play)
             {
                 if (!pilot.Finished || g.page != Page.Results || !g.run.done || g.run.Earned < 120)

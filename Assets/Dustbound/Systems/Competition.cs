@@ -27,6 +27,27 @@ namespace Dustbound
         };
         static readonly int[] RacePaint = { 2, 3, 4, 8, 1, 6, 9, 5, 7, 0 };
 
+        // Two same-model benchmarks in a full field. Fill the other seats
+        // from the same performance class and rotate liveries between heats.
+        static readonly int[] Light = { 1, 0, 4, 1, 0 };
+        static readonly int[] Touring = { 4, 2, 1, 0, 2 };
+        static readonly int[] Sport = { 3, 7, 6, 2, 7 };
+        static readonly int[] Works = { 3, 7, 6, 5, 3 };
+
+        static int Rival(int model, int seat, int heat)
+        {
+            if (seat == 1 || seat == 3)
+                return model;
+            var cars = model switch
+            {
+                0 or 1 => Light,
+                2 or 4 => Touring,
+                5 => Works,
+                _ => Sport,
+            };
+            return cars[(heat + (seat == 2 ? 0 : seat - 3)) % cars.Length];
+        }
+
         public void StartOffline(int count, RaceMode mode, Pace pace, int heat = 0)
         {
             if (InRun)
@@ -42,10 +63,12 @@ namespace Dustbound
                 int colour = RacePaint[(i + heat - 1) % RacePaint.Length];
                 if (colour == grid[0].trim.paint)
                     colour = RacePaint[(heat + 8) % RacePaint.Length];
-                int carId = (i + heat) % handling.cars.Length;
-                // Rival cars use stock mechanics. Only cosmetics vary per heat.
+                int carId = Rival(owner, i, heat);
+                // Match fitted parts, including the player's choice to leave an upgrade off.
                 var outfit = new Outfit
                 {
+                    ownedParts = grid[0].trim.parts,
+                    parts = grid[0].trim.parts,
                     paint = colour,
                     number = 11 + (i * 9 + heat * 5) % 87,
                     finish = i % 3,

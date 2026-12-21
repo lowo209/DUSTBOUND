@@ -29,6 +29,9 @@ namespace Dustbound
             merge;
         public readonly Flight jump;
         public abstract string Title { get; }
+
+        public virtual void PaceNotes(int station, Machine car, ref float grip, ref float lead) { }
+
         public abstract Surface Material(float s, Fork line);
         public readonly float[] lengths = new float[3];
         readonly Knot[] main;

@@ -106,7 +106,16 @@ namespace Dustbound
             grid = new Racer[seats.Length];
             order = new Racer[seats.Length];
             for (int i = 0; i < grid.Length; i++)
-                order[i] = grid[i] = new Racer(game, track, i, seats[i], i == local, level, round);
+                order[i] = grid[i] = new Racer(
+                    game,
+                    track,
+                    i,
+                    seats[i],
+                    i == local,
+                    level,
+                    round,
+                    seats.Length - 1
+                );
             me = grid[local];
             seconds = -3 - Intro;
             stopwatch = seconds;
