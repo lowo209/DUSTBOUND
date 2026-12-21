@@ -242,7 +242,7 @@ namespace Dustbound
 
         public Encounter Ahead(float s, float speed)
         {
-            // At least three seconds' notice even for the fastest upgraded car.
+            // Prefetch the next site's ambient effects at driving speed.
             float horizon = Clamp(46 + speed * 3.6f, 118, 340);
             int start = Max(0, FloorToInt(s / Length) - First);
             for (int i = start; i < Count; i++)

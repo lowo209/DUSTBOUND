@@ -45,7 +45,6 @@ namespace Dustbound
         public Location loc { get; private set; }
         public Encounter warning { get; private set; }
         public Encounter zone { get; private set; }
-        int warnedAt;
         public int service { get; private set; } = -1;
         public float pitProgress { get; private set; }
         public bool InBox =>
@@ -326,7 +325,6 @@ namespace Dustbound
             loc = default;
             stuck = season = 0;
             warning = zone = default;
-            warnedAt = -1;
             input = default;
             run = new RallyRun(career, plan, preview);
             car = new GameObject(machine.name).AddComponent<RallyCar>();
@@ -713,14 +711,9 @@ namespace Dustbound
                 return;
             Service(dt);
             zone = road.EventAt(loc.distance);
-            // A warning remains on screen while the driver brakes for it.
+            // Keep the site's local wind and particles alive through the far edge.
             if (!warning.Active || loc.distance > warning.at + warning.Radius || warning.at - loc.distance > 350)
                 warning = road.Ahead(loc.distance, car.speed);
-            if (warning.Active && warning.at != warnedAt)
-            {
-                warnedAt = warning.at;
-                sounds.Alert(warning.Major);
-            }
             float wind = zone.Wind(loc.distance);
             if (wind != 0 && car.planted >= 2)
             {

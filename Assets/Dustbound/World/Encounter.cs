@@ -52,30 +52,6 @@ namespace Dustbound
                 _ => 0,
             };
 
-        public string Name =>
-            kind switch
-            {
-                Incident.Ford => "SHALLOW FORD",
-                Incident.Timber => "FALLING TREE",
-                Incident.Sand => "LOOSE SAND",
-                Incident.Whirlwind => "DUST DEVIL",
-                Incident.Gust => "CROSSWIND",
-                Incident.Rockfall => "ROCKFALL",
-                Incident.Ice => "SHEET ICE",
-                Incident.Squall => "SNOW SQUALL",
-                Incident.Works => "ROADWORKS",
-                Incident.Harvest => "FARM TRAFFIC",
-                _ => "",
-            };
-
-        public string Advice =>
-            kind switch
-            {
-                Incident.Gust => side > 0 ? "WIND FROM RIGHT" : "WIND FROM LEFT",
-                Incident.Squall => "EASE OFF",
-                _ => side > 0 ? "KEEP LEFT" : "KEEP RIGHT",
-            };
-
         public Encounter(Incident kind, int at, int side)
         {
             this.kind = kind;

@@ -141,7 +141,6 @@ namespace Dustbound
         {
             var me = r.me;
             var j = r.track.jump;
-            var eventSite = r.events.Next(s);
             float x = W - 439;
             void Tile(string top, string bottom, Color accent, int metres = -1)
             {
@@ -165,13 +164,6 @@ namespace Dustbound
                 else
                     Tile("IN FLIGHT", "Hold your line", mint);
             }
-            else if (eventSite != null)
-                Tile(
-                    eventSite.Label,
-                    eventSite.side > 0 ? "Keep left" : "Keep right",
-                    amber,
-                    CeilToInt(Max(0, eventSite.at - s))
-                );
             else if (s >= r.track.divide - 220 && s <= r.track.divide + 19)
             {
                 art.Rect(x - 101, 55, 454, 104, A(night, .84f), 19);

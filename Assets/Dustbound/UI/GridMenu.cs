@@ -51,9 +51,9 @@ namespace Dustbound
             Row("Light", Times[(int)g.raceLight], 629);
             string hint = g.format switch
             {
-                RaceMode.Chaos => "Five rockslides. More barrels and barricades.",
+                RaceMode.Chaos => "Expect a rougher run. Contact is on.",
                 RaceMode.TimeAttack => "Race the clock with clear roads and no car contact.",
-                _ => "First to the line wins. Watch for rockslides.",
+                _ => "First to the line wins. Contact is on.",
             };
             Label(hint, L + 5, 738, 24, paper, 3);
             Label(

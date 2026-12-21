@@ -308,11 +308,9 @@ namespace Dustbound
             }
             if (!run.ready && !Controls.Rear && car.forward > -.5f)
             {
-                if (g.stage != null && StageCall(where)) { }
-                else if (g.service > 0 && (!g.warning.Active || g.InBox && car.speed < 10))
+                bool objective = g.stage != null && StageCall(where);
+                if (!objective && g.service > 0)
                     ServiceBoard(where.distance);
-                else if (g.warning.Active)
-                    EventBoard(g.warning, where.distance);
             }
             if (o.notes && !Controls.Rear)
             {
@@ -410,25 +408,6 @@ namespace Dustbound
                 art.Rect(x - 7, y + 91, 350 * progress, 5, mint, 1);
             if (gap > 0)
                 Label(Metres(gap), x + 346, y + 66, 20, paper, 0, 2);
-        }
-
-        void EventBoard(Encounter e, float distance)
-        {
-            float x = W - 448,
-                y = 54;
-            Color accent = e.Major ? vermilion : amber;
-            int gap = Max(0, RoundToInt((e.at - e.Radius - distance) / 5) * 5);
-            art.Rect(x, y, 367, 96, A(night, .90f), 16);
-            art.Rect(x, y, 7, 96, accent, 16);
-            // Road warning diamond with an exclamation mark.
-            float cx = x + 56,
-                cy = y + 48;
-            art.Tri(new Vector2(cx, cy - 30), new Vector2(cx + 30, cy), new Vector2(cx, cy + 30), accent);
-            art.Tri(new Vector2(cx, cy - 30), new Vector2(cx, cy + 30), new Vector2(cx - 30, cy), accent);
-            Label("!", cx, cy - 2, 34, night, 1, 1);
-            Label(e.Name, x + 103, y + 29, 31, paper, 1);
-            Label(e.Advice, x + 99, y + 66, 19, amber);
-            Label(Metres(gap), x + 346, y + 66, 20, paper, 0, 2);
         }
 
         void Map(Location loc)

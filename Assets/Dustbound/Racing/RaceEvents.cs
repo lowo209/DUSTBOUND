@@ -19,7 +19,6 @@ namespace Dustbound
             public float start = -1;
             public bool Active => side != 0 && props.Removed != ((1UL << props.Count) - 1);
             public bool Falling => rocks > 0 && props.Progress < 1;
-            public string Label => rocks > 0 ? "ROCKSLIDE" : "ROADWORKS";
 
             public Site(RaceTrack track, Transform parent, Look look, int station, int edge, int fall, bool hard)
             {
