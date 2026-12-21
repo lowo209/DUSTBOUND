@@ -7,8 +7,8 @@ namespace Dustbound
     public sealed class Soundscape
     {
         readonly GameObject root;
-        readonly AudioSource music,
-            coast,
+        readonly TourMusic music;
+        readonly AudioSource coast,
             pull,
             wind,
             rain,
@@ -75,7 +75,7 @@ namespace Dustbound
             if (silent)
                 AudioListener.volume = 0;
             root = new GameObject("Rally radio");
-            music = Voice("Wayward", "Wayward");
+            music = new TourMusic(Voice("Score A", null), Voice("Score B", null));
             coast = Voice("Exhaust", null);
             pull = Voice("Intake", null);
             wind = Voice("Air", "Air");
@@ -217,16 +217,7 @@ namespace Dustbound
                     fx.PlayOneShot(goal, prefs.effects * .51f);
                 last = game.page;
             }
-            music.volume = Lerp(
-                music.volume,
-                prefs.music
-                    * (
-                        driving ? .71f
-                        : game.InRun ? .67f
-                        : .86f
-                    ),
-                1 - Exp(-dt * 2.7f)
-            );
+            music.Update(game, prefs.music, dt);
             rain.volume = Lerp(rain.volume, game.lightRig.wet * prefs.effects * (game.InBay ? .03f : .24f), t);
             float water = 0,
                 ice = 0,

@@ -392,6 +392,20 @@ namespace Dustbound
                     );
             }
             Label("SELECT A CONNECTED STAGE", L + 30, bottom - 30, 18, steel);
+            if (c.options.music > 0 && c.options.volume > 0)
+            {
+                float right = L + mapWidth - 32;
+                float y = bottom - 30;
+                Label(TourMusic.Titles[r], right - 41, y, 18, steel, 0, 2);
+                for (int bar = 0; bar < 5; bar++)
+                {
+                    float height =
+                        bar == 1 ? 17
+                        : bar == 3 ? 12
+                        : 7;
+                    art.Rect(right - 25 + bar * 5, y - height * .5f, 3, height, hue);
+                }
+            }
             float tab = w / 6;
             for (int i = 0; i < 6; i++)
             {

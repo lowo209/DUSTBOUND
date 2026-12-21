@@ -1,11 +1,13 @@
 """Original DUSTBOUND audio. The game already contains the rendered clips."""
 
 import argparse
+from math import pi
 from pathlib import Path
+
 import numpy as np
 import soundfile as sf
-from math import pi
 from events import render_events
+from tour import render_tour
 
 
 def render_score_and_effects(out):
@@ -371,8 +373,8 @@ def render_motors(out):
     for num, cyl in enumerate([4, 6, 4, 5, 4, 6]):
         coast = track(num, cyl, 0)
         pull = track(num, cyl, 1)
-        write(out / ("Pull%d.ogg" % num), pull, sr)
-        write(out / ("Coast%d.ogg" % num), coast, sr)
+        write(out / f"Pull{num}.ogg", pull, sr)
+        write(out / f"Coast{num}.ogg", coast, sr)
     # Short intake flutter on a loaded upshift, and a restrained off-throttle crackle.
     z = sr // 3
     u = t[:z]
@@ -397,7 +399,7 @@ def render_motors(out):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Render 40 stereo and mono clips for DUSTBOUND.")
+    parser = argparse.ArgumentParser(description="Render 46 stereo and mono clips for DUSTBOUND.")
     parser.add_argument("destination", type=Path, help="New or empty output directory")
     args = parser.parse_args()
     target = args.destination
@@ -407,4 +409,5 @@ if __name__ == "__main__":
     render_score_and_effects(target)
     render_motors(target)
     render_events(target)
+    render_tour(target)
     print(f"Rendered {len(list(target.glob('*.ogg')))} clips in {target}")
