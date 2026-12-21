@@ -17,6 +17,7 @@ namespace Dustbound
             sheet,
             gust,
             fx;
+        readonly AudioSource[] traffic;
         readonly AudioSource[] tyres = new AudioSource[7];
         readonly AudioSource[] rivals = new AudioSource[8];
         readonly AudioClip[] engines = new AudioClip[12];
@@ -76,6 +77,9 @@ namespace Dustbound
                 AudioListener.volume = 0;
             root = new GameObject("Rally radio");
             music = new TourMusic(Voice("Score A", null), Voice("Score B", null));
+            traffic = new[] { Voice("Propeller", null), Voice("Rotor", null), Voice("Diesel", null) };
+            foreach (var voice in traffic)
+                voice.clip = Load(voice.name);
             coast = Voice("Exhaust", null);
             pull = Voice("Intake", null);
             wind = Voice("Air", "Air");
@@ -203,6 +207,33 @@ namespace Dustbound
             }
         }
 
+        // Use the nearest audible mechanism. Only keep another voice live
+        // briefly while the previous loop is fading away.
+        void Passing(RoadLife scenery, float gain, float t)
+        {
+            for (int i = 0; i < traffic.Length; i++)
+            {
+                var voice = traffic[i];
+                float level = (int)scenery.engine == i + 1 ? Min(.34f, scenery.volume * .54f) * gain : 0;
+                if (level > .001f)
+                {
+                    bool fresh = !voice.isPlaying;
+                    voice.pitch = Lerp(voice.pitch, scenery.pitch, fresh ? 1 : t);
+                    voice.panStereo = Lerp(voice.panStereo, scenery.pan, fresh ? 1 : t);
+                    if (fresh)
+                        voice.Play();
+                }
+                else if (!voice.isPlaying)
+                    continue;
+                voice.volume = gain > 0 ? Lerp(voice.volume, level, t) : 0;
+                if (level <= .001f && voice.volume <= .001f)
+                {
+                    voice.volume = 0;
+                    voice.Stop();
+                }
+            }
+        }
+
         public void Update(DustGame game, float dt)
         {
             var car = game.car;
@@ -211,6 +242,7 @@ namespace Dustbound
             float gain = driving ? prefs.effects : 0;
             AudioListener.volume = silent ? 0f : prefs.volume;
             Field(game.race, gain, t);
+            Passing(game.life, gain, t);
             if (last != game.page)
             {
                 if (game.page == Page.Results)

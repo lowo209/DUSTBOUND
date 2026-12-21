@@ -28,6 +28,7 @@ namespace Dustbound
         readonly Mesh alternate = new() { name = "Back buffer" };
         bool swap;
         readonly List<BoxCollider> obstacles = new(64);
+        float clearingHeight;
         int obstacleCount;
         bool activeObstacles;
         public int stage { get; private set; }
@@ -132,6 +133,8 @@ namespace Dustbound
             root.position = pos;
             stamp = plan.card?.SpecialTile(index) ?? -1;
             leap = stamp >= 0 && plan.card.Boss ? plan.card.Jump(stamp) : default;
+            if (stamp >= 0 && !leap.Active)
+                clearingHeight = plan.Altitude(plan.card.Clue ? StageCard.Marker : plan.card.Stamp(stamp)) - .42f;
             crossing = plan.Crossing(index);
             encounter = Encounter.Plan(plan, index);
             service = ServicePoint.Available(plan, index);
@@ -295,6 +298,16 @@ namespace Dustbound
                     SmoothStep(0, 1, InverseLerp(0, 16, d))
                     * (1 - SmoothStep(0, 1, InverseLerp(24, 49, Abs(row.s - plan.card.Stamp(stamp)))));
                 p.y = Lerp(p.y, row.p.y - .42f, t);
+            }
+            if (stamp >= 0 && !leap.Active && (side == 0 || plan.card.Secret && plan.card.region == 0))
+            {
+                int centre = plan.card.Clue ? StageCard.Marker : plan.card.Stamp(stamp);
+                float t =
+                    SmoothStep(0, 1, InverseLerp(2.7f, 4.7f, d))
+                    * (1 - SmoothStep(0, 1, InverseLerp(44, 74, d)))
+                    * (1 - SmoothStep(0, 1, InverseLerp(38, 46, Abs(row.s - centre))));
+                if (t > 0)
+                    p.y = Lerp(p.y, clearingHeight, t);
             }
             return (service || stamp >= 0 && plan.card.Clue) && side == 1 ? Apron(p, row, d) : p;
         }

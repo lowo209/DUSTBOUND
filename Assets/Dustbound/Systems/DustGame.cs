@@ -65,6 +65,7 @@ namespace Dustbound
             elapsed;
         public Soundscape sounds { get; private set; }
         Spray spray;
+        public RoadLife life { get; private set; }
         public LooseParts pieces { get; private set; }
         public ServiceBay bay { get; private set; }
         public RallyUI menus { get; private set; }
@@ -112,6 +113,7 @@ namespace Dustbound
             bay = new ServiceBay(lightRig);
             sounds = new Soundscape(prefs);
             spray = new Spray(lightRig);
+            life = new RoadLife(lightRig, spray);
             pieces = new LooseParts(lightRig);
             room = new RaceRoom(this);
             menus = new RallyUI(this, ui);
@@ -373,6 +375,7 @@ namespace Dustbound
         void Leave(bool retry = false)
         {
             spray.Clear();
+            life.Hide();
             pieces.Clear();
             road.RestoreProps();
             Save();
@@ -800,6 +803,7 @@ namespace Dustbound
             Shader.SetGlobalVector("_DBRight", subject.right);
             Shader.SetGlobalVector("_DBForward", subject.forward);
             Shader.SetGlobalFloat("_DBReady", InRun && !run.ready ? 0 : 1);
+            life.Step(this, Time.deltaTime);
             sounds.Update(this, Time.unscaledDeltaTime);
             spray.Step(this, Time.deltaTime);
             menus.Draw();
@@ -815,6 +819,7 @@ namespace Dustbound
             ClearVista();
             reference?.Dispose();
             sounds?.Release();
+            life?.Release();
             spray?.Release();
             pieces?.Release();
             shell?.Dispose();

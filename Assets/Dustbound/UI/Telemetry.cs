@@ -285,17 +285,15 @@ namespace Dustbound
                 Label(line, 79, 235, 20, pace);
                 if (run.checkpointClock > 0 && run.gates > 0)
                 {
-                    art.Rect(W * .5f - 214, 268, 421, 48, A(night, .84f), 10);
+                    art.Rect(55, 262, 311, 43, A(night, .78f), 8);
                     Label(
                         split.Show((run.gates, RallyRun.Hundredths(run.lastSplit)), static v =>
                             "GATE  " + v.Item1 + " / 4      " + RallyRun.FormatClock(v.Item2)
                         ),
-                        W * .5f,
-                        291,
-                        22,
-                        mint,
-                        0,
-                        1
+                        79,
+                        283,
+                        20,
+                        mint
                     );
                 }
             }
@@ -366,11 +364,16 @@ namespace Dustbound
                 );
                 art.Rect(W * .5f - 157, 249, 300 * Clamp01(run.driftGrace / .51f), 4, amber);
             }
-            else if (run.noteTime > 0 || run.wrongWay > .9f)
+            else if (run.wrongWay > .9f)
             {
-                string note = run.wrongWay > .9f ? "WRONG WAY" : run.note;
-                art.Rect(W * .5f - 251, 184, 486, 56, A(night, .83f), 11);
-                Label(note, W * .5f, 211, 22, paper, 0, 1);
+                art.Rect(W * .5f - 154, 184, 297, 56, A(night, .83f), 11);
+                Label("WRONG WAY", W * .5f, 211, 22, paper, 0, 1);
+            }
+            else if (run.noteTime > 0 && !string.IsNullOrEmpty(run.note))
+            {
+                float noteY = run.Timed && run.checkpointClock > 0 && run.gates > 0 ? 310 : 262;
+                art.Rect(55, noteY, 358, 43, A(night, .79f), 8);
+                Label(run.note, 79, noteY + 21, 19, paper);
             }
             if ((run.ready || run.seconds < 6) && g.career.odometer < 1200)
             {

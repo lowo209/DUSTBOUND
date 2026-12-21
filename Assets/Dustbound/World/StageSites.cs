@@ -19,8 +19,10 @@ namespace Dustbound
         {
             if (stamp < 0)
                 return false;
+            if (side == 0 || plan.card.Secret && plan.card.region == 0)
+                return leap.Active || i >= 2 && i <= 46;
             if (plan.card.Clue)
-                return side == 1 && i >= 3 && i <= 45;
+                return i >= 3 && i <= 45;
             return leap.Active || i >= 5 && i <= 43;
         }
 
@@ -36,6 +38,7 @@ namespace Dustbound
             int station = c.Clue ? StageCard.Marker : c.Stamp(stamp);
             int i = (station - number * Length) / Stride;
             var row = rows[i];
+            ClearingArt(b, row.p);
             var up = Vector3.up;
             var q = row.Facing(plan);
             var centre = c.Clue ? Land(1, i, 3.54f) : row.At(c.Lane(stamp));
@@ -85,36 +88,15 @@ namespace Dustbound
                 float l = c.Lane(stamp);
                 b.Box(m.At(l) + up * .045f, new(.26f, .047f, 1.72f), Brass, m.Facing(plan));
             }
-            var p0 = Land(0, i, 16);
+
             var p1 = Land(1, i, 18);
             var rng = new Dice(plan.seed + stamp * 11);
             if (c.region == 0)
+                return;
+            if (c.region == 1)
             {
-                // A retired propeller plane, hangar and runway lamps.
-                var rot = q * Quaternion.Euler(0, -53, 0);
-                Vector3 P(float x, float y, float z) => p0 + rot * new Vector3(x, y, z);
-                b.Tube(P(0, 1.36f, -4), P(0, 1.36f, 2.8f), .27f, .87f, cream, 8);
-                b.Tube(P(0, 1.36f, 2.8f), P(0, 1.36f, 3.53f), .87f, .62f, signal, 8);
-                b.Box(P(0, 1.07f, .36f), new(12, .21f, 1.75f), Brass, rot);
-                b.Box(P(0, 1.82f, .83f), new(1.16f, .95f, 1.65f), Marine, rot);
-                b.Box(P(0, 2.13f, -3.64f), new(.19f, 1.78f, 1.08f), signal, rot);
-                b.Box(P(0, 1.34f, -3.51f), new(4.4f, .12f, 1.01f), cream, rot);
-                b.Box(P(0, 1.36f, 3.62f), new(2.85f, .17f, .12f), InkBlue, rot * Quaternion.Euler(0, 0, 34));
-                for (int side = -1; side <= 1; side += 2)
                 {
-                    b.Tube(P(side, .38f, 1), P(side * 1.25f, .38f, 1), .42f, .42f, InkBlue);
-                    b.Box(P(side * 5.69f, 1.08f, .36f), new(.66f, .22f, 1.75f), signal, rot);
-                }
-                Botany.Hut(b, p1, q, 2.45f, Hex(0x788b91));
-                for (int k = 6; k <= 42; k += 3)
-                for (int j = 0; j < 2; j++)
-                    b.Box(Land(j, k, .22f) + up * .094f, new(.28f, .24f, .24f), j == 0 ? Aqua : signal);
-            }
-            else if (c.region == 1)
-            {
-                for (int side = 0; side < 2; side++)
-                {
-                    var p = Land(side, i, 5.9f);
+                    var p = Land(1, i, 5.9f);
                     for (int j = 0; j < 4; j++)
                     for (int k = 0; k < 5 - j; k++)
                     {
@@ -123,54 +105,99 @@ namespace Dustbound
                         b.Tube(v - row.fwd * 6.02f, v - row.fwd * 6.04f, .3f, .3f, Hex(0xedbc83));
                     }
                 }
-                Botany.Hut(b, p0, q, 1.6f, Hex(0x87554a));
+                Botany.Hut(b, p1, q, 1.6f, Hex(0x87554a));
             }
             else if (c.region == 2 || c.region == 4)
             {
-                bool snow = c.region == 4;
+                var snow = c.region == 4;
+                // Follow the shoulder in strips. Uneven margins and broken
+                // ripples keep the lake from reading as a rectangular slab.
+                var baseColor = snow ? Hex(0x82c4d6) : Hex(0xffdeae);
                 for (int side = 0; side < 2; side++)
                 {
-                    for (int k = 9; k < 39; k++)
+                    Vector3 Surface(int n, int band)
                     {
-                        Vector3 S(int n, float dist) => Land(side, n, dist) + up * .073f;
-                        b.Quad(S(k, 3), S(k + 1, 3), S(k + 1, 36), S(k, 36), snow ? Hex(0x80c4da) : Hex(0xffdeb2));
+                        float taper = SmoothStep(0, 1, InverseLerp(12, 18, Abs(n - 24)));
+                        float rim = 5.1f + .67f * Cos(.89f * n + stamp) + 9.56f * taper;
+                        float far = 37 + 2 * Sin(n * .786f + side) - 19 * taper;
+                        float d = Lerp(rim, far, band * .25f);
+                        return Land(side, n, d) + up * .072f;
                     }
-                    for (int k = 0; k < 22; k++)
+                    for (int k = 6; k < 42; k++)
+                    for (int band = 0; band < 4; band++)
                     {
-                        var p = Land(side, rng.N(28) + 10, rng.R(12, 40));
+                        float value = 1 + .016f * Sin(k * .76f + band * 2.7f);
+                        b.Quad(
+                            Surface(k, band),
+                            Surface(k + 1, band),
+                            Surface(k + 1, band + 1),
+                            Surface(k, band + 1),
+                            baseColor * value
+                        );
+                    }
+                    for (int k = 0; k < (side == 1 ? 22 : 14); k++)
+                    {
+                        var p = Land(side, rng.N(28) + 10, side == 0 ? rng.R(32, 40) : rng.R(12, 40));
                         b.Boulder(
                             p,
-                            new(rng.R(1, 4), rng.R(.76f, 5.5f), rng.R(2, 7)),
+                            new(rng.R(1, 4), rng.R(.76f, side == 0 ? 2.45f : 5.5f), rng.R(2, 7)),
                             snow ? Hex(0xc9ecf7) : Hex(0xfaf1d4),
                             5
+                        );
+                    }
+                }
+                var pool = row.p + new Vector3(-23, -.328f, 0);
+                for (int track = -1; track <= 1; track += 2)
+                {
+                    Vector3 Point(float a, float line) =>
+                        pool
+                        + new Vector3(
+                            (track * 2.11f + (snow ? 8.42f : 8.85f) + line) * Cos(a),
+                            0,
+                            (track * 2.11f + (snow ? 22 : 23) + line) * Sin(a)
+                        );
+                    for (int k = 0; k < 52; k++)
+                    {
+                        float a = k * 2 * PI / 52;
+                        float next = (k + 1) * 2 * PI / 52;
+                        b.Quad(
+                            Point(a, 0),
+                            Point(a, .123f),
+                            Point(next, .123f),
+                            Point(next, 0),
+                            snow ? Hex(0xd0f9fc) : Hex(0xdfb07d)
                         );
                     }
                 }
             }
             else if (c.region == 3)
             {
-                var mast = p1;
-                b.Tube(mast, mast + up * 21, 1.1f, .38f, signal, 7);
+                var mast = row.p + new Vector3(-19, -.42f, 8);
+                b.Box(mast + up * 1.22f, new(4.2f, 2.77f, 4.2f), Marine);
+                b.Tube(mast, mast + up * 18, 1.1f, .38f, signal, 7);
+                b.finish = 6;
+                b.Box(mast + up * 18, new(.52f, .7f, .52f), signal);
+                b.finish = 0;
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    b.Tube(mast + up * 11, mast + new Vector3(0, 0, s * 7), .063f, .063f, Marine, 4);
+                    b.Box(mast + new Vector3(0, .29f, s * 7), new(1, .7f, 1), Brass);
+                }
+                Botany.Hut(b, p1, q, 1.62f, Marine);
                 for (int k = 0; k < 5; k++)
                     b.Tube(
-                        mast + up * (2 + k * 4),
-                        mast + up * (3.47f + k * 4),
+                        mast + up * (2 + k * 3.32f),
+                        mast + up * (3.47f + k * 3.32f),
                         1.2f - k * .17f,
                         1.14f - k * .17f,
                         cream,
                         7
                     );
-                var dish = Quaternion.Euler(-22, -104, 0) * Vector3.forward;
-                var pivot = mast + up * 16;
-                b.Tube(pivot, pivot + dish * 2.75f, 1, 4.23f, cream, 13);
-                b.Tube(pivot + dish * 2.78f, pivot + dish * 5.86f, .14f, .12f, Marine);
-                b.Boulder(pivot + dish * 5.86f, Vector3.one * .76f, signal);
             }
             else
             {
                 Botany.Hut(b, p1, q, 1.8f, Marine);
-                for (int n = 0; n < 3; n++)
-                    Botany.Wind(b, Land(0, 8 + 14 * n, 21 + n * 7), ref rng);
+                Botany.Wind(b, Land(0, 10, 34), ref rng);
             }
         }
 
@@ -362,34 +389,7 @@ namespace Dustbound
                     b.Box(floor + new Vector3(0, .63f, j * 1.02f), new(322, .19f, .15f), InkBlue);
                 for (int j = -30; j <= 30; j++)
                     b.Box(floor + new Vector3(j * 1.77f, .48f, 0), new(.31f, .18f, 3.19f), rock);
-                for (int j = -5; j <= 6; j++)
-                {
-                    var p = floor + Vector3.right * (j * 12.7f - 4.1f);
-                    b.Box(p + up * 1.36f, new(12.45f, .69f, 3.12f), InkBlue);
-                    b.Box(
-                        p + up * 3,
-                        new(11.9f, 2.98f, 3.24f),
-                        j == 0 ? signal
-                            : j % 2 == 0 ? cream
-                            : Marine
-                    );
-                    b.Box(p + up * 4.54f, new(12.19f, .23f, 3.42f), rock);
-                    if (j == 0)
-                    {
-                        b.Box(p + up * 4.21f, new(5.2f, 2.17f, 3.21f), Brass);
-                        b.Box(p + up * 4.64f, new(5.24f, .86f, 3.3f), Marine);
-                    }
-                    for (int m = -3; m <= 3; m++)
-                        b.Box(p + new Vector3(m * 1.56f, 3.63f, -1.64f), new(1.28f, 1.01f, .06f), Hex(0x274152));
-                    for (int w = -1; w <= 1; w += 2)
-                        b.Tube(
-                            p + new Vector3(w * 4.9f, 1, -1.49f),
-                            p + new Vector3(w * 4.9f, 1, 1.49f),
-                            .62f,
-                            .62f,
-                            InkBlue
-                        );
-                }
+                // The locomotive and cars share one moving mesh in RoadLife.
             }
             else
             {

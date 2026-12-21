@@ -9,6 +9,7 @@ namespace Dustbound
     {
         readonly Transform root;
         readonly ParticleSystem dust,
+            vapor,
             chips,
             drops,
             flakes;
@@ -53,6 +54,7 @@ namespace Dustbound
             shape.Apply(true, true);
             cloud.mainTexture = shape;
             dust = Particles("Powder", cloud, 400, 0, true);
+            vapor = Particles("Airshow ribbons", cloud, 256, 0, true);
             weather = Particles("Drifting banks", cloud, ribbon.Length, 0, false);
             steam = Particles("Radiator", cloud, 32, 0, true);
             chips = Particles("Chips", style.spray, 360, 1.3f, false);
@@ -145,6 +147,22 @@ namespace Dustbound
             sys.Emit(e, 1);
         }
 
+        // Budget by elapsed time, spreading samples along the flight path
+        // even at low frame rates. No history needs rebasing at tile shifts.
+        readonly float[] trailTime = new float[3];
+
+        public void Ribbon(int i, Vector3 p, Vector3 v, Color c, int detail, float dt)
+        {
+            float period = detail == 2 ? .022f : .039f;
+            trailTime[i] += Min(dt, .065f);
+            c.a = detail == 2 ? .47f : .6f;
+            while (trailTime[i] >= period)
+            {
+                trailTime[i] -= period;
+                Emit(vapor, p - v * trailTime[i], new Vector3(.26f, .8f, -.39f), c, 5.44f, 1.77f);
+            }
+        }
+
         readonly ParticleSystem.Particle[] moving = new ParticleSystem.Particle[1800];
 
         public void Hit(Vector3 at, Vector3 velocity, Prop prop)
@@ -193,6 +211,7 @@ namespace Dustbound
                 ps.SetParticles(moving, n);
             }
             Shift(dust);
+            Shift(vapor);
             Shift(chips);
             Shift(drops);
             Shift(flakes);
@@ -207,6 +226,8 @@ namespace Dustbound
             tracks.vertices = vertices;
             tracks.bounds = new Bounds(Vector3.zero, Vector3.one * 6500);
             dust.Clear();
+            vapor.Clear();
+            System.Array.Clear(trailTime, 0, trailTime.Length);
             chips.Clear();
             drops.Clear();
             flakes.Clear();

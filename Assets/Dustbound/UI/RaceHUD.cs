@@ -131,8 +131,9 @@ namespace Dustbound
                 Caution(r, s);
             if (r.seconds > 0 && g.run.noteTime > 0 && !string.IsNullOrEmpty(g.run.note))
             {
-                art.Rect(W * .5f - 222, 187, 438, 48, A(night, .79f), 9);
-                Label(g.run.note, W * .5f, 210, 21, paper, 0, 1);
+                float y = 224 + Min(r.Count, 5) * 34;
+                art.Rect(50, y, 335, 43, A(night, .79f), 8);
+                Label(g.run.note, 70, y + 21, 19, paper);
             }
             Countdown();
         }
