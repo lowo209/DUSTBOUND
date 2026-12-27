@@ -55,13 +55,16 @@ namespace Dustbound
             Vector3 velocity,
             float radius,
             float life = 3.6f,
-            bool fromCar = false
+            bool fromCar = false,
+            float spinScale = 1
         )
         {
             if (first >= end)
                 return;
             source.Extract(first, end, centre, scrap);
+            int slot = cursor;
             Launch(world, orientation, velocity, radius, life, fromCar);
+            pieces[slot].spin *= spinScale;
         }
 
         public void Chips(

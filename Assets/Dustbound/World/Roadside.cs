@@ -33,7 +33,7 @@ namespace Dustbound
 
     // One dynamic draw per near tile, no GameObject or collider for each small prop.
     // Large trees, walls, huts, guard rails and the tractor use full PhysX contacts.
-    public sealed class Roadside
+    public sealed partial class Roadside
     {
         public readonly Shapes art = new();
         readonly Mesh mesh = new() { name = "Interactive verge" };
@@ -41,7 +41,7 @@ namespace Dustbound
         readonly List<Vector3> position = new(4096),
             normal = new(4096);
         readonly List<Item> items = new(64);
-        readonly List<int> moving = new(8);
+        readonly List<Motion> moving = new(8);
         bool dirty,
             disturbed;
         float progress;
@@ -58,6 +58,7 @@ namespace Dustbound
             public Prop prop;
             public int first,
                 end;
+            internal int fracture;
             public Vector3 centre,
                 half,
                 offset,
@@ -69,6 +70,8 @@ namespace Dustbound
                 delay;
             public BoxCollider solid;
             public Vector3 rest;
+            internal Vector3 shift;
+            internal Quaternion turn;
             public Reaction Response =>
                 prop switch
                 {
@@ -120,7 +123,8 @@ namespace Dustbound
             Vector3 pivot = default,
             Quaternion pose = default,
             BoxCollider solid = null,
-            float delay = 0
+            float delay = 0,
+            int fracture = 0
         )
         {
             if (art.Count <= first)
@@ -128,8 +132,6 @@ namespace Dustbound
             // The == operator measures orientation between unit quaternions.
             // Compare components when detecting the all-zero optional arguments.
             bool rotated = !pose.Equals(default(Quaternion));
-            if (offset != Vector3.zero || rotated)
-                moving.Add(items.Count);
             items.Add(
                 new Item
                 {
@@ -145,8 +147,12 @@ namespace Dustbound
                     solid = solid,
                     rest = solid ? solid.transform.localPosition : default,
                     delay = delay,
+                    fracture = fracture,
+                    turn = Quaternion.identity,
                 }
             );
+            if (offset != Vector3.zero || rotated)
+                moving.Add(new Motion(items.Count - 1, items[^1]));
         }
 
         public void Build()
@@ -160,7 +166,7 @@ namespace Dustbound
                         Hide(items[i]);
                     else if (items[i].lean > 0)
                         Bend(items[i]);
-            Pose(SmoothStep(0, 1, progress));
+            Pose();
             Upload();
         }
 
@@ -192,25 +198,34 @@ namespace Dustbound
             dirty = true;
         }
 
-        void Pose(float phase)
+        void Pose()
         {
             for (int i = 0; i < moving.Count; i++)
             {
-                var item = items[moving[i]];
+                var path = moving[i];
+                var item = items[path.index];
                 if (item.gone)
                     continue;
-                float t = InverseLerp(item.delay, 1, phase);
-                float left = 1 - t;
-                var translation = item.offset * left;
-                var rotation = Quaternion.Slerp(Quaternion.identity, item.start, left);
-                if (item.prop == Prop.Scree || item.prop == Prop.Bale)
+                if (item.prop == Prop.Scree)
+                    Roll(ref item, path);
+                else if (item.prop == Prop.Timber)
+                    Topple(ref item);
+                else
                 {
-                    translation.y += Abs(Sin(PI * 3 * t)) * left * (item.prop == Prop.Scree ? 2 : .62f);
-                    rotation = Quaternion.AngleAxis(500 * left, item.facing * Vector3.forward);
+                    float t = InverseLerp(item.delay, 1, SmoothStep(0, 1, progress));
+                    float left = 1 - t;
+                    var translation = item.offset * left;
+                    var rotation = Quaternion.Slerp(Quaternion.identity, item.start, left);
+                    if (item.prop == Prop.Bale)
+                    {
+                        translation.y += Abs(Sin(PI * 3 * t)) * left * .62f;
+                        rotation = Quaternion.AngleAxis(500 * left, item.facing * Vector3.forward);
+                    }
+                    if (item.solid)
+                        item.solid.transform.localPosition = item.rest + translation;
+                    TransformRange(item, item.pivot, translation, rotation);
                 }
-                if (item.solid)
-                    item.solid.transform.localPosition = item.rest + translation;
-                TransformRange(item, item.pivot, translation, rotation);
+                items[path.index] = item;
             }
         }
 
@@ -277,28 +292,36 @@ namespace Dustbound
 
         public void Step(DustGame game, Vector3 origin, Encounter site, float dt)
         {
-            Advance(
-                game,
-                origin,
-                InverseLerp(90, 23, site.at - game.loc.distance),
-                site.at - game.loc.distance > 6
-            );
+            float gap = site.at - game.loc.distance;
+            if (moving.Count > 0 && progress < 1)
+            {
+                if (site.kind is Incident.Timber or Incident.Rockfall)
+                {
+                    bool timber = site.kind == Incident.Timber;
+                    float duration = timber ? FirSeconds : SlideSeconds;
+                    float lead = (timber ? 10 : 16) + Clamp(game.car.speed, 11, 68) * duration;
+                    // Arrival triggers the failure once. From that moment on,
+                    // elapsed physics time drives it even if the driver stops.
+                    if (progress == 0 && gap < site.Radius + 5)
+                        Advance(game, origin, 1, false);
+                    else if (progress > 0 || gap <= lead)
+                        Advance(game, origin, progress + dt / duration, gap > -site.Radius);
+                }
+                else
+                    Advance(game, origin, InverseLerp(90, 23, gap), gap > 6);
+            }
             Interact(game, origin, game.car, dt);
         }
 
         public void Advance(DustGame game, Vector3 origin, float t, bool effects)
         {
-            if (moving.Count == 0 || t <= progress)
+            if (moving.Count == 0 || t <= progress || progress >= 1)
                 return;
+            float previous = progress;
             progress = Clamp01(t);
-            Pose(SmoothStep(0, 1, progress));
-            if (progress >= 1 && effects)
-                for (int j = 0; j < moving.Count; j++)
-                {
-                    var item = items[moving[j]];
-                    if (item.prop == Prop.Scree || item.prop == Prop.Timber)
-                        game.Landing(origin + item.centre, item.prop == Prop.Timber);
-                }
+            Pose();
+            if (effects)
+                Impulses(game, origin, previous);
             Upload();
         }
 
@@ -368,8 +391,9 @@ namespace Dustbound
                         item.centre,
                         item.centre,
                         Quaternion.identity,
-                        launch,
-                        Clamp(Min(item.half.x, item.half.z), .075f, .44f)
+                        item.prop == Prop.Scree ? launch * .46f : launch,
+                        item.prop == Prop.Scree ? item.half.y : Clamp(Min(item.half.x, item.half.z), .075f, .44f),
+                        spinScale: item.prop == Prop.Scree ? .39f : 1
                     );
                 else
                     game.pieces.Chips(item.centre, launch, Hex(0xc3854a), 4, .72f, true);
@@ -427,11 +451,12 @@ namespace Dustbound
                     items[i] = item;
                     continue;
                 }
-                if (car.speed < .65f || !Touch(item, centre, right, nose, width, length, out var hit))
+                var contact = ContactPose(item);
+                if (car.speed < .65f || !Touch(contact, centre, right, nose, width, length, out var hit))
                     continue;
                 var velocity = car.body.linearVelocity;
                 var travel = velocity.normalized;
-                Vector3 world = origin + item.centre;
+                Vector3 world = origin + contact.centre;
                 if (item.Response == Reaction.Soft)
                 {
                     bent++;
@@ -461,13 +486,38 @@ namespace Dustbound
                                 item.end,
                                 item.centre,
                                 world,
-                                Quaternion.identity,
-                                launch,
-                                Clamp(Min(item.half.x, item.half.z), .075f, .44f)
+                                item.turn,
+                                item.prop == Prop.Scree ? launch * Clamp(.53f / item.half.x, .41f, .84f) : launch,
+                                item.prop == Prop.Scree
+                                    ? item.half.y
+                                    : Clamp(Min(item.half.x, item.half.z), .075f, .44f),
+                                spinScale: item.prop == Prop.Scree ? .49f : 1
                             );
                         else
                         {
                             bool timber = item.prop == Prop.Timber;
+                            if (timber && item.fracture > item.first)
+                            {
+                                var axis = item.facing * Vector3.forward;
+                                for (int end = -1; end <= 1; end += 2)
+                                {
+                                    var mass = item.centre + axis * (item.half.z * .51f * end);
+                                    var p = origin + item.pivot + item.turn * (mass - item.pivot);
+                                    var speed = launch * (end < 0 ? .29f : .49f) + axis * end * 1.1f;
+                                    game.pieces.Part(
+                                        art,
+                                        end < 0 ? item.first : item.fracture,
+                                        end < 0 ? item.fracture : item.end,
+                                        mass,
+                                        p,
+                                        item.turn,
+                                        speed,
+                                        end < 0 ? .34f : .57f,
+                                        3.8f,
+                                        spinScale: .16f
+                                    );
+                                }
+                            }
                             game.pieces.Chips(
                                 origin + hit,
                                 launch,

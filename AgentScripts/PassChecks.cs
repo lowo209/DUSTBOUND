@@ -59,16 +59,16 @@ public static class PassChecks
                                 site.Advance(g, 1, site.at - 210, 0, true);
                                 if (site.start >= 0)
                                     throw new Exception("Start too soon");
-                                site.Advance(g, 2, site.at - 199, 0, false);
+                                site.Advance(g, 2, site.at - 104, 0, false);
                                 if (site.start >= 0)
                                     throw new Exception("Client started an event");
-                                site.Advance(g, 2, site.at - 199, 0, true);
-                                site.Advance(g, 3, site.at - 171, 0, true);
+                                site.Advance(g, 2, site.at - 104, 0, true);
+                                site.Advance(g, 3, site.at - 71, 0, true);
                                 float halfway = r.Progress;
                                 site.Advance(g, 2, site.at - 205, 0, true);
                                 if (r.Progress != halfway || halfway < .3f || halfway > .7f)
                                     throw new Exception("Not monotone");
-                                site.Advance(g, 5, site.at - 145, 0, true);
+                                site.Advance(g, 5, site.at - 28, 0, true);
                                 if (r.Progress != 1)
                                     throw new Exception("Did not settle");
                             }

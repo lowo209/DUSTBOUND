@@ -132,6 +132,8 @@ namespace Dustbound
                             : rng.R(28, 66);
                         float h = rng.R(5, 14.7f) * (t == 2 ? 1.32f : 1);
                         var p = Land(side, n, d) - up * (t == 2 ? 1 : .25f);
+                        if (occupied && d < 9 && encounter.kind is Incident.Timber or Incident.Rockfall)
+                            continue;
                         if (clearing && d < 38)
                             continue;
                         if (desert)
@@ -184,7 +186,10 @@ namespace Dustbound
                         Vector3 p = Land(side, n, d);
                         Color stone = Hex(desert ? 0xb75c37 : 0x777371) * rng.R(.76f, 1.32f);
                         var extent = new Vector3(size, size * rng.R(.65f, 1.8f), size * .87f);
-                        if (!clearing || d <= 8)
+                        if (
+                            (!clearing || d <= 8)
+                            && !(occupied && d < 9 && encounter.kind is Incident.Timber or Incident.Rockfall)
+                        )
                         {
                             bool loose = d < 10 && size < .9f;
                             int first = interactive.Count;
@@ -210,7 +215,9 @@ namespace Dustbound
                         Abs(row.camber) > .019f
                         && row.camber * sign < 0
                         && n % 2 == 0
-                        && !(occupied && encounter.kind == Incident.Harvest);
+                        && !(
+                            occupied && encounter.kind is Incident.Harvest or Incident.Timber or Incident.Rockfall
+                        );
                     if (rail)
                     {
                         var p = Land(side, n, 1.22f);

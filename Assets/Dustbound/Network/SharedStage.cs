@@ -116,7 +116,7 @@ namespace Dustbound
             {
                 var site = sites[i];
                 var state = sheet[i];
-                if (IsServer && site.Falling && site.start < 0 && race.Leader >= site.at - 204)
+                if (IsServer && site.Falling && site.start < 0 && site.WithinReach(race, race.Leader))
                 {
                     state.start = Max(.001f, race.seconds);
                     sheet[i] = state;

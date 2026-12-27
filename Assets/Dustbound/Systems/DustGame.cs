@@ -354,10 +354,11 @@ namespace Dustbound
             Save();
         }
 
-        public void Landing(Vector3 point, bool tree)
+        public void Landing(Vector3 point, bool tree, Vector3 direction, float energy)
         {
-            spray.Land(point, tree);
-            sounds.Falling(tree);
+            spray.Land(point, tree, direction, energy);
+            if (energy >= .5f)
+                sounds.Falling(tree, energy);
         }
 
         public void Disturb(Prop prop, Vector3 point, Vector3 velocity)

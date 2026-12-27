@@ -169,15 +169,25 @@ namespace Dustbound
             }
         }
 
-        public void Land(Vector3 p, bool tree)
+        public void Land(Vector3 p, bool tree, Vector3 direction, float energy)
         {
-            Color tint = tree ? Hex(0x928263) : Hex(0x988b78);
-            tint.a = .47f;
-            for (int i = 0; i < (tree ? 13 : 4); i++)
+            Color tint = tree ? Hex(0xe4b775) : Hex(0xdac6a7);
+            tint.a = .76f * Min(1, energy + .26f);
+            int count = CeilToInt((tree ? 26 : 13) * energy);
+            for (int i = 0; i < count; i++)
             {
-                var v = new Vector3(r.R(-2.1f, 2.1f), r.R(1.2f, 3.36f), r.R(-1.3f, 1.3f));
-                Emit(dust, p, v, tint, r.R(.61f, 1.72f), r.R(.7f, 1.32f));
-                Emit(chips, p, v * 1.6f, tree ? Hex(0x80873e) : Hex(0x736658), r.R(.043f, .124f), .71f);
+                var at = p + direction * r.R(tree ? -2.05f : -.21f, tree ? 2.45f : .37f) + Vector3.up * .067f;
+                var v = new Vector3(r.R(-2.2f, 2.2f), r.R(.7f, 3.8f), r.R(-2.44f, 2.44f));
+                v += direction * r.R(.74f, tree ? 1.8f : 4.25f);
+                Emit(dust, at, v * energy, tint, r.R(1.34f, 3.24f) * Sqrt(energy), r.R(.61f, .80f));
+                Emit(
+                    chips,
+                    at,
+                    v * (energy * 1.52f),
+                    tree ? Hex(0x728442) : Hex(0x776a5d),
+                    r.R(.048f, .133f),
+                    .71f
+                );
             }
         }
     }

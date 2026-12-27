@@ -28,34 +28,63 @@ namespace Dustbound
                 props = new Roadside(parent, look.paint);
                 var b = props.art;
                 var rng = new Dice(3013 + at);
+                var detail = new Dice(33831 + at);
+                if (fall > 0)
+                {
+                    // Bedrock connects the breaking ledges to the mountain
+                    // and tapers into the side of the road at either end.
+                    for (int i = -4; i <= 4; i++)
+                    {
+                        var stone = track.Main(at + i * 8);
+                        float h = detail.R(12, 21) * (1 - .62f * Pow(i / 4f, 2));
+                        var wall = stone.At(side * (stone.half + 17));
+                        b.Boulder(
+                            wall - Vector3.up * 2,
+                            new Vector3(10.2f, h + 3.1f, 13.7f),
+                            Hex(0x606573) * detail.R(.81f, 1.08f),
+                            7,
+                            .43f * side
+                        );
+                        b.Boulder(
+                            wall - stone.side * (side * 8.6f) - Vector3.up * 1.3f,
+                            new Vector3(5.41f, h * .46f, 9.96f),
+                            Hex(0x656773) * detail.R(.86f, 1.12f),
+                            7,
+                            .76f * side
+                        );
+                    }
+                }
                 for (int n = 0; n < fall; n++)
                 {
                     int s = at + (n % 3 - 1) * 16 + (n / 3) * 4;
                     var row = track.Main(s);
                     float radius = rng.R(1.13f, 1.58f);
                     float lane = (n % 3 == 1 ? 1.66f : 3.72f) + n / 3 * 2.83f;
-                    var place = row.At(lane * side) + Vector3.up * (radius * .6f);
-                    int first = b.Count;
-                    b.Boulder(
-                        place,
-                        new(radius, radius * 1.14f, radius * .98f),
-                        Hex(0x59606c) * rng.R(.76f, 1.39f),
-                        8
+                    var ground = row.At(lane * side);
+                    var cliff = Hex(0x626677) * rng.R(.76f, 1.39f);
+                    float height = rng.R(7.5f, 11.3f);
+                    // The rocks start embedded in their own ledges, including
+                    // at cuttings on the valley side of the pass.
+                    var lip = RockCut.Ledge(
+                        b,
+                        row,
+                        side,
+                        detail.R(5.42f, 6.91f),
+                        height,
+                        detail.R(3.24f, 5.08f),
+                        cliff,
+                        ref detail
                     );
-                    b.Boulder(
-                        place + Vector3.up * (radius * .64f),
-                        new(radius * .64f, radius * .55f, radius * .53f),
-                        Hex(0x8d99a2),
-                        5
-                    );
-                    props.Add(
-                        Prop.Scree,
-                        first,
-                        place,
-                        new(radius * 1.79f, radius * 1.72f, radius * 1.78f),
+                    float delay = rng.R(.015f, .12f) + .037f * (n % 3);
+                    RockCut.Block(
+                        props,
                         track.Facing(s, Fork.Tunnel),
-                        row.side * (side * (28 - lane)) + Vector3.up * rng.R(18, 28),
-                        delay: rng.R(0, .35f)
+                        ground,
+                        lip,
+                        radius,
+                        delay,
+                        Color.Lerp(cliff, cream, .18f),
+                        ref detail
                     );
                 }
                 for (int i = 0; i < 9; i++)
@@ -114,14 +143,22 @@ namespace Dustbound
                 props.Show(true);
             }
 
+            // The host chooses one release time from the leader's approach.
+            // At a racing pace leave enough distance to clear the first rock.
+            public bool WithinReach(RaceHeat race, float distance)
+            {
+                float speed = race == null ? 38 : race.order[0].car.speed;
+                return at - distance <= Clamp(36 + Roadside.SlideSeconds * speed, 108, 206);
+            }
+
             public void Advance(DustGame game, float clock, float leader, float me, bool authority)
             {
                 if (!Falling)
                     return;
-                if (authority && start < 0 && leader >= at - 204)
+                if (authority && start < 0 && WithinReach(game.race, leader))
                     start = clock;
                 if (start >= 0)
-                    props.Advance(game, Vector3.zero, (clock - start) / 2.14f, Abs(at - me) < 190);
+                    props.Advance(game, Vector3.zero, (clock - start) / Roadside.SlideSeconds, Abs(at - me) < 190);
             }
         }
 

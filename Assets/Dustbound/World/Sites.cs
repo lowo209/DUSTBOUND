@@ -157,71 +157,124 @@ namespace Dustbound
             var row = rows[Station];
             var up = Vector3.up;
             int sign = encounter.side;
-            var pivot = Land(Edge, Station, 1.7f) + up * .14f;
-            // Keep the entire inner 3.6 m corridor clear, even on Extreme.
-            var tip = row.At(sign * 1.94f) + up * .24f + row.fwd * .31f;
-            var axis = (tip - pivot).normalized;
+            var bark = Hex(0x633f2c);
+            var cut = Hex(0xe4ac67);
+            var dark = Hex(0x402f25);
+            var root = Land(Edge, Station, 2.52f);
+            var pivot = root + up * .48f;
+            // A glancing fall along the road gives a full-height crown without
+            // closing off the usable lane. Match the tip to the local grade.
+            int reach = r.N(2) == 0 ? 2 : 3;
+            var end = rows[Station + reach];
+            var tip = end.At(sign * 2.14f) + up * .24f;
+            var span = tip - pivot;
+            var axis = span.normalized;
+            var cross = Vector3.Cross(axis, up).normalized;
+            var side = Vector3.Cross(axis, cross);
+            Vector3 Stem(float t) => pivot + span * t + cross * (.1f * Sin(PI * t));
+            Vector3 Around(float angle) => cross * Cos(angle) + side * Sin(angle);
+            // Splayed roots and a torn crown of fibres at the fracture.
+            standing.Tube(root - up * .53f, pivot, .54f, .337f, bark, 9);
+            standing.Tube(pivot - up * .02f, pivot + up * .035f, .312f, .31f, cut, 8);
+            for (int i = 0; i < 9; i++)
+            {
+                float a = i * 2 * PI / 9;
+                var dir = row.side * Cos(a) + row.fwd * Sin(a);
+                var p = pivot + dir * .24f;
+                standing.Tube(root + dir * r.R(.55f, 1.14f) - up * .17f, p - up * .13f, .086f, .19f, dark, 5);
+                standing.Tube(
+                    p - up * .13f,
+                    p + up * r.R(.12f, .58f) + dir * .061f,
+                    .09f,
+                    .012f,
+                    i % 2 == 0 ? cut : bark,
+                    4
+                );
+            }
             var b = roadside.art;
             int first = b.Count;
-            var bark = Hex(0x6a4930);
-            var cut = Hex(0xe4ae6c);
-            standing.Tube(pivot - up * .58f, pivot + up * .15f, .43f, .34f, bark, 9);
-            standing.Tube(pivot + up * .15f, pivot + up * .19f, .29f, .28f, cut, 8);
-            b.Tube(pivot, tip, .345f, .155f, bark, 9);
-            b.Tube(tip, tip + axis * .041f, .139f, .126f, cut);
-            b.Tube(tip + axis * .045f, tip + axis * .048f, .087f, .08f, Hex(0xb27947));
-            for (int k = 0; k < 5; k++)
+            int fracture = 0;
+            for (int k = 0; k < 2; k++)
             {
-                var joint = Vector3.Lerp(pivot, tip, k < 3 ? .13f + k * .067f : .89f + (k - 3) * .07f);
-                var branch = joint + row.fwd * ((k % 2 == 0 ? 1 : -1) * r.R(.32f, .56f)) + up * r.R(.27f, .61f);
-                b.Tube(joint, branch, .116f, .065f, bark, 5);
-                b.Tube(branch, branch + (branch - joint).normalized * .024f, .063f, .051f, cut, 5);
+                float t = k * .25f;
+                b.Tube(
+                    Stem(t),
+                    Stem(t + .25f),
+                    .348f - .294f * t,
+                    .348f - .294f * (t + .25f),
+                    k % 2 == 1 ? bark * .89f : bark,
+                    9
+                );
             }
-            // Layer the same toothed silhouette as the standing pines. The crown
-            // and trunk fall together, leaving a broken stump on the bank.
-            var along = Vector3.ProjectOnPlane(row.fwd, axis).normalized;
-            var across = Vector3.Cross(axis, along);
-            for (int layer = 0; layer < 3; layer++)
+            // Long bark seams, snapped lower limbs and the pale heartwood.
+            for (int k = 0; k < 8; k++)
             {
-                var collar = Vector3.Lerp(pivot, tip, .31f + layer * .164f);
-                var peak = Vector3.Lerp(pivot, tip, .62f + layer * .167f);
-                var green = Color.Lerp(Hex(0x174e43), Hex(0x548859), layer * .5f);
-                float radius = 1.16f - layer * .227f;
-                Vector3 firstTip = default,
-                    prev = default;
-                for (int i = 0; i <= 14; i++)
+                var outwards = Around(k * PI * .25f);
+                var splinter = pivot + outwards * .214f;
+                b.Tube(
+                    splinter - axis * r.R(.12f, .37f),
+                    splinter + axis * .15f,
+                    .018f,
+                    .098f,
+                    k % 2 == 0 ? cut : bark,
+                    4
+                );
+                b.Tube(pivot + outwards * .326f, Stem(.43f) + outwards * .208f, .036f, .021f, dark, 4);
+                float t = .112f + .049f * k;
+                var p = Stem(t);
+                var stub = p + outwards * r.R(.38f, .76f) + axis * r.R(.19f, .43f);
+                b.Tube(p, stub, .108f, .041f, bark, 5);
+                b.Tube(stub, stub + (stub - p).normalized * .03f, .043f, .037f, cut, 5);
+            }
+            // Individual overhanging boughs, with darker undersides and gaps
+            // between tiers. The tips are skinned separately from the stem.
+            for (int ring = 0; ring < 5; ring++)
+            {
+                if (ring == 2)
                 {
-                    bool tooth = i % 2 == 0;
-                    float angle = 2 * PI * i / 14 + layer * .65f;
-                    var ring = along * Cos(angle) + across * Sin(angle);
-                    var p =
-                        i == 14
-                            ? firstTip
-                            : collar
-                                + radius
-                                    * (
-                                        ring * r.R(.92f, 1.08f) * (tooth ? 1 : .7f) + axis * (tooth ? -.11f : .17f)
-                                    );
-                    if (i == 0)
-                        firstTip = p;
-                    else
-                    {
-                        b.Tri(prev, p, peak, green * (tooth ? .91f : 1.04f));
-                        b.Tri(collar, p, prev, green * .68f);
-                    }
-                    prev = p;
+                    b.Tube(Stem(.5f), Stem(.5f) + axis * .016f, .17f, .17f, cut, 8);
+                    fracture = b.Count;
+                    b.Tube(Stem(.5f), Stem(.75f), .201f, .128f, bark, 9);
+                    b.Tube(Stem(.75f), tip, .128f, .054f, bark * .89f, 8);
+                }
+                float t = .341f + .132f * ring;
+                int count = 9 - ring;
+                float length = Min(1.63f, span.magnitude * .248f) * (1 - ring * .142f);
+                var green = Color.Lerp(Hex(0x16483d), Hex(0x4c8852), ring * .25f);
+                var hub = Stem(t);
+                var head = Stem(Min(1.03f, t + .196f));
+                for (int k = 0; k < count; k++)
+                {
+                    float angle = 2 * PI * (k + r.R(-.086f, .086f)) / count + ring * .63f;
+                    var radial = Around(angle);
+                    float radius = length * r.R(.86f, 1.09f);
+                    var point = hub + radial * radius - axis * r.R(.26f, .58f);
+                    var left = hub + Around(angle - 3.74f / count) * radius * .73f - axis * .07f;
+                    var right = hub + Around(angle + 3.74f / count) * radius * .73f - axis * .07f;
+                    var ridge = Vector3.Lerp(head, point, .63f) + axis * .14f;
+                    var col = green * r.R(.87f, 1.14f);
+                    b.Tube(hub, point + axis * .053f, .069f, .026f, bark, 4, false);
+                    b.Tri(left, ridge, head, col);
+                    b.Tri(ridge, right, head, col * 1.12f);
+                    b.Tri(left, point, ridge, col * .88f);
+                    b.Tri(point, right, ridge, col);
+                    b.Tri(hub, point, left, col * .62f);
+                    b.Tri(hub, right, point, col * .73f);
+                    b.Tri(hub, left, head, col * .76f);
+                    b.Tri(hub, head, right, col * .69f);
                 }
             }
-            var facing = Quaternion.LookRotation(axis);
+            b.Tube(Stem(.819f), tip + axis * .24f, .46f, .018f, Hex(0x38734e), 7);
             roadside.Add(
                 Prop.Timber,
                 first,
                 (pivot + tip) * .5f,
-                new Vector3(.64f, .65f, (tip - pivot).magnitude),
-                facing,
+                new Vector3(.66f, .66f, span.magnitude),
+                Quaternion.LookRotation(axis),
                 pivot: pivot,
                 pose: Quaternion.FromToRotation(axis, up),
-                delay: .13f
+                delay: .168f,
+                fracture: fracture
             );
         }
 
@@ -272,37 +325,32 @@ namespace Dustbound
             {
                 int n = Station + j;
                 var row = rows[n];
-                float h = r.R(1.6f, 3.61f);
-                b.Boulder(Land(Edge, n, 6), new Vector3(3.2f, h, h * 1.2f), Hex(0x766663) * r.R(.83f, 1.14f), 6);
-                // Several different-sized tumbles from two veins of the cut.
-                // Keep the crossing line beside the centre completely open.
-                if (j != -6 && j != -4 && j != -3 && j != 0 && j != 1 && j != 3 && j != 6)
+                float height = Land(Edge, n, 5.1f).y - row.At(row.half).y;
+                float rise = Clamp(height + r.R(1.7f, 3.8f), 3.2f, 6.85f);
+                bool moving = j is -6 or -4 or -3 or 0 or 1 or 3 or 6;
+                var tint = Hex(0x74645c) * r.R(.83f, 1.19f);
+                if (!moving)
+                {
+                    var p = Land(Edge, n, 6) - Vector3.up;
+                    b.Boulder(p, new Vector3(2.61f, r.R(1.74f, 3.46f), 3.29f), tint, 7);
                     continue;
-                float size = (j == -4 || j == 1) ? r.R(.52f, .74f) : r.R(.21f, .44f);
-                float lane = Max(
-                    1.81f + size,
-                    row.half - (j == 0 || j == -4 ? r.R(1.69f, 2.26f) : r.R(-.11f, 1.08f))
-                );
-                var centre = row.At(lane) + Vector3.up * (size * .61f) + row.fwd * r.R(-.48f, .48f);
-                var loose = roadside.art;
-                int first = loose.Count;
-                Botany.Stone(
-                    loose,
-                    centre,
-                    new Vector3(size, size * .88f, size),
-                    Hex(0x927966) * r.R(.75f, 1.17f),
-                    false,
-                    false,
+                }
+                var lip = RockCut.Ledge(b, row, 1, r.R(4.12f, 4.96f), rise, 1.83f, tint, ref r);
+                float size = j is -4 or 1 ? r.R(.71f, .88f) : r.R(.31f, .57f);
+                float lane = Max(1.86f + size, row.half - (j is 0 or -4 ? r.R(1.69f, 2.27f) : r.R(.19f, 1.24f)));
+                var ground = row.At(lane) + row.fwd * r.R(-.45f, .45f);
+                // The fracture advances along the face. The first spalls
+                // clear the shoulder before the larger blocks let go.
+                float wait = .022f + .22f * InverseLerp(-6, 6, j) + r.R(0, .049f);
+                RockCut.Block(
+                    roadside,
+                    row.Facing(plan),
+                    ground,
+                    lip,
+                    size,
+                    wait,
+                    Hex(0x987b62) * r.R(.84f, 1.11f),
                     ref r
-                );
-                roadside.Add(
-                    Prop.Scree,
-                    first,
-                    centre,
-                    Vector3.one * size * 1.62f,
-                    Quaternion.LookRotation(row.fwd),
-                    Land(Edge, n, 5) + Vector3.up * r.R(2.5f, 4.7f) - centre,
-                    delay: r.R(.08f, .48f)
                 );
             }
         }

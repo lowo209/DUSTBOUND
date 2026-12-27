@@ -121,12 +121,12 @@ namespace Dustbound
 
         float nextLand;
 
-        public void Falling(bool tree)
+        public void Falling(bool tree, float energy)
         {
             if (Time.time < nextLand)
                 return;
-            nextLand = Time.time + .47f;
-            fx.PlayOneShot(tree ? timber : stone, prefs.effects * .38f);
+            nextLand = Time.time + (tree ? .47f : .19f);
+            fx.PlayOneShot(tree ? timber : stone, prefs.effects * (tree ? .42f : .29f) * energy);
         }
 
         float nextProp;

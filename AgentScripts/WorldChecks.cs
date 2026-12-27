@@ -80,7 +80,7 @@ public static class WorldChecks
         Physics.SyncTransforms();
     }
 
-    static void Move(DustGame g, int station, float lane, float speed)
+    static void Move(DustGame g, int station, float lane, float speed, float dt = .01f)
     {
         var k = g.road.Get(station);
         var p = k.At(lane);
@@ -90,7 +90,7 @@ public static class WorldChecks
         g.car.body.linearVelocity = q * Vector3.forward * speed;
         typeof(DustGame).GetProperty("loc").SetValue(g, g.road.Locate(p));
         g.road.Stream(station, p, 2);
-        g.road.React(g, Time.fixedDeltaTime);
+        g.road.React(g, dt);
         Physics.SyncTransforms();
     }
 
@@ -462,6 +462,115 @@ public static class WorldChecks
             }
         );
 
+    // Drive into range and stop. Sample the combined mesh directly so the
+    // test covers visible movement, not just a counter in the simulation.
+    public static string Falls() =>
+        Sandbox(
+            (g, log) =>
+            {
+                var positions = typeof(Roadside).GetField("position", Hidden);
+                foreach (var pair in new[] { (Biome.Forest, Prop.Timber), (Biome.Alpine, Prop.Scree) })
+                {
+                    Begin(g, pair.Item1, 4324, 5);
+                    var sector = Tiles(g)[2 - g.road.First];
+                    var verge = sector.roadside;
+                    int count = pair.Item2 == Prop.Timber ? 1 : 7;
+                    var matching = Enumerable
+                        .Range(0, verge.Count)
+                        .Select(verge.Get)
+                        .Where(i => i.prop == pair.Item2)
+                        .ToArray();
+                    Check(matching.Length == count, "Missing loose detail");
+                    var points = (List<Vector3>)positions.GetValue(verge);
+                    Vector3 Centre(Roadside.Item item)
+                    {
+                        Vector3 sum = default;
+                        for (int i = item.first; i < item.end; i++)
+                            sum += points[i];
+                        return sum / (item.end - item.first);
+                    }
+                    var home = matching.Select(Centre).ToArray();
+                    var dust = (ParticleSystem)
+                        typeof(Spray)
+                            .GetField("dust", Hidden)
+                            .GetValue(typeof(DustGame).GetField("spray", Hidden).GetValue(g));
+                    int systems = UnityEngine
+                        .Object.FindObjectsByType<ParticleSystem>(
+                            FindObjectsInactive.Include,
+                            FindObjectsSortMode.None
+                        )
+                        .Length;
+                    Move(g, 103, 0, 20);
+                    Check(verge.Progress == 0, "Event started out of view");
+                    Move(g, 180, 0, 22);
+                    Check(verge.Progress > 0, "Not triggered");
+                    g.car.speed = 0;
+                    g.car.body.linearVelocity = Vector3.zero;
+                    float last = verge.Progress;
+                    var firstMoves = new HashSet<int>();
+                    var moved = new bool[count];
+                    float fastest = 0;
+                    for (int n = 1; n <= 255; n++)
+                    {
+                        var before = Centre(matching[0]);
+                        verge.Step(g, sector.origin, sector.encounter, .01f);
+                        Check(
+                            verge.Progress >= last && (last >= 1 || verge.Progress > last),
+                            "Fall stalled on brake"
+                        );
+                        last = verge.Progress;
+                        var after = Centre(matching[0]);
+                        fastest = Max(fastest, Vector3.Distance(after, before) / .01f);
+                        for (int i = 0; i < count; i++)
+                            if (!moved[i] && (Centre(matching[i]) - home[i]).sqrMagnitude > .0009f)
+                            {
+                                firstMoves.Add(n);
+                                moved[i] = true;
+                            }
+                    }
+                    var rest = matching.Select(Centre).ToArray();
+                    Check(
+                        verge.Progress == 1 && moved.All(v => v) && fastest < 36 && fastest > 1.3f,
+                        "Motion discontinuity " + fastest
+                    );
+                    Check(firstMoves.Count >= (count == 1 ? 1 : 5), "All rocks moved together");
+                    Check(dust.particleCount > 0, "No ground effects");
+                    Check(verge.Broken == 0, "Stopped car hit");
+                    Move(g, 154, 0, 12);
+                    Check(verge.Progress == 1, "Rewound");
+                    for (int i = 0; i < count; i++)
+                        Check(
+                            Vector3.Distance(rest[i], Centre(matching[i])) < .001f
+                                && home[i].y > rest[i].y + 1.15f,
+                            "Did not land"
+                        );
+                    for (int repeat = 0; repeat < 10; repeat++)
+                    {
+                        verge.Restore();
+                        for (int i = 0; i < count; i++)
+                            Check(Vector3.Distance(Centre(matching[i]), home[i]) < .001f, "Did not re-arm");
+                        for (int i = 0; i < 17; i++)
+                            verge.Advance(g, sector.origin, (float)(i + 1) / 17, true);
+                        for (int i = 0; i < count; i++)
+                            Check(Vector3.Distance(Centre(matching[i]), rest[i]) < .001f, "Drift after retry");
+                    }
+                    Check(
+                        systems
+                            == UnityEngine
+                                .Object.FindObjectsByType<ParticleSystem>(
+                                    FindObjectsInactive.Include,
+                                    FindObjectsSortMode.None
+                                )
+                                .Length,
+                        "Extra particle systems"
+                    );
+                    log.AppendLine(
+                        $"{pair.Item2} / {count} parts / {firstMoves.Count} releases / {fastest:F2} m/s peak on first mesh / 10 identical landings, all effects pooled"
+                    );
+                }
+            }
+        );
+
     public static string Lanes() =>
         Sandbox(
             (g, log) =>
@@ -480,7 +589,7 @@ public static class WorldChecks
                         Check(alert.kind == e.kind, "Late warning");
                         for (int s = 132; s < 258; s += 2)
                         {
-                            Move(g, s, -e.side * 1.35f, 32);
+                            Move(g, s, -e.side * 1.35f, 32, 2f / 32);
                             Check(
                                 !Physics.CheckBox(
                                     g.car.body.position + g.car.transform.up * .64f,
@@ -501,7 +610,7 @@ public static class WorldChecks
                         g.road.RestoreProps();
                         Check(verge.Progress == 0, "Hazard did not reset");
                         for (int s = 146; s < 250; s += 2)
-                            Move(g, s, e.side * 3.4f, 29);
+                            Move(g, s, e.side * 3.4f, 29, 2f / 29);
                         g.pieces.Step(.016f);
                         int count = verge.Broken;
                         if (e.kind is Incident.Works or Incident.Timber or Incident.Harvest or Incident.Rockfall)
@@ -509,7 +618,7 @@ public static class WorldChecks
                             Check(count > 0 && g.pieces.Active > 0, "No impact for " + e.kind);
                             broken += count;
                             for (int s = 146; s < 250; s += 2)
-                                Move(g, s, e.side * 3.4f, 29);
+                                Move(g, s, e.side * 3.4f, 29, 2f / 29);
                             Check(verge.Broken == count, "Object broke twice");
                         }
                         log.AppendLine(
