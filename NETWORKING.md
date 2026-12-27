@@ -1,5 +1,24 @@
 # Private races in DUSTBOUND
 
+## Local 0.4.0 check
+
+All four drivers should use the same build. The new scenery follows the
+heat clock and the surveyed route. Each PC draws it locally. Aircraft,
+balloons and birds have no collision bodies and add no network messages.
+The host still manages physical obstacles and their state.
+
+On 21 December, four muted Windows test players completed one Chaos Rally
+heat together on a single PC using the local IPv4 interface. Two went over
+the jump, one took the bridge and one used the tunnel. All four passed 13
+checkpoints and reported the same classification, event times and broken
+obstacles. The four finishes were 68.287, 68.989, 69.752 and 78.642 seconds.
+The opening formation also lined up within 1 mm in a separate simulation
+with different frame intervals sampled at the same race time.
+
+These results cover local processes. Separate computers, public internet
+connections and mixed game versions were outside this check. Earlier
+implementation notes and results below describe the 0.3.0 series.
+
 ## Scope and dependencies
 
 The goal is a small, free friends' race with a playable host. Direct IPv4 over Unity

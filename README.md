@@ -1,6 +1,8 @@
 # DUSTBOUND
 
-**[Download DUSTBOUND for Windows x64](https://github.com/lowo209/DUSTBOUND/releases/download/v0.3.0/Dustbound-Windows.zip)** · [Unity source](https://github.com/lowo209/DUSTBOUND/releases/download/v0.3.0/Dustbound-Unity.zip) · [v0.3.0 release notes](https://github.com/lowo209/DUSTBOUND/releases/tag/v0.3.0)
+**Windows x64 · 0.4.0 · Local build**
+
+Six regional soundtracks, tougher rivals, moving scenery on all 48 career stages and surprise road events.
 
 ![Seven rivals fan out across the bridge, tunnel and jump on Summit Divide](Documentation/Summit-Divide.jpg)
 
@@ -28,6 +30,17 @@ Choose a connected stage with the mouse, arrow keys or D-pad. Press **Enter** or
 
 Each region has eight stages. You can beat the boss in five finishes by picking **one** branch at each fork. Both branches stay available. Compare the road profile, weather, event frequency and bonus on the right before choosing. The easier line has wider bends and fewer hazards. The harder line pays more. Finish the boss to unlock the next region. Medals are optional.
 
+Every region has its own instrumental. Selecting another region crossfades to its theme. The title appears at the foot of the map. The music keeps playing through stage starts, retries and results. Adjust **Music** and **Effects** separately in Settings.
+
+| Region | Music | Look out for |
+| --- | --- | --- |
+| Sunfields | Postmarked Gold | A combine cutting through the field and the [express train](Documentation/Railway.jpg) under the railway jump |
+| Cedar Valley | Understory | A log loader working at the landing and a [helicopter carrying timber](Documentation/Sky-Crane.jpg) |
+| Copper Sands | Sirocco | Working oil pumps, hot-air balloons and land yachts |
+| High Pass | Thin Air | Gondolas passing overhead, rescue helicopters and paragliders |
+| Frostline | Polar Hours | A snow groomer on the bank and [ice yachts](Documentation/Blue-Ice.jpg) under sail |
+| The Traverse | Redline Return | Aircraft and wildlife from across the tour, crowds and a formation finish |
+
 For a jump, line up early, reach the indicated speed on the approach and keep the steering steady off the lip. The tyres have to touch down on the landing. A missed jump or gold gate returns you to a nearby run-up with a four-second penalty. Earlier jumps in the final stage stay cleared. **R** also recovers the car.
 
 | Region | Boss | Crossing | First clear |
@@ -48,12 +61,16 @@ On an ordinary career stage, slow down and follow the gold diamonds onto the rig
 
 | Region | Secret stage | Reward |
 | --- | --- | --- |
-| Sunfields | Airstrip 09 | Airmail livery |
+| Sunfields | [Airstrip 09](Documentation/Airstrip-09.jpg) | Airmail livery |
 | Cedar Valley | Sawyers' Cut | Forge wheels |
 | Copper Sands | Dry Lake | [Kestrel R](Documentation/Kestrel.png) |
 | High Pass | Signal Station | Aurora livery |
 | Frostline | Blue Ice | [Lynx 4](Documentation/Lynx.png) |
 | The Traverse | The Last Post | Comet wheels |
+
+For a good view of the [takeoff](Documentation/Takeoff.jpg) at **Airstrip 09**, stay in chase view as you approach the first gold gate. Watch the runway on the left. The plane lifts off, climbs over the road and banks to the right. Look up again near the last gate.
+
+![The display team crossing the last gate at sunset](Documentation/Airstrip-09.jpg)
 
 </details>
 
@@ -61,7 +78,11 @@ On an ordinary career stage, slow down and follow the gold diamonds onto the rig
 
 ![Eight cars lined up at Summit Divide](Documentation/Grid.jpg)
 
-**Summit Divide** is a 2.7 km point-to-point race. Choose one to seven rivals, Club, Rally or Expert pace, and afternoon, dawn or sunset. Rivals use the same car physics with stock parts. They choose lines, pass, avoid fallen rocks and recover after a crash. Try **Rematch** for another grid.
+**Summit Divide** is a 2.7 km point-to-point race. Choose one to seven rivals, Club, Rally or Expert pace, and afternoon, dawn or sunset. Rivals use the same driving physics and fitted upgrades as you. Your first opponent always has your model. The rest of the field mixes comparable cars. They plan for grip and gradients, overtake, dodge obstacles and recover after a crash. Their speed does not depend on your lead.
+
+Try **Club** to learn the course, **Rally** for a close race or **Expert** for later braking and higher corner speeds. Choose **Rematch** to shuffle the grid.
+
+![Two cars side by side under the opening flyover](Documentation/Flyover.jpg)
 
 The road splits about 880 m in. Pick a lane before the overhead sign. All three routes rejoin around 1.64 km. Leave room for cars coming in from the sides.
 
@@ -71,9 +92,9 @@ The road splits about 880 m in. Pick a lane before the overhead sign. All three 
 
 - **Standard Race** has two rockslides. First across the line wins.
 - **Time Attack** removes the rockslides, roadside obstacles and car contact. Your fastest Summit Divide time is saved.
-- **[Chaos Rally](Documentation/Rivals.jpg)** adds five rockslides in total, barrels and breakable barricades. Follow the warnings for the clear side.
+- **[Chaos Rally](Documentation/Rivals.jpg)** adds five rockslides in total, barrels and breakable barricades. Read the road ahead and leave a way around the debris.
 
-Offline, Standard and Chaos allow car contact. The results show the field when you finish, including the distance left for trailing rivals.
+Offline, Standard and Chaos allow car contact. The [results](Documentation/Expert.jpg) show the field when you finish, including the distance left for trailing rivals.
 
 ## Private multiplayer
 
@@ -116,7 +137,14 @@ Select the route seed to enter up to seven digits and press Enter. On a controll
 
 ## Living Roads
 
-To try an event in the first minute, open **Play**, pick **Free Drive** and **Rally**, select a region below and leave **Road events** on **Standard**. The first hazard is at 224 m on both seeds. The warning in the top right shows the distance to the **start** of the affected area. The amber and red calls have different tones. These alerts still appear when turn notes are off.
+Road events arrive without an advance pop-up or warning chime. Read the surface, roadside signs and nearby movement. Corner notes and the fixed jump, split and gate instructions still guide you. Free Drive and Endless Rally also have passing aircraft, birds and balloons.
+
+Choose **Off**, **Sparse**, **Standard** or **Frequent** under **Play → Road events**. In Free Drive, **Major hazards → Off** keeps the gentler encounters. Change the seed for a different sequence.
+
+<details>
+<summary>Spoilers · Find all ten encounters on two practice routes</summary>
+
+Choose **Free Drive**, **Rally** and **Standard** road events with major hazards enabled. The first hazard is at 224 m on both seeds.
 
 | Region | Seed 4317 | Seed 4324 | What to watch for |
 | --- | --- | --- | --- |
@@ -126,7 +154,7 @@ To try an event in the first minute, open **Play**, pick **Free Drive** and **Ra
 | Frostline | [Sheet ice](Documentation/Sheet-ice.jpg) | Snow squall | Brake before the blue sheen. The squall adds wind, deeper powder and a brief loss of visibility. |
 | Sunfields | [Roadworks](Documentation/Roadworks.jpg) | Farm traffic | Cones and drums move. Pass the rolling bale and tractor on the clear side. |
 
-On other seeds the location, side and order can change. Try **Sparse** or **Frequent** to change the spacing. **Off** removes road events. In Free Drive, **Major hazards → Off** keeps the first column of encounters available. For a quiet tour, look for the cedar lookout, desert arch, mountain cable cars, chalet and grain silos.
+</details>
 
 Time Attack keeps separate personal bests and ghosts for each road-event frequency. To race a ghost saved in v0.1, choose **Road events → Off** and match its seed, starting region, road profile, weather and landscape setting.
 
@@ -172,7 +200,7 @@ High uses native rendering with 4× MSAA. Balanced reduces antialiasing and shad
 
 The project uses C#, the Universal Render Pipeline and Unity's Input System. On Windows choose a short project path such as `C:\Games\Dustbound`. Deeply nested folders can exceed the path limit during Unity's package import.
 
-1. Clone the repository or extract [Dustbound-Unity.zip](https://github.com/lowo209/DUSTBOUND/releases/download/v0.3.0/Dustbound-Unity.zip). Open the folder containing `Assets`, `Packages` and `ProjectSettings` in Unity Hub with **Unity 6000.7.0f1**. A clean checkout needs network access once for the packages listed in `Packages/manifest.json`.
+1. Extract **Dustbound-Unity.zip** to a short path. Open the folder containing `Assets`, `Packages` and `ProjectSettings` in Unity Hub with **Unity 6000.7.0f1**. A clean checkout needs network access once for the packages listed in `Packages/manifest.json`.
 2. Open **Assets/Scenes/Dustbound.unity** or choose **Dustbound → Open driving scene**. Press Play and focus the Game view. The procedural world appears at runtime.
 3. Choose **Dustbound → Tune cars and surfaces**. The handling library lives at `Assets/Dustbound/Resources/Handling.asset`. Restart the drive after editing vehicle data. Each tyre samples its own material during the physics step.
 4. Choose **Dustbound → Build Windows** with Windows Build Support installed. The build target is a sibling Windows folder. Use a fresh output directory for distribution.
@@ -185,4 +213,4 @@ The live Unity connection uses the **Unity** Codex plugin, Unity CLI and the pro
 
 The driving camera uses a restrained, adjustable look into bends. The reference was a [Hardpack Rally gameplay image](https://hardpackrally.com/img/2026-12-06/montara-pass.webp). DUSTBOUND has its own interface, materials, road generator, handling and car designs.
 
-The music is the original instrumental **Wayward**. The engine and surface loops, weather, collision sounds, route calls and interface effects were synthesized for this game. Barlow and Barlow Condensed are by The Barlow Project Authors. See the [SIL Open Font License](Assets/Dustbound/Resources/barlow-OFL.txt).
+The [original score](Tools/Audio/README.md) includes six career themes and **Wayward** for the menu and other modes. The engine and surface loops, flyovers, weather, collision sounds, route calls and interface effects were synthesized for this game. Barlow and Barlow Condensed are by The Barlow Project Authors. See the [SIL Open Font License](Assets/Dustbound/Resources/barlow-OFL.txt).
