@@ -44,6 +44,7 @@ namespace Dustbound
             bool strip = game.plan.card is { Secret: true, region: 0 } && game.race == null;
             float low =
                 strip ? 11.1f
+                : team && game.race == null ? 15.5f
                 : terrain == Biome.Meadow || terrain == Biome.Desert ? 14
                 : game.race != null ? 16
                 : 20;

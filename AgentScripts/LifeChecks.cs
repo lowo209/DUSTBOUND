@@ -357,6 +357,21 @@ public static class LifeChecks
                 Voice("Diesel");
                 g.life.Step(g, .83f);
                 Check(train.position.x > x + 17 && train.position.y < g.road.Get(1272).p.y - 6, "Train");
+                var finale = Start(g, 5, 6);
+                Visit(g, 1690, 30, .01f);
+                Check(!plane.gameObject.activeSelf, "Formation is too early for the landing");
+                Visit(g, 1832, 30, .01f);
+                int ahead = 0;
+                foreach (Transform actor in finale)
+                {
+                    if (!actor.gameObject.activeSelf || actor.name != "Courier 09")
+                        continue;
+                    var point = g.rig.camera.WorldToViewportPoint(actor.position);
+                    if (point.z > 65 && point.x is > .05f and < .95f && point.y is > .2f and < .98f)
+                        ahead++;
+                }
+                Check(ahead == 3, "Missing display team after the last ski jump");
+                log.AppendLine("All three aircraft ahead after the final landing");
                 var summit = Start(g, 3, 7);
                 Visit(g, 567, 25, .01f);
                 var dish = Find(summit, "Scanning dish");

@@ -76,7 +76,7 @@ namespace Dustbound
             float gap = bridge.at + bridge.gap * .5f - travel;
             if (gap > 280 || gap < -170)
                 return;
-            var floor = (game.road.Get(bridge.at).p + game.road.Get(bridge.Far).p) * .5f - up * 10;
+            var floor = (game.road.Get(bridge.at).p + game.road.Get(bridge.Far).p) * .5f - up * Flight.RailDepth;
             ref var cue = ref cues[6];
             if (cue.key != bridge.at || gap > 238)
                 cue = new Cue { key = bridge.at };

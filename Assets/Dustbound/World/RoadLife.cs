@@ -224,8 +224,11 @@ namespace Dustbound
             {
                 for (int i = 0; i < 5; i++)
                 {
-                    int s = card.Finale
-                        ? 180 + i * 400
+                    // Let the chase camera settle after the last ski jump.
+                    // Otherwise the display team crosses above the top of the frame.
+                    int s =
+                        card.Finale && card.Boss && i == 4 ? 1932
+                        : card.Finale ? 180 + i * 400
                         : i switch
                         {
                             0 => 194,
@@ -382,12 +385,13 @@ namespace Dustbound
             if (game.plan.Region(at) == Biome.Alpine)
                 sign = -1;
             ref var cue = ref cues[index & 7];
-            if (cue.key != at || gap > 275)
+            if (cue.key != at || gap > 312)
                 cue = new Cue { key = at };
             float speed = Clamp(game.car.speed, 16, 58);
             bool runway = show == Show.LiftOff;
             float ahead =
                 runway ? 18
+                : show == Show.Team && game.plan.card.Finale ? 100
                 : show == Show.Load || show == Show.Rescue ? 80
                 : 67;
             if (!cue.started && gap <= ahead + speed * (runway ? 2.15f : 3.37f))

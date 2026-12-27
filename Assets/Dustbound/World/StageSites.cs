@@ -254,7 +254,7 @@ namespace Dustbound
                 centre
                 - up
                     * (
-                        region == 0 ? 10
+                        region == 0 ? Flight.RailDepth
                         : region == 3 ? 43
                         : 27
                     );

@@ -98,8 +98,11 @@ namespace Dustbound
                     SmoothStep(0, 1, (approach + 58) / 64f)
                     * (1 - SmoothStep(0, 1, (approach - flight.gap * .68f) / 71f))
                     * (mode == 2 ? .59f : 1);
-                d += reveal * 2.17f;
-                y += reveal * 5.34f;
+                // The short railway gap passes underneath the car quickly.
+                // Keep both the moving train and the landing in the chase view.
+                bool rail = flight.theme == 0;
+                d += reveal * (rail ? 4.12f : 2.17f);
+                y += reveal * (rail ? 8.3f : 5.34f);
             }
             var behind = rear ? -h : heading;
             camera.fieldOfView = fov + (rig == 2 ? -6 : 0) + km * 6;
@@ -152,7 +155,7 @@ namespace Dustbound
             var target =
                 focus
                 + heading * (mode == 2 ? 4.5f : 4.08f)
-                + up * (1.22f + slope * 4.08f * (1 - reveal) - reveal * 2.36f)
+                + up * (1.22f + slope * 4.08f * (1 - reveal) - reveal * (flight.theme == 0 ? 3.8f : 2.36f))
                 + Vector3.Cross(up, heading) * apex;
             if (rear)
                 target = focus + behind * 3.47f + up * (1.15f - slope * 3.47f);

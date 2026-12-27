@@ -7,6 +7,7 @@ namespace Dustbound
     // vertical speed. The suspension loses contact at the lip and gravity takes over.
     public readonly struct Flight
     {
+        internal const float RailDepth = 8.35f;
         public readonly int at,
             gap,
             theme,
