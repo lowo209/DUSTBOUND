@@ -1,8 +1,95 @@
 # DUSTBOUND · Build and test report
 
-**Windows x64 · 0.3.0 · 20 December 2026**
+**Windows x64 · 0.4.0 · Local build**
 
 [Player guide](README.md) · [Private races](NETWORKING.md) · [Handling library](Assets/Dustbound/Resources/Handling.asset) · [Sound sources](Tools/Audio/README.md)
+
+## 0.4.0 · Local update
+
+**Windows x64 · 27 December 2026** · [Recorded finish](Documentation/Expert.jpg) · [Airstrip 09](Documentation/Takeoff.jpg) · [Music sources](Tools/Audio/README.md)
+
+### How close are the rivals?
+
+At 58.66 seconds on Summit Divide, the leading Rally opponent had 30 m to go. The equivalent 0.3.0 test left 806 m. An Expert opponent was already across the line. The benchmark held the local driver back to prevent contact with it from deciding the result. It used the ION RS with all six upgrades, five opponents, Standard Race, damage enabled and 75% steering assist. The 100 Hz simulation used the normal vehicle physics.
+
+| Difficulty | First rival, 0.3.0 | First rival, 0.4.0 | Distance left at 58.66 s in 0.4.0 |
+| --- | ---: | ---: | ---: |
+| Club | 96.90 s | 70.55 s | 459 m |
+| Rally | 84.95 s | 59.21 s | 30 m |
+| Expert | 77.55 s | 57.83 s | Finished |
+
+In the [race with a moving scripted player](Documentation/Expert.jpg), the player took the jump and placed second in 59.65 s. Hayes took the tunnel and finished in 58.41 s. Actual results vary with traffic, car, equipment, settings and route. An independent repeat of the three Unity grid checks gave 70.63 s, 59.21 s and 57.84 s.
+
+The 83 tuning heats covered 391 computer starts across all eight car models, stock and upgraded builds, varied assist settings, different field sizes and rematches. All 391 finished. The log counted 48 contacts and no recoveries in these heats. Separate obstruction and rematch checks deliberately exercised recovery.
+
+### Scenery and surprise events
+
+- **48 career stages.** A scripted driver on tour key 732771 finished all 48 with four timing gates each, no impacts and no resets. The first-region playthrough covered progression and reloading. Another 311 checks covered branching, discoveries, permanent unlocks and legacy saves.
+- **Movement.** The stage survey recorded 41,600 poses across 19 models. At most 12 of 36 pooled actors were active in that sample. The 77 moving meshes have 57,638 vertices in total and no collision bodies. The checks covered acceleration down the runway, propeller rotation, climbing and banking while the player brakes, pause, photo mode, retries, the timber sling, train, radar and the display team after the last ski jump.
+- **Clearance.** A separate survey traversed all 48 stages at 6 m intervals on ten tour keys. It checked the height of aircraft, suspended loads, birds, balloons and gondolas ahead of the driver, within 218 m. Wingtip checks were included on the larger aircraft. None of the 250,197 sampled positions failed the 10 cm terrain tolerance. This samples representative points, so it cannot exclude every intersection on every generated road.
+- **Road events.** All ten encounter types were captured on Rally roads with Standard events, seeds 4317 and 4324. There is no advance pop-up, countdown, lane recommendation or warning chime for these incidents. The surface readout still describes the ground under the car. Fixed bend, jump, gold-gate and lane-choice cues remain visible. A separate Chaos Rally drive verified that rockslides appear on the course without an event banner.
+- **Continuity.** The 12 km drive crossed six origin shifts. The fixed Summit Divide flyover agreed to within 1 mm at a shared race timestamp with different frame intervals. The formation, helicopter, birds, train, balloons with land yacht, and gondolas each ran 1,024 steady updates without a managed allocation in the motion test. These measurements exclude first-time scene construction, road streaming and general UI changes.
+
+### Music and sound
+
+The six original themes total 11 minutes 48 seconds. The career map, ordinary stages, secret stages and bosses all select the correct region. The tests covered 18 stage starts, rapid tab changes, pause, photo mode, results, changing volume, returning to the main menu, other solo modes and Summit Divide. The two streaming sources use an equal-power crossfade lasting 1.45 seconds. Each clip advanced past its loop boundary in the Unity audio engine.
+
+Source checks covered 44.1 kHz stereo decoding, loop boundaries, peak levels, DC offset, stereo width, signal energy and basic spectral balance. The six masters measured from −14.0 to −13.5 LUFS integrated, with true peaks at or below −1.1 dBTP. The three machinery loops are mono. Checks included distance, panning, pitch, effects level and stopping during pause. All gameplay tests ran in muted batch mode. Captured audio buffers contained only zeros. These are digital checks. The music and final mix have not been reviewed by ear.
+
+### Multiplayer
+
+Four local Windows processes completed a Chaos Rally race and two pairs of Standard races with rematches. In each heat, every process confirmed the same classification and obstacle state across 13 checkpoints. A guest used manual recovery. The tests covered the bridge, tunnel and jump on the same host. See [Networking](NETWORKING.md) for timings and the limits of testing on one PC.
+
+### Windows performance
+
+The Windows test player rendered the full chase view and HUD into a 3440 × 1440 texture using Direct3D 12, 4× MSAA and an NVIDIA GeForce RTX 5070 Ti. The frame limit was 120 FPS with VSync off. The comparison build already included the new driver tuning and music. It preceded the moving scenery. Each row represents one complete run per build.
+
+| Route | Earlier FPS | Final FPS | Earlier 99th percentile | Final 99th percentile | Slowest final frame |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Summit Divide, seven Expert rivals, Chaos | 119.90 | 119.90 | 8.98 ms | 9.07 ms | 20.64 ms |
+| Airstrip 09 at sunset | 119.88 | 119.89 | 8.97 ms | 9.00 ms | 20.53 ms |
+| Triple Crown in afternoon light | 119.93 | 119.88 | 8.94 ms | 9.37 ms | 24.69 ms |
+
+Six of 26,723 rendered frames in the three final runs took more than 16.67 ms. All three reached Results without a recovery. The Summit Divide driver made one contact. Both career runs finished without damage. The measurements include the test driver and offscreen rendering. They exclude monitor presentation. The cap limits comparisons of GPU headroom. Other hardware and weather can give different results.
+
+The menu review covered 14 views each at 1920 × 1080, 3440 × 1440 and 1280 × 960. The one-minute preview is a silent 1920 × 1080 recording with 3,600 frames and 13 chapters.
+
+### Builds and checks
+
+Unity 6000.7.0f1 built two Windows x64 players. Both builds succeeded with zero reported errors and warnings. The ordinary editor sessions also reported zero errors and warnings through `console status` before shutdown.
+
+| Source | Time to build | Unity reported output size |
+| --- | ---: | ---: |
+| Project | 31.25 s | 125,983,572 bytes |
+| Fresh source import | 151.74 s | 125,983,572 bytes |
+
+Both had the same 372 source inputs in Assets, Packages and ProjectSettings. The compiled gameplay comparison matched all 1,085 method bodies and 98,767 instructions. Module identifiers differed. The Windows ZIP includes 224 files, with the player guide and font licence. The extracted player loaded the scene and initialized input and PhysX on both Direct3D 12 and Direct3D 11. The launch tests stopped at the menu. Longer runs used a separate instrumented player and temporary profiles. Neither the instrumentation nor the test saves ship in the game.
+
+**Editor shutdown.** After Mono cleanup, the editor logs reported temporary allocations and, in some sessions, four persistent allocations. Both also appeared after building an empty scene without entering Play Mode. With `-diag-job-temp-memory-leak-validation`, the temporary allocation stacks led to `ShaderCompilation::CompileVariantJob`. A separate blank project created with the same package manifest and no DUSTBOUND assets or scripts reproduced the four persistent allocations. The exact owner remains unresolved. There were no corresponding allocation warnings in the Windows race or performance logs. The extra memory diagnostic flag was limited to the scratch editors. The original leak detection mode was restored.
+
+The primary profile and its backup retained their original SHA-256 hashes. Play Mode and auto-tick were stopped. The test editors exited. No method override is required to run the game. The Windows build, Unity archive, music collection, silent preview and checksums are local. The public 0.3.0 release is unchanged.
+
+### Code and test entry points
+
+The Unity connection used CLI 1.4.0 with `com.unity.pipeline` 1.1.0, URP 17.7.0 and Netcode for GameObjects 3.2.1. The checks followed the installed package documentation for connectivity, editor lifecycle, compilation, scripts, capture, runtime, waits and builds. They covered 82 script runs across 16 files, including 23 grid runs and four scenery checks. The netcode audit found one manager, one prefab and no issues.
+
+| Area | Main source paths under Assets/Dustbound | Checks under AgentScripts |
+| --- | --- | --- |
+| Rivals and route planning | [Opponent.cs](Assets/Dustbound/Racing/Opponent.cs), [SummitDivide.cs](Assets/Dustbound/Racing/SummitDivide.cs), [Competition.cs](Assets/Dustbound/Systems/Competition.cs) | [GridChecks](AgentScripts/GridChecks.cs) · WorksClub, WorksRally, WorksExpert, Duel |
+| Road events and HUD | [Encounter.cs](Assets/Dustbound/World/Encounter.cs), [Telemetry.cs](Assets/Dustbound/UI/Telemetry.cs), [RaceHUD.cs](Assets/Dustbound/UI/RaceHUD.cs), [GridMenu.cs](Assets/Dustbound/UI/GridMenu.cs) | [EncounterChecks](AgentScripts/EncounterChecks.cs), [HudChecks](AgentScripts/HudChecks.cs) |
+| Careers and sound | [TourMusic.cs](Assets/Dustbound/Systems/TourMusic.cs), [Soundscape.cs](Assets/Dustbound/Systems/Soundscape.cs), [Tour.cs](Assets/Dustbound/UI/Tour.cs), [Sound sources](Tools/Audio/README.md) | [MusicChecks](AgentScripts/MusicChecks.cs) · Tour |
+| Moving scenery | [RoadLife.cs](Assets/Dustbound/World/RoadLife.cs), [FlightPaths.cs](Assets/Dustbound/World/FlightPaths.cs), [AirPath.cs](Assets/Dustbound/World/AirPath.cs), [Activity.cs](Assets/Dustbound/World/Activity.cs), [DustGame.cs](Assets/Dustbound/Systems/DustGame.cs) | [LifeChecks](AgentScripts/LifeChecks.cs) · Motion, Routes, Continuity, Budget |
+| Landmarks and camera | [StageSites.cs](Assets/Dustbound/World/StageSites.cs), [Clearing.cs](Assets/Dustbound/World/Clearing.cs), [FollowRig.cs](Assets/Dustbound/Driving/FollowRig.cs), [Aircraft.cs](Assets/Dustbound/Art/Aircraft.cs), [Express.cs](Assets/Dustbound/Art/Express.cs), [Machinery.cs](Assets/Dustbound/Art/Machinery.cs), [Sky.cs](Assets/Dustbound/Art/Sky.cs) | [StageChecks](AgentScripts/StageChecks.cs) · six regions, Bosses, Secrets, Playthrough |
+
+The command groups below were run through the connected editor. All tests that advance the career used a disposable profile. Use a test copy of the project and a separate test profile for simulations that save progress.
+
+- `editor status`, `script recompile`, `script recompile_status` and `console status` checked readiness, compilation and the editor log. `netcode.gameobjects audit` checked the network setup.
+- After opening `Assets/Scenes/Dustbound.unity`, the test player used `editor.playmode start` and `script run`. Examples include `script run --file AgentScripts/GridChecks.cs --entry GridChecks.WorksExpert`, `script run --file AgentScripts/MusicChecks.cs --entry MusicChecks.Tour` and `script run --file AgentScripts/LifeChecks.cs --entry LifeChecks.Routes`. Run these from the Home screen in a muted batch editor.
+- `editor.playmode stop` and `editor set_auto_tick --enabled false` ended the tests. `build run --target StandaloneWindows64` and `build status` produced and checked both Windows builds. The extra performance, video and multi-process fixtures stayed outside the distributed project.
+
+---
+
+The historical reports below describe earlier versions. Their driver times, event announcements, audio coverage and package sizes apply to those versions only.
 
 ## 0.3.0 · Summit Divide
 

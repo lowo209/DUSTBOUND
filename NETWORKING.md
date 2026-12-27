@@ -15,6 +15,19 @@ obstacles. The four finishes were 68.287, 68.989, 69.752 and 78.642 seconds.
 The opening formation also lined up within 1 mm in a separate simulation
 with different frame intervals sampled at the same race time.
 
+On 27 December, four local Windows players completed two Standard Race
+sessions with a rematch in each. All four recorded the same finishing
+order, route events and obstacle state in each of the four races. Each
+driver passed 13 checkpoints. One guest deliberately used manual recovery.
+
+A simultaneous editor build coincided with a 309 ms frame in the first
+session. With the editors closed, the two repeat races had start spreads
+of 22 and 30 ms. The four processes averaged 59.95–59.98 FPS at a 60 FPS
+limit. Their 99th percentile frame times ranged from 17.08 to 17.68 ms,
+with a worst frame of 26.62 ms. This was a network simulation with
+rendering disabled. See the [build report](Verification.md) for graphics
+measurements.
+
 These results cover local processes. Separate computers, public internet
 connections and mixed game versions were outside this check. Earlier
 implementation notes and results below describe the 0.3.0 series.
