@@ -97,6 +97,30 @@ public static class RoomChecks
 
     public static string Entry()
     {
+        if (!Application.isBatchMode || Application.isFocused)
+            return CheckEntry();
+
+        // Without a focused Game view the editor consumes the synthetic device events.
+        var settings = InputSystem.settings;
+        var background = settings.backgroundBehavior;
+        var routing = settings.editorInputBehaviorInPlayMode;
+        try
+        {
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings
+                .EditorInputBehaviorInPlayMode
+                .AllDeviceInputAlwaysGoesToGameView;
+            return CheckEntry();
+        }
+        finally
+        {
+            settings.editorInputBehaviorInPlayMode = routing;
+            settings.backgroundBehavior = background;
+        }
+    }
+
+    static string CheckEntry()
+    {
         checks = 0;
         var game = Object.FindAnyObjectByType<DustGame>();
         Check(game.page == Page.Home && !game.room.Active, "Start offline at Home");

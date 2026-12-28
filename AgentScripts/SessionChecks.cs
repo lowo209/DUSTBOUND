@@ -30,6 +30,30 @@ public static class SessionChecks
 
     public static string Controller()
     {
+        if (!Application.isBatchMode || Application.isFocused)
+            return CheckController();
+
+        // Without a focused Game view the editor consumes the synthetic device events.
+        var settings = InputSystem.settings;
+        var background = settings.backgroundBehavior;
+        var routing = settings.editorInputBehaviorInPlayMode;
+        try
+        {
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings
+                .EditorInputBehaviorInPlayMode
+                .AllDeviceInputAlwaysGoesToGameView;
+            return CheckController();
+        }
+        finally
+        {
+            settings.editorInputBehaviorInPlayMode = routing;
+            settings.backgroundBehavior = background;
+        }
+    }
+
+    static string CheckController()
+    {
         checks = 0;
         var g = Game();
         var pad = InputSystem.AddDevice<Gamepad>();
