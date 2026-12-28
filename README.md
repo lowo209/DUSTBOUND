@@ -1,8 +1,8 @@
 # DUSTBOUND
 
-**Windows x64 · 0.4.0 · Local build**
+**Windows x64 · 0.5.0 · Local build**
 
-Six regional soundtracks, tougher rivals, moving scenery on all 48 career stages and surprise road events.
+Every regular career stage has its own moving scene. Watch the treetops bend as they hit the ground and the rocks break loose from the hillside one by one.
 
 ![Seven rivals fan out across the bridge, tunnel and jump on Summit Divide](Documentation/Summit-Divide.jpg)
 
@@ -30,16 +30,18 @@ Choose a connected stage with the mouse, arrow keys or D-pad. Press **Enter** or
 
 Each region has eight stages. You can beat the boss in five finishes by picking **one** branch at each fork. Both branches stay available. Compare the road profile, weather, event frequency and bonus on the right before choosing. The easier line has wider bends and fewer hazards. The harder line pays more. Finish the boss to unlock the next region. Medals are optional.
 
+The 36 regular stages each have a different moving landmark. When **New Routes** swaps the branches, the landmark stays with the stage name. The six boss stages have their own crossings and the six optional routes have three gate sequences each. [See the stage guide, including spoilers](Documentation/Scenery.md).
+
 Every region has its own instrumental. Selecting another region crossfades to its theme. The title appears at the foot of the map. The music keeps playing through stage starts, retries and results. Adjust **Music** and **Effects** separately in Settings.
 
 | Region | Music | Look out for |
 | --- | --- | --- |
-| Sunfields | Postmarked Gold | A combine cutting through the field and the [express train](Documentation/Railway.jpg) under the railway jump |
-| Cedar Valley | Understory | A log loader working at the landing and a [helicopter carrying timber](Documentation/Sky-Crane.jpg) |
-| Copper Sands | Sirocco | Working oil pumps, hot-air balloons and land yachts |
-| High Pass | Thin Air | Gondolas passing overhead, rescue helicopters and paragliders |
-| Frostline | Polar Hours | A snow groomer on the bank and [ice yachts](Documentation/Blue-Ice.jpg) under sail |
-| The Traverse | Redline Return | Aircraft and wildlife from across the tour, crowds and a formation finish |
+| Sunfields | Postmarked Gold | A combine at Hay Run, a working fruit sorter at Orchard Lane and the [railway jump](Documentation/Railway.jpg) |
+| Cedar Valley | Understory | Deer at First Light, a mill wheel at Creek Bend and [timber by air](Documentation/Sky-Crane.jpg) |
+| Copper Sands | Sirocco | An ore conveyor at Quarry Run, twisters at Dust Bowl and a buggy at Sidewinder |
+| High Pass | Thin Air | Incline railway cars, the Lake Road launch and climbers on The Needle |
+| Frostline | Polar Hours | Moving ice, a chairlift and [ice yachts](Documentation/Blue-Ice.jpg) under sail |
+| The Traverse | Redline Return | A Ferris wheel, motocross riders, camera crew, airship and aerobatics |
 
 For a jump, line up early, reach the indicated speed on the approach and keep the steering steady off the lip. The tyres have to touch down on the landing. A missed jump or gold gate returns you to a nearby run-up with a four-second penalty. Earlier jumps in the final stage stay cleared. **R** also recovers the car.
 
@@ -137,6 +139,8 @@ Select the route seed to enter up to seven digits and press Enter. On a controll
 
 ## Living Roads
 
+Once a tree or a rock starts falling it keeps moving, even if you stop. Watch the crown as it rebounds. The first bounce of a rock can carry it farther into the lane. Leave room for smaller stones following behind.
+
 Road events arrive without an advance pop-up or warning chime. Read the surface, roadside signs and nearby movement. Corner notes and the fixed jump, split and gate instructions still guide you. Free Drive and Endless Rally also have passing aircraft, birds and balloons.
 
 Choose **Off**, **Sparse**, **Standard** or **Frequent** under **Play → Road events**. In Free Drive, **Major hazards → Off** keeps the gentler encounters. Change the seed for a different sequence.
@@ -148,9 +152,9 @@ Choose **Free Drive**, **Rally** and **Standard** road events with major hazards
 
 | Region | Seed 4317 | Seed 4324 | What to watch for |
 | --- | --- | --- | --- |
-| Cedar Valley | [Shallow ford](Documentation/Shallow-ford.jpg) | [Falling tree](Documentation/Falling-tree.jpg) | Water slows the tyres on one side more than the other. Follow the shallower line and watch for a trunk swinging down from the bank. |
+| Cedar Valley | [Shallow ford](Documentation/Shallow-ford.jpg) | [Falling tree](Documentation/Timber.jpg) | Water slows the tyres on one side more than the other. Follow the shallower line and watch for a trunk swinging down from the bank. |
 | Copper Sands | Loose sand | [Dust devil](Documentation/Dust-devil.jpg) | Sand drags the car off line. Expect the wind to reverse as you pass the centre of the dust column. |
-| High Pass | Crosswind | [Rockfall](Documentation/Rockfall.jpg) | Read the windsocks before the bend. Loose rocks tumble from the high side and scrub off speed on impact. |
+| High Pass | Crosswind | [Rockfall](Documentation/Stone.jpg) | Read the windsocks before the bend. Loose rocks tumble from the high side and scrub off speed on impact. |
 | Frostline | [Sheet ice](Documentation/Sheet-ice.jpg) | Snow squall | Brake before the blue sheen. The squall adds wind, deeper powder and a brief loss of visibility. |
 | Sunfields | [Roadworks](Documentation/Roadworks.jpg) | Farm traffic | Cones and drums move. Pass the rolling bale and tractor on the clear side. |
 

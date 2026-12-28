@@ -1,5 +1,21 @@
 # Private races in DUSTBOUND
 
+## Local 0.5.0 check
+
+Use the same build on all PCs. On Summit Divide the host starts a
+rockslide when the leader comes within range. The trigger takes the
+leader's speed into account. Each client uses that start time and the
+race clock to draw the falling, bouncing and rolling stones. Shared
+contact still uses the settled obstacles. The scenery needs no new
+network messages.
+
+Four muted Windows test players on a single PC completed two Standard
+Race heats, including a rematch. The four results agreed on both slide
+times, the three routes taken, all 13 checkpoints and the finishing
+order in each heat. Start times spanned 31 ms and 25 ms respectively.
+This test used a private IPv4 interface. Separate PCs, wide-area latency
+and mixed versions remain untested for 0.5.0.
+
 ## Local 0.4.0 check
 
 All four drivers should use the same build. The new scenery follows the
