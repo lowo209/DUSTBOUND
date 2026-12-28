@@ -1,8 +1,67 @@
 # DUSTBOUND · Build and test report
 
-**Windows x64 · 0.4.0 · Local build**
+**Windows x64 · 0.5.0 · Local build**
 
 [Player guide](README.md) · [Private races](NETWORKING.md) · [Handling library](Assets/Dustbound/Resources/Handling.asset) · [Sound sources](Tools/Audio/README.md)
+
+## 0.5.0 · Local update
+
+**Windows x64 · 28 December 2026** · [Stage guide and reproducible drives](Documentation/Scenery.md) · [Falling timber](Documentation/Timber.jpg) · [Rockfall](Documentation/Stone.jpg)
+
+### How the falls work
+
+The approach speed sets the trigger distance. After the trigger, elapsed simulation time drives each fall. Braking or reversing leaves the animation running. Pause still freezes the world. The end positions are repeatable so the route through an incident stays consistent on retries.
+
+- A fir takes 1.94 s to split, fall and settle. The tree tips about its broken base, with the crown trailing the trunk. The lower branches compress at contact and the tree rebounds twice. Only the part low enough to reach the car blocks its path.
+- A rockfall takes 2.44 s. Seven rocks leave separate ledges at staggered times. Each spins through a gravity-driven fall, two diminishing hops and a short roll. The lowest points of each moving mesh determine when a face rests on the road. The fractured slope and small stones under the ledges share the existing scenery mesh.
+- For solo drives the contact tests follow the moving obstacles. On Summit Divide the host times each rockfall from the leader's approach. Racers use the same event clock and share collisions with the settled rocks. [Private race test](NETWORKING.md)
+- The motion is authored with physical timing. It does not simulate collisions between individual rocks or between individual branches. Flying chips and dust are visual effects.
+
+In the stationary-car test both falls continued after the car stopped. All seven rocks had distinct release times. Ten restarts per incident returned to the same starting and resting positions within 1 mm, with no new particle systems. The clear side remained open at all 630 tested positions. Across the three road profiles there were 24,426 clearance checks at 325 incidents. Both the tree and all seven stones reacted when hit on the affected side.
+
+### Career scenery
+
+The six regions now have **36 distinct regular-stage activities**. Each stayed with its stage name across 64 generated championships. The moving-scene test sampled 62 locations, covering 36 ordinary stages, 18 optional gate sequences and eight boss crossings. Some activities return on optional roads or at the final jumps. Each location showed motion during the test. The test recorded 6,540 transform checks and the pool held at 43 actors and 144 meshes.
+
+An aerial survey sampled 212,157 actor positions on 48 stages across ten route seeds. No sample crossed the survey’s 10 cm penetration threshold. Sampling cannot rule out every possible intersection between rendered surfaces. A separate 12 km drive crossed six origin shifts. The Summit Divide formation agreed to within 1 mm at a common race time across different frame intervals.
+
+The scripted driver finished all 48 career stages, passing all 192 timing gates with zero impacts and zero resets. Other checks covered retries, changes of car, saved progress, music selection, photo mode, pause, recovery, controller input, private room entry and race results. The keyboard and controller tests now route synthetic input to the game during unattended editor runs and restore the input settings on exit. The primary profile and its backup retained their original hashes.
+
+### Windows performance
+
+The Windows test player rendered the full chase view and HUD offscreen at 3440 × 1440 on a GeForce RTX 5070 Ti with Direct3D 12, High quality, 4× MSAA, VSync off and a 120 FPS cap. Each row is a separate timed run with a scripted driver. These figures exclude display presentation. They apply to this PC and the tested routes.
+
+| Route | Frames | Average FPS | 99th percentile | Slowest frame | Frames over 16.67 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Avalanche Run, first drive | 17,284 | 118.75 | 10.67 ms | 126.19 ms | 59 |
+| First Light | 8,697 | 119.86 | 9.31 ms | 19.12 ms | 1 |
+| Summit Divide, Chaos Rally, seven Expert rivals | 7,343 | 119.94 | 9.11 ms | 20.22 ms | 1 |
+| Avalanche Run, repeat drive | 17,455 | 119.94 | 9.02 ms | 19.81 ms | 1 |
+
+All four runs reached Results without recovery. The three career drives finished without damage. The Summit Divide driver finished fourth with one contact. Of 50,779 frames, 62 took longer than 16.67 ms. The first run on Avalanche Run accounted for 59 of those frames and included a 126.19 ms hitch. A repeat with the same build, settings and seed had one frame over 16.67 ms and a maximum of 19.81 ms. The original hitch remains unexplained.
+
+The 18 isolated scenery update loops each ran 1,024 times after warm-up with zero managed allocations. The roadside update also recorded zero in 480 calls. These counts apply to the measured loops. Changing HUD text and streaming new sectors can still allocate. The road test checked 32,500 wheel probes without a missed contact.
+
+### Reproducing the checks
+
+Unity 6000.7.0f1 and the Unity Pipeline plugin ran **84 test entries** through `script run` with no script diagnostics. The CLI selected the project with `--project-path` and used `--caller plugin --skill unity-pipeline`. The sequence included `open --batchmode`, `script recompile`, `script recompile_status`, `editor set_auto_tick`, `script run`, `console status`, `netcode.gameobjects audit`, `build run --target StandaloneWindows64` and `build status`.
+
+| Source files | What they cover |
+| --- | --- |
+| [FallMotion](Assets/Dustbound/World/FallMotion.cs), [Roadside](Assets/Dustbound/World/Roadside.cs), [Sites](Assets/Dustbound/World/Sites.cs), [RockCut](Assets/Dustbound/Art/RockCut.cs) | Hinge and crown motion, rock trajectories, contact, ledges and ground detail |
+| [RaceEvents](Assets/Dustbound/Racing/RaceEvents.cs), [SharedStage](Assets/Dustbound/Network/SharedStage.cs) | Shared race timing and impacts |
+| [Clearing](Assets/Dustbound/World/Clearing.cs), [StageScenery](Assets/Dustbound/World/StageScenery.cs), [CourseFlights](Assets/Dustbound/World/CourseFlights.cs), [RoadLife](Assets/Dustbound/World/RoadLife.cs) | Named activities, pooled models, flights and scenery updates |
+| [WorldChecks](AgentScripts/WorldChecks.cs), [PassChecks](AgentScripts/PassChecks.cs), [LifeChecks](AgentScripts/LifeChecks.cs) | Repeated falls, open lanes, shared slides, animation, route coverage and allocation tests |
+
+The ordinary project build took 33.21 s and the fresh source import build took 118.18 s. Both reported 126,052,772 bytes, zero errors and zero warnings. All 398 build inputs matched before import. Comparing the gameplay assemblies matched all 1,156 method bodies and 117,911 instructions. Module identifiers differed. With the game scene open, the network audit checked one manager and one prefab without issues.
+
+The 224 files extracted from the Windows ZIP matched the packaged game. The extracted player initialized graphics, input and PhysX on Direct3D 12 and Direct3D 11. The launch checks stopped after scene initialization. The longer scripted runs used a separate instrumented player and temporary profiles. All 91 gameplay C# files matched the main project for the performance tests. Test cameras, automation and diagnostic code are absent from the shipped player.
+
+**Preview** · The silent two-minute video contains 7,200 decoded 1920 × 1080 frames, 60 FPS and 39 chapters. The decoded file contains no audio stream. The opening sequence shows each hazard from the car and then from the roadside. The roadside replays run at 60% speed. The rest runs at normal speed. The preview combines chase footage and dedicated observation cameras in the test player.
+
+**Editor shutdown** · Play Mode and auto-tick are off. The test editors exited without leaving any runtime overrides. The Unity console reported zero errors and warnings before shutdown. After Mono cleanup the editor logs again reported three temporary allocation notices and four persistent allocations. The earlier empty-project investigation is recorded below. The persistent allocation owner remains unresolved. A scan of 48 Windows player logs found no matching warnings, exceptions or crashes.
+
+All tests ran muted. The preview captures contained 16,900,096 silent samples. The normal game uses your volume settings. The build, source, preview and checksums are local. Nothing was published.
 
 ## 0.4.0 · Local update
 
