@@ -237,7 +237,7 @@ namespace Dustbound
                 Boss => 800,
                 _ => 560,
             };
-            return new StageCard(r, n, name, seed, profile, rate, sky, sun, prize + r * 35);
+            return new StageCard(r, n, name, seed, profile, rate, sky, sun, prize + r * 35, kind);
         }
 
         public int Finish(Career owner, StageCard card, out string prize)
@@ -296,6 +296,7 @@ namespace Dustbound
     {
         public readonly int region,
             node,
+            layout,
             seed,
             reward;
         public readonly string name;
@@ -323,11 +324,13 @@ namespace Dustbound
             EventDensity rate,
             Weather sky,
             Sun sun,
-            int pay
+            int pay,
+            int identity = -1
         )
         {
             region = r;
             node = n;
+            layout = identity < 0 ? n : identity;
             name = title;
             seed = key;
             profile = road;

@@ -37,6 +37,12 @@ namespace Dustbound
             Flock,
             Kites,
             Fleet,
+            Quiet,
+            Tow,
+            Migration,
+            Roll,
+            Crossing,
+            Skydivers,
         }
 
         sealed class Rig
@@ -66,8 +72,8 @@ namespace Dustbound
         }
 
         readonly Cue[] cues = new Cue[8];
-        readonly List<Rig> rigs = new(34);
-        readonly List<Mesh> owned = new(64);
+        readonly List<Rig> rigs = new(44);
+        readonly List<Mesh> owned = new(144);
         readonly Transform root;
         readonly Material paint;
         readonly Spray fumes;
@@ -101,7 +107,9 @@ namespace Dustbound
             b = new Shapes();
             BuildAircraft();
             BuildWildlife();
+            BuildDisplay();
             BuildGround();
+            BuildScenes();
             b = null;
         }
 
@@ -161,6 +169,8 @@ namespace Dustbound
                     actor.station = -1;
                 root.gameObject.SetActive(true);
                 clock = 0;
+                if (race == null && game.plan.card != null)
+                    PrepareScenes(game.plan.card);
                 session = game.run;
             }
             last = travel;
@@ -215,8 +225,8 @@ namespace Dustbound
 
         static float Dot(Vector3 a, Vector3 c) => Vector3.Dot(a, c);
 
-        // These five beats fall between the opening arch, the three sector
-        // objectives and the finish. The Traverse follows its actual biome.
+        // Keep authored airspace around runway thresholds and jump lips.
+        // On regular legs vary the flight line as well as the cast.
         void Road()
         {
             var card = game.plan.card;
@@ -239,10 +249,13 @@ namespace Dustbound
                         };
                     if (card.Boss && !card.Finale && i == 3)
                         s = 1402;
+                    if (card.Clue)
+                        s += FlightOffset(card, i);
                     if (travel < s - 396 || travel > s + 244)
                         continue;
                     Show show = Select(card, i, s);
-                    Visit(show, i, s);
+                    if (show != Show.Quiet)
+                        Visit(show, i, s);
                 }
                 Sites(card);
             }
@@ -303,11 +316,8 @@ namespace Dustbound
 
         Show Select(StageCard c, int i, int at)
         {
-            // Reverse the running order on the two return routes so that
-            // those stages get a different sequence even in the same biome.
-            int order = c.node is 4 or 5 ? c.node + 1 - i : c.node + i;
-            if (c.Finale && i < 4 && !c.Boss && !c.Secret)
-                return Regular(game.plan.Region(at), order);
+            if (c.Clue)
+                return Airshows[c.region * 6 + c.layout, i];
             if (c.Finale)
                 return i switch
                 {
@@ -371,14 +381,18 @@ namespace Dustbound
                     _ => Show.Wing,
                 };
             if (c.Boss && i == 3)
-                return c.region == 2 ? Show.Fleet : Show.Gliders;
-            return Regular(game.plan.Region(at), order);
+                return c.region == 2 ? Show.Kites : Show.Gliders;
+            return Regular(game.plan.Region(at), c.region + i);
         }
 
         void Visit(Show show, int index, int at)
         {
             float gap = at - travel;
             if (gap > 328 || gap < -180)
+                return;
+            // A single flock serves the whole route. Release it behind the
+            // player before two nearby flight paths can claim the same birds.
+            if (gap < -44 && show is Show.Kites or Show.Flock or Show.Migration)
                 return;
             var row = game.road.Get(at);
             int sign = game.plan.Pick(at, 81) < .5f ? -1 : 1;
@@ -428,6 +442,9 @@ namespace Dustbound
                 case Show.LiftOff:
                     TakeOff(row, t);
                     break;
+                case Show.Roll:
+                case Show.Tow:
+                case Show.Crossing:
                 case Show.Team:
                 case Show.Plane:
                 case Show.Wing:
@@ -440,6 +457,12 @@ namespace Dustbound
                     break;
                 case Show.Flock:
                     Birds(row, t, sign, false);
+                    break;
+                case Show.Migration:
+                    Formation(row, t, sign);
+                    break;
+                case Show.Skydivers:
+                    JumpTeam(row, t, sign);
                     break;
                 case Show.Gliders:
                     Gliders(row, t, sign);

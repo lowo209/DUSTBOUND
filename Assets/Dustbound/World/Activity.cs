@@ -9,16 +9,24 @@ namespace Dustbound
         {
             if (card.Boss)
             {
-                var j = card.Jump(0);
-                if (j.theme == 0)
-                    Locomotive(j);
+                for (int i = 0; i < card.Challenges; i++)
+                {
+                    var j = card.Jump(i);
+                    if (j.theme == 0)
+                        Locomotive(j);
+                    else if (Abs(j.at - travel) < 252)
+                    {
+                        var mid = (game.road.Get(j.at).p + game.road.Get(j.Far).p) * .5f;
+                        lots[i].Tick(mid, j.at);
+                    }
+                }
                 return;
             }
-            int mark =
-                card.Clue ? StageCard.Marker
-                : travel < 865 ? card.Stamp(0)
-                : travel < 1392 ? card.Stamp(1)
-                : card.Stamp(2);
+            int gate =
+                card.Clue || travel < 865 ? 0
+                : travel < 1392 ? 1
+                : 2;
+            int mark = card.Clue ? StageCard.Marker : card.Stamp(gate);
             float gap = mark - travel;
             if (gap > 234 || gap < -200)
                 return;
@@ -37,7 +45,7 @@ namespace Dustbound
                     MotorAt(Motor.Diesel, pos + up * 2, velocity, .51f);
             }
 
-            switch (card.Clearing())
+            switch (card.Clearing(gate))
             {
                 case Activity.Harvest:
                     Oval(harvester, .287f, 8.35f, 22, false);
@@ -47,9 +55,13 @@ namespace Dustbound
                     Oval(groomer, .351f, 8.46f, 21, false);
                     break;
                 case Activity.Yacht:
+                    if (!card.Secret)
+                        lots[gate].Tick(origin, mark);
                     Oval(sail, .744f, 8.42f, 22, true);
                     break;
                 case Activity.SaltFlats:
+                    if (!card.Secret)
+                        lots[gate].Tick(origin, mark);
                     Oval(buggy, .879f, 8.85f, 23, true);
                     break;
                 case Activity.Timber:
@@ -91,6 +103,9 @@ namespace Dustbound
                 case Activity.Festival:
                     festival.Pose(origin + right * 8, Quaternion.identity);
                     festival.spin.localRotation = Quaternion.AngleAxis(32 * Sin(t * 4.77f), forward);
+                    break;
+                default:
+                    lots[gate].Tick(origin, mark);
                     break;
             }
         }

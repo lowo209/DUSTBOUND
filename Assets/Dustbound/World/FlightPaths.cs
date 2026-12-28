@@ -40,6 +40,8 @@ namespace Dustbound
                 return;
             bool wing = show == Show.Wing;
             bool team = show == Show.Team;
+            bool duel = show == Show.Crossing;
+            bool towing = show == Show.Tow;
             var terrain = game.race == null ? game.plan.Region(row.s) : Biome.Forest;
             bool strip = game.plan.card is { Secret: true, region: 0 } && game.race == null;
             float low =
@@ -48,22 +50,26 @@ namespace Dustbound
                 : terrain == Biome.Meadow || terrain == Biome.Desert ? 14
                 : game.race != null ? 16
                 : 20;
-            if (wing)
+            if (wing || towing)
                 low += 6;
             // The wingmen trail in echelon at different heights. A shallow
             // parabolic arc clears the trees on the approach and climb-out.
-            int count = team ? 3 : 1;
+            int count =
+                team ? 3
+                : duel ? 2
+                : 1;
             for (int i = 0; i < count; i++)
             {
                 var plane = wing ? sailplane : planes[i];
-                float f = t - (i > 0 ? .51f : 0);
+                float f = t - (i > 0 && !duel ? .51f : 0);
                 float speed =
                     wing ? 25
+                    : towing ? 32
                     : team ? 48
                     : 42;
-                float cross = sign * speed;
+                float cross = sign * speed * (duel && i > 0 ? -1 : 1);
                 float back =
-                    wing ? 8
+                    wing || towing ? 8
                     : team ? 16
                     : 21;
                 float rise =
@@ -99,18 +105,32 @@ namespace Dustbound
                         f,
                         wing ? .25f : .20f,
                         wing ? 12 : 7.25f,
-                        wing ? 15 : 13,
+                        towing ? 19
+                            : wing ? 15
+                            : 13,
                         ref pos,
                         ref vel
                     );
                 float roll = sign * (wing ? -26 * Cos(1.23f * f) : 11 - 27 * Sin(f * 1.63f + i * .21f));
+                if (show == Show.Roll)
+                    roll += sign * 360 * SmoothStep(0, 1, InverseLerp(-1.28f, .61f, f));
+                if (duel)
+                    roll = (i == 0 ? 1 : -1) * sign * 43 * Sin(f * 1.63f);
                 var rot = Quaternion.LookRotation(vel) * Quaternion.AngleAxis(roll, forward);
+                if (towing)
+                    Tow(plane, row.s, flight, f, pos - rot * forward * 5.86f);
                 plane.Pose(pos, rot);
                 if (wing)
                     continue;
                 Spin(plane);
                 MotorAt(Motor.Propeller, pos, vel, team ? .77f : .69f);
-                if (team && Abs(f) < 2.6f && detail > 0 && deltaTime > 0 && (pos - eye).sqrMagnitude < 225 * 225)
+                if (
+                    (team || duel || show == Show.Roll)
+                    && Abs(f) < 2.6f
+                    && detail > 0
+                    && deltaTime > 0
+                    && (pos - eye).sqrMagnitude < 225 * 225
+                )
                 {
                     Color tint =
                         i == 0 ? signal

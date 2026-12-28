@@ -146,6 +146,8 @@ namespace Dustbound
                         );
                     }
                 }
+                if (c.Clearing(stamp) is not (Activity.SaltFlats or Activity.Yacht))
+                    return;
                 var pool = row.p + new Vector3(-23, -.328f, 0);
                 for (int track = -1; track <= 1; track += 2)
                 {
@@ -172,6 +174,11 @@ namespace Dustbound
             }
             else if (c.region == 3)
             {
+                if (c.Clearing(stamp) != Activity.Radar)
+                {
+                    Botany.Hut(b, p1, q, 1.56f, Marine);
+                    return;
+                }
                 var mast = row.p + new Vector3(-19, -.42f, 8);
                 b.Box(mast + up * 1.22f, new(4.2f, 2.77f, 4.2f), Marine);
                 b.Tube(mast, mast + up * 18, 1.1f, .38f, signal, 7);

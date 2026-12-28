@@ -16,37 +16,125 @@ namespace Dustbound
         Radar,
         Yacht,
         Festival,
+        Rail,
+        Orchard,
+        Elevator,
+        Irrigation,
+        Mill,
+        Shunter,
+        Deer,
+        Watermill,
+        Cascade,
+        Lookout,
+        HighLead,
+        Sawmill,
+        WindPump,
+        Quarry,
+        Dust,
+        Baja,
+        Funicular,
+        Launch,
+        WindFarm,
+        Derrick,
+        Climbers,
+        Floes,
+        SnowGuns,
+        Chairlift,
+        Avalanche,
+        Fair,
+        Motocross,
+        Broadcast,
+        Airship,
+        Aerobatics,
+        Whitewater,
+        OreCable,
+        BridgeWork,
+        SkiJump,
     }
 
     public sealed partial class StageCard
     {
         // The uphill tower is closer to the road to clear the steepest
         // generated escarpment. Both the cables and cabins use this span.
-        internal static Vector3 Cable(float t) => new(-13 + 40 * t, 24 + 11 * t, 0);
+        internal static Vector3 Cable(float t) => new(-13 + 40 * t, 24 + 11 * t - 7.6f * (1 - t * t), 0);
 
-        // Clue gates always sit on the right. The opposite clearing gives
-        // the moving scenery enough space to stay out of the racing line.
-        internal Activity Clearing()
+        // Use the named route's identity. A shuffled career can swap the
+        // locations of the two branches while retaining their stage names.
+        static readonly Activity[,] Towns =
         {
-            if (Secret)
-                return region switch
-                {
-                    0 => Activity.Airfield,
-                    1 => Activity.Timber,
-                    2 => Activity.SaltFlats,
-                    3 => Activity.Radar,
-                    4 => Activity.Yacht,
-                    _ => Activity.Festival,
-                };
-            return region switch
             {
-                0 => Activity.Harvest,
-                1 => Activity.Timber,
-                2 => Activity.Oilfield,
-                3 => Activity.Tramway,
-                4 => Activity.Snowplow,
-                _ => Activity.Festival,
-            };
+                Activity.Harvest,
+                Activity.Orchard,
+                Activity.Elevator,
+                Activity.Irrigation,
+                Activity.Mill,
+                Activity.Shunter,
+            },
+            {
+                Activity.Deer,
+                Activity.Timber,
+                Activity.Watermill,
+                Activity.Cascade,
+                Activity.Lookout,
+                Activity.HighLead,
+            },
+            {
+                Activity.WindPump,
+                Activity.SaltFlats,
+                Activity.Quarry,
+                Activity.Dust,
+                Activity.Oilfield,
+                Activity.Baja,
+            },
+            {
+                Activity.Funicular,
+                Activity.Launch,
+                Activity.WindFarm,
+                Activity.Derrick,
+                Activity.Tramway,
+                Activity.Climbers,
+            },
+            {
+                Activity.Snowplow,
+                Activity.Floes,
+                Activity.SnowGuns,
+                Activity.Yacht,
+                Activity.Chairlift,
+                Activity.Avalanche,
+            },
+            {
+                Activity.Festival,
+                Activity.Fair,
+                Activity.Motocross,
+                Activity.Broadcast,
+                Activity.Airship,
+                Activity.Aerobatics,
+            },
+        };
+        static readonly Activity[,] Detours =
+        {
+            { Activity.Airfield, Activity.Airfield, Activity.Airfield },
+            { Activity.Timber, Activity.Sawmill, Activity.HighLead },
+            { Activity.WindPump, Activity.SaltFlats, Activity.Baja },
+            { Activity.Radar, Activity.Lookout, Activity.WindFarm },
+            { Activity.Yacht, Activity.Chairlift, Activity.SnowGuns },
+            { Activity.Festival, Activity.Fair, Activity.Aerobatics },
+        };
+
+        // Clue gates stay on the right. Machinery and its foundation share
+        // the wider left-hand shoulder, clear of the normal run-off.
+        internal Activity Clearing(int gate = 0)
+        {
+            if (Boss)
+                return Jump(gate).theme switch
+                {
+                    0 => Activity.Rail,
+                    1 => Activity.Whitewater,
+                    2 => Activity.OreCable,
+                    3 => Activity.BridgeWork,
+                    _ => Activity.SkiJump,
+                };
+            return Secret ? Detours[region, gate] : Towns[region, layout];
         }
     }
 
@@ -57,7 +145,7 @@ namespace Dustbound
         void ClearingArt(Shapes b, Vector3 station)
         {
             var c = plan.card;
-            var kind = c.Clearing();
+            var kind = c.Clearing(stamp);
             Vector3 p = station + new Vector3(-23, -.42f, 0);
             var up = Vector3.up;
             Color steel = Hex(0x63767b),
@@ -139,9 +227,14 @@ namespace Dustbound
                         b.Box(mount, new(3.43f, .98f, 10.84f), signal);
                         for (int i = 0; i < 3; i++)
                             b.Tube(mount - up * (2 + 3 * i), mount - up * (3 + 3 * i), 1.29f, 1.33f, cream, 7);
-                        var a = station + StageCard.Cable(-1) + Vector3.forward * (4 * k);
-                        var e = station + StageCard.Cable(1) + Vector3.forward * (4 * k);
-                        b.Tube(a, e, .094f, .094f, InkBlue, 5, false);
+                        var line = station + Vector3.forward * (4 * k);
+                        var prev = line + StageCard.Cable(-1);
+                        for (int j = 1; j <= 24; j++)
+                        {
+                            var next = line + StageCard.Cable(j / 12f - 1);
+                            b.Tube(prev, next, .094f, .094f, InkBlue, 5, false);
+                            prev = next;
+                        }
                     }
                     break;
                 case Activity.Snowplow:

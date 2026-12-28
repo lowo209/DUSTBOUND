@@ -91,8 +91,49 @@ namespace Dustbound
             return bird;
         }
 
+        // On hairpins the verge behind the anchor can be much higher than
+        // the road at the anchor. Survey the whole run-up once per flock
+        // and give all nine birds the same continuous clearance correction.
+        float FlockLift(Knot row, int sign)
+        {
+            if (game.race != null)
+                return 0;
+            var lead = birds[0];
+            if (lead.station != row.s)
+            {
+                lead.station = row.s;
+                float high = 0;
+                var heading = Quaternion.LookRotation(new(row.fwd.x, 0, row.fwd.z));
+                for (int i = -30; i <= 8; i += 2)
+                {
+                    var p = row.p + row.fwd * i - row.side * (sign * (row.half + 1.17f));
+                    // Overlap adjacent samples so a narrow trunk cannot fall
+                    // between the probes. The sweep also covers both wingtips.
+                    if (
+                        !Physics.BoxCast(
+                            p + up * 60,
+                            new(1.86f, .05f, 1.08f),
+                            Vector3.down,
+                            out var hit,
+                            heading,
+                            82,
+                            Physics.DefaultRaycastLayers,
+                            QueryTriggerInteraction.Ignore
+                        )
+                    )
+                        continue;
+                    float surface = p.y + 60 - hit.distance;
+                    float lowest = p.y + 2.64f + Max(0, -6.28f - i) * (1.47f / 8);
+                    high = Max(high, surface + 1.24f - lowest);
+                }
+                lead.clearance[0] = high;
+            }
+            return lead.clearance[0];
+        }
+
         void Birds(Knot row, float t, int sign, bool circling)
         {
+            float lift = circling ? 0 : FlockLift(row, sign);
             int length =
                 circling ? 3
                 : detail == 0 ? 5
@@ -131,6 +172,7 @@ namespace Dustbound
                     float z = (i - 4) * 1.57f + 6.6f * accel + Min(0, approach) * 8;
                     float h =
                         3.42f
+                        + lift
                         + Max(0, -approach) * 1.47f
                         + Sin(phase) * .36f
                         + 8.6f * launch

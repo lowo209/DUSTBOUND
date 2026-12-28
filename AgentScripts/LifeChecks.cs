@@ -218,6 +218,8 @@ public static class LifeChecks
                         "Canopy pilot",
                         "Windsock",
                         "Broadcast helicopter",
+                        "Tow banner",
+                        "Display parachutist",
                     }
                 )
                     Check(names.Contains(expected), "Unused model " + expected);
@@ -388,6 +390,132 @@ public static class LifeChecks
             }
         );
 
+    // The title, not the current node number, owns each signature scene.
+    // Sweep all assignments first, then check the actual rendered actors
+    // including gate changes, jump motion and reuse on another stage.
+    public static string Landmarks() =>
+        Sandbox(
+            (g, log) =>
+            {
+                var choose = typeof(StageCard).GetMethod("Clearing", Hidden);
+                string Job(StageCard c, int i) => choose.Invoke(c, new object[] { i }).ToString();
+                var titles = new Dictionary<string, string>();
+                var variety = new HashSet<string>();
+                for (int seed = 0; seed < 64; seed++)
+                {
+                    var sheet = Championship.New(105371 * seed + 1);
+                    for (int r = 0; r < 6; r++)
+                    for (int n = 0; n < 6; n++)
+                    {
+                        var card = sheet.Card(r, n);
+                        var job = Job(card, 0);
+                        if (titles.TryGetValue(card.name, out var previous))
+                            Check(job == previous, card.name + " changed on reshuffle");
+                        else
+                        {
+                            Check(variety.Add(job), "Repeated scene " + job);
+                            titles.Add(card.name, job);
+                        }
+                    }
+                }
+                Check(titles.Count == 36, "Missing regular stages");
+                log.AppendLine("36 individual stage activities consistent across 64 championships");
+
+                string Actor(string job) =>
+                    job switch
+                    {
+                        "Harvest" => "Combine harvester",
+                        "Snowplow" => "Snow groomer",
+                        "Timber" => "Log loader",
+                        "Oilfield" => "Walking beam pump",
+                        "Tramway" => "Gondola",
+                        "Yacht" => "Ice yacht",
+                        "SaltFlats" => "Land yacht",
+                        "Festival" => "Service park grandstand",
+                        "Radar" => "Scanning dish",
+                        "Airfield" => "Windsock",
+                        "Rail" => "Midnight Express",
+                        "Aerobatics" => "Courier 09",
+                        _ => job,
+                    };
+
+                int visits = 0,
+                    actors = 0,
+                    meshes = 0,
+                    samples = 0;
+                for (int r = 0; r < 6; r++)
+                for (int n = 0; n < 8; n++)
+                {
+                    var root = Start(g, r, n);
+                    var card = g.stage.card;
+                    g.prefs.quality = (r + n) % 3;
+                    int count = root.GetComponentsInChildren<MeshFilter>(true).Length;
+                    if (meshes == 0)
+                    {
+                        meshes = count;
+                        actors = root.childCount;
+                    }
+                    Check(meshes == count && actors == root.childCount, "Grew the cast");
+                    var sites = new HashSet<string>();
+                    for (int i = 0; i < (card.Clue ? 1 : card.Challenges); i++)
+                    {
+                        string job = Job(card, i);
+                        if (card.region != 0 && card.Secret)
+                            Check(sites.Add(job), card.name + " reused a gate");
+                        string target = Actor(job);
+                        int at = card.Clue ? StageCard.Marker : card.Target(i);
+                        int approach =
+                            at
+                            - (
+                                card.Boss ? 3
+                                : job == "Avalanche" ? 83
+                                : 47
+                            );
+                        Visit(g, approach, 32, .03f);
+                        Transform focus = null;
+                        foreach (Transform x in root)
+                            if (x.gameObject.activeInHierarchy && x.name == target)
+                            {
+                                focus = x;
+                                break;
+                            }
+                        string tag = card.name + " / " + job;
+                        Check(focus != null, "Missing " + tag);
+                        var moving = focus.GetComponentsInChildren<Transform>();
+                        var positions = Array.ConvertAll(moving, x => x.position);
+                        var angles = Array.ConvertAll(moving, x => x.rotation);
+                        bool changed = false;
+                        for (int j = 0; j < 20; j++)
+                        {
+                            g.life.Step(g, .04f);
+                            for (int k = 0; k < moving.Length; k++)
+                            {
+                                var x = moving[k];
+                                Check(
+                                    float.IsFinite(x.position.sqrMagnitude)
+                                        && float.IsFinite(x.lossyScale.sqrMagnitude),
+                                    "Invalid pose " + tag
+                                );
+                                if (
+                                    (x.position - positions[k]).sqrMagnitude > .0001f
+                                    || Quaternion.Angle(x.rotation, angles[k]) > .12f
+                                )
+                                    changed = true;
+                                samples++;
+                            }
+                        }
+                        Check(changed, "Frozen " + tag);
+                        visits++;
+                    }
+                    g.Switch(Page.Home);
+                }
+                Check(visits == 62, "Missing marker or jump");
+                log.Append(
+                    $"{visits} moving scenes / {samples} transform checks / pool held at {actors} actors and {meshes} meshes"
+                );
+            }
+        );
+
     public static string Budget() =>
         Sandbox(
             (g, log) =>
@@ -430,7 +558,19 @@ public static class LifeChecks
                 Scenario(0, 7, 127, "Flock");
                 Scenario(0, 6, 1270, "Train");
                 Scenario(2, 7, 1098, "Balloon festival and land yacht");
-                Scenario(3, 0, 785, "Gondola");
+                Scenario(3, 0, 785, "Funicular");
+                Scenario(3, 4, 755, "Gondola");
+                Scenario(0, 0, 126, "Flexible banner");
+                Scenario(0, 1, 773, "Apple sorter");
+                Scenario(1, 0, 786, "Forest herd");
+                Scenario(1, 3, 788, "Falls and mist");
+                Scenario(2, 3, 794, "Dust devils");
+                Scenario(3, 5, 789, "Climbers");
+                Scenario(4, 5, 749, "Avalanche");
+                Scenario(5, 2, 767, "Fairground");
+                Scenario(5, 1, 768, "Stunt riders");
+                Scenario(5, 5, 769, "Pylon run");
+                Scenario(4, 6, 1269, "Ski jumps");
             }
         );
 
