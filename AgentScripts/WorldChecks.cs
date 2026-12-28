@@ -495,10 +495,7 @@ public static class WorldChecks
                             .GetField("dust", Hidden)
                             .GetValue(typeof(DustGame).GetField("spray", Hidden).GetValue(g));
                     int systems = UnityEngine
-                        .Object.FindObjectsByType<ParticleSystem>(
-                            FindObjectsInactive.Include,
-                            FindObjectsSortMode.None
-                        )
+                        .Object.FindObjectsByType<ParticleSystem>(FindObjectsInactive.Include)
                         .Length;
                     Move(g, 103, 0, 20);
                     Check(verge.Progress == 0, "Event started out of view");
@@ -557,10 +554,7 @@ public static class WorldChecks
                     Check(
                         systems
                             == UnityEngine
-                                .Object.FindObjectsByType<ParticleSystem>(
-                                    FindObjectsInactive.Include,
-                                    FindObjectsSortMode.None
-                                )
+                                .Object.FindObjectsByType<ParticleSystem>(FindObjectsInactive.Include)
                                 .Length,
                         "Extra particle systems"
                     );

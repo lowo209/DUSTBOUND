@@ -319,8 +319,74 @@ namespace Dustbound
             b.Fabric(first, start, wind);
         }
 
+        // Connect the exposed beds to the actual bank, including on tight bends where
+        // the distant terrain fans out into world space. Keep the stone field out of
+        // the lane and below the first airborne arc. It shares the sector's draw.
+        void Talus(Shapes b)
+        {
+            var r = new Dice(unchecked(plan.seed + number * 3587 + 971));
+            var up = Vector3.up;
+            var shale = Hex(0x706363);
+            Vector3 foot = default,
+                fan = default,
+                bed = default,
+                vein = default,
+                face = default,
+                cap = default;
+            for (int j = -9; j <= 9; j++)
+            {
+                int n = Station + j;
+                float taper = Clamp01((9 - Abs(j)) * .48f);
+                var a = Land(Edge, n, r.R(1.02f, 1.65f)) - up * .09f;
+                var m = Land(Edge, n, r.R(2.35f, 2.71f)) + up * (taper * r.R(.36f, .56f) - .16f);
+                var h = Land(Edge, n, r.R(3.21f, 3.91f)) + up * (taper * r.R(.78f, 1.38f) - .29f);
+                var seam = h + up * r.R(.075f, .21f) + rows[n].side * r.R(.05f, .24f);
+                var high = Land(Edge, n, r.R(4.85f, 5.85f)) + up * (taper * r.R(1.36f, 2.41f) - .42f);
+                var back = Land(Edge, n, 8.5f) - up * .9f;
+                var tone = shale * r.R(.91f, 1.19f);
+                if (j > -9)
+                {
+                    b.Tri(foot, a, m, tone * 1.11f);
+                    b.Tri(foot, m, fan, tone);
+                    b.Tri(fan, m, bed, tone * .83f);
+                    b.Tri(bed, m, h, tone * .97f);
+                    b.Quad(bed, h, seam, vein, Color.Lerp(tone, cream, .14f));
+                    b.Tri(vein, seam, high, tone * .94f);
+                    b.Tri(vein, high, face, tone * .81f);
+                    b.Quad(face, high, back, cap, tone * 1.07f);
+                }
+                if (taper > .5f)
+                {
+                    // Anchor each fragment to one of the fan triangles. Even on
+                    // a steep grade the small chips must stay against the slope.
+                    int count = 2 + r.N(4);
+                    for (int k = 0; k < count; k++)
+                    {
+                        float size = k == 0 ? r.R(.26f, .55f) : r.R(.08f, .28f);
+                        var p = Vector3.Lerp(foot, m, r.R(.2f, .84f));
+                        p = Vector3.Lerp(p, (k & 1) == 0 ? a : fan, r.R(.02f, .61f));
+                        b.Boulder(
+                            p,
+                            new Vector3(1, .82f, 1.32f) * size,
+                            tone * r.R(.83f, 1.25f),
+                            5,
+                            r.R(-.44f, .45f)
+                        );
+                    }
+                }
+                foot = a;
+                fan = m;
+                bed = h;
+                vein = seam;
+                face = high;
+                cap = back;
+            }
+        }
+
         void Rockslide(Shapes b, ref Dice r)
         {
+            Talus(b);
+            var beds = new Dice(unchecked(plan.seed + number * 4937 + 7723));
             for (int j = -7; j <= 7; j++)
             {
                 int n = Station + j;
@@ -331,8 +397,9 @@ namespace Dustbound
                 var tint = Hex(0x74645c) * r.R(.83f, 1.19f);
                 if (!moving)
                 {
-                    var p = Land(Edge, n, 6) - Vector3.up;
-                    b.Boulder(p, new Vector3(2.61f, r.R(1.74f, 3.46f), 3.29f), tint, 7);
+                    var p = Land(Edge, n, 5.91f) - Vector3.up * .37f;
+                    var sizeOfBed = new Vector3(beds.R(1.69f, 2.24f), r.R(1.74f, 3.46f), beds.R(1.72f, 2.49f));
+                    Botany.Stone(b, p, sizeOfBed, tint, false, false, ref beds);
                     continue;
                 }
                 var lip = RockCut.Ledge(b, row, 1, r.R(4.12f, 4.96f), rise, 1.83f, tint, ref r);
