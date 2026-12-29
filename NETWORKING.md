@@ -1,5 +1,13 @@
 # Private races in DUSTBOUND
 
+## v0.6.0
+
+Use v0.6.0 on every PC. Airtime is a personal stat in a race. Landings add points to the local driver log. The host still determines race positions from progress and finishing time, and the existing valley-jump credit bonus applies separately.
+
+Four muted Windows test players completed two Standard Race heats, including a rematch, over loopback on one PC. In both heats all four players cleared 13 checkpoints without resetting. They agreed on the finishing order, all four finish times, the road events and the route choices. The two jump drivers earned 460 and 449 points respectively in each heat. Neither the bridge nor the tunnel driver received airtime points.
+
+Start times spanned 56 ms in the first heat and 12 ms in the rematch. The test host listened only on loopback. This check covers the local simulation and message exchange. Multiple PCs, mixed versions and internet latency were outside the v0.6.0 test.
+
 ## Local 0.5.0 check
 
 Use the same build on all PCs. On Summit Divide the host starts a

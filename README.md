@@ -1,8 +1,10 @@
 # DUSTBOUND
 
-**Windows x64 · 0.6.0 · Local build**
+**Windows x64 · v0.6.0** · [Download the game](https://github.com/lowo209/DUSTBOUND/releases/download/v0.6.0/Dustbound-Windows.zip) · [Unity project](https://github.com/lowo209/DUSTBOUND/releases/download/v0.6.0/Dustbound-Unity.zip) · [Release notes](https://github.com/lowo209/DUSTBOUND/releases/tag/v0.6.0)
 
 This update adds **24 road events**, four for each career region. Watch the shoulders and pick your line. A clean landing now earns [airtime points](#airtime) on everything from a fast crest to the valley jump.
+
+Returning from v0.3.0? The computer drivers now match your upgrades. All six regions have their own music, and the 36 regular stages each have a moving landmark. Road events arrive without an advance pop-up.
 
 ![Seven rivals fan out across the bridge, tunnel and jump on Summit Divide](Documentation/Summit-Divide.jpg)
 
@@ -12,7 +14,7 @@ Take a starter hatchback from the hayfields to the snow line, or race your frien
 
 ## Start here
 
-Extract **Dustbound-Windows.zip** and open **Dustbound.exe** in the DUSTBOUND folder. Keep the Data folder and DLLs beside the executable. No Unity installation or account is required. If you have an older version, extract this update into a fresh folder. Your local driver profile carries over.
+Extract **Dustbound-Windows.zip** and open **Dustbound.exe** in the DUSTBOUND folder. Keep the Data folder and DLLs beside the executable. No Unity installation or account is required. If you have an older version, extract this update into a fresh folder. Your local driver profile carries over. Use the same version on every PC in a private race. Verify downloads against the [SHA-256 checksums](https://github.com/lowo209/DUSTBOUND/releases/download/v0.6.0/SHA256SUMS.txt).
 
 | From the main menu | Where it takes you |
 | --- | --- |

@@ -1,8 +1,48 @@
 # DUSTBOUND · Build and test report
 
-**Windows x64 · 0.5.0 · Local build**
+**Windows x64 · v0.6.0**
 
 [Player guide](README.md) · [Private races](NETWORKING.md) · [Handling library](Assets/Dustbound/Resources/Handling.asset) · [Sound sources](Tools/Audio/README.md)
+
+## v0.6.0 · Regional events and airtime
+
+**29 December 2026** · [Driving guide](README.md#airtime) · [Private race results](NETWORKING.md#v060) · [Example landing](Documentation/Airtime.jpg)
+
+### Release checks
+
+Unity 6000.7.0f1 built the Windows x64 player twice, first from the working project and then from a fresh import of the tracked source. Both builds reported zero errors and zero warnings. All 416 Unity project inputs matched before import. The two gameplay assemblies have matching instructions across 1,250 methods. A fresh extraction of the Windows archive loaded the game scene, physics and input with both Direct3D 12 and Direct3D 11.
+
+The [Unity checks](AgentScripts/) ran on the working project and again on the fresh import. All 89 entries passed in each run, with no script diagnostics. The console and Netcode for GameObjects audit reported zero warnings or errors. The test driver finished all **48 career stages** and passed all **192 timing gates** without an impact or reset.
+
+### What changes between drives
+
+| Check | Result |
+| --- | --- |
+| [Career event selection](AgentScripts/EncounterChecks.cs) | 12,288 stages produced 31,630 encounters. Every stage had an event. No consecutive events within a stage were the same. Each eight-stage region had at least five different event types, averaging 6.64. |
+| Event frequency | 480 routes per setting, each 10.176 km long. Sparse produced 3,755 events, Standard 6,095, Frequent 9,370 and Off zero. The minimum measured spacing was 256 m. |
+| [Road clearance and movement](AgentScripts/WorldChecks.cs) | All 24 new events had a clear line at 4,704 sampled positions. All 45 moving objects kept moving when the car stopped. The 30 solid objects registered contact, and the 15 birds allowed the car through. |
+| Two camera angles | Two scripted passes per event at nine distances yielded 432 frames. All 48 passes finished without an impact or recovery. |
+| Streamed roads | 32,500 wheel probes across 19 world origin shifts, with no missed contacts. |
+
+### Which jumps count
+
+[31 flight checks](AgentScripts/AirChecks.cs) covered valid jumps, bumps, interrupted flights and invalid landings. The game measures horizontal travel and checks the arc relative to the line from launch to touchdown. This lets downhill landings count. A clean one-second jump covering 24 m earned **118 points** at all three simulation rates, 50, 100 and 200 Hz. At Redwood Ravine a 2.03 s flight covering 68.79 m earned 255 points. Triple Crown awarded 869 points over four landings.
+
+[29 control checks](AgentScripts/SessionChecks.cs) exercised keyboard and gamepad shortcuts, the three HUD layouts, restart cancellation, saved speed units and Continue Career. Four muted players completed a private race and rematch on the same PC. All four agreed on results and road events. Multi-PC connections and internet latency remain untested.
+
+### Performance on Windows
+
+The test player rendered scripted drives offscreen with the full HUD at 3440 × 1440 on an RTX 5070 Ti, Direct3D 12, High quality, 4× MSAA, VSync off and a 120 FPS cap. These timings exclude display presentation. They apply to this setup and these routes.
+
+| Drive | Frames | Average FPS | 99th percentile | Slowest frame |
+| --- | ---: | ---: | ---: | ---: |
+| First Light | 8,710 | 119.94 | 9.03 ms | 20.89 ms |
+| Summit Divide, Chaos with seven Expert rivals | 7,342 | 119.93 | 9.07 ms | 20.86 ms |
+| Triple Crown | 9,247 | 119.94 | 9.02 ms | 20.51 ms |
+
+Three of 25,299 frames took longer than 16.67 ms. After warm-up, the ten moving event types and airtime display made zero managed allocations over 2,847 measured updates. The 18 scenery loops also made none in 18,432 calls. Streaming and changing text can still allocate.
+
+Two Unity editor logs reported allocation warnings after Mono cleanup at shutdown. These did not recur on the fresh test editor's shutdown or in the Windows player logs. The cause of the editor notices remains unresolved. Test runs were muted. The downloadable game uses the driver's audio settings.
 
 ## 0.5.0 · Local update
 
