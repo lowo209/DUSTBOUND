@@ -50,6 +50,9 @@ namespace Dustbound
         {
             var e = g.warning;
             float range = e.at - g.loc.distance;
+            if (LocalWeather(g, e, range, quality))
+                return;
+            ClearFlecks();
             bool devil = e.kind == Incident.Whirlwind;
             bool snow = e.kind == Incident.Squall;
             bool gust = e.kind == Incident.Gust;

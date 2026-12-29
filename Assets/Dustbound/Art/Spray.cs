@@ -55,6 +55,7 @@ namespace Dustbound
             cloud.mainTexture = shape;
             dust = Particles("Powder", cloud, 400, 0, true);
             vapor = Particles("Airshow ribbons", cloud, 256, 0, true);
+            flecks = Particles("Loose leaves and droplets", style.spray, ribbon.Length, 0, false);
             weather = Particles("Drifting banks", cloud, ribbon.Length, 0, false);
             steam = Particles("Radiator", cloud, 32, 0, true);
             chips = Particles("Chips", style.spray, 360, 1.3f, false);
@@ -168,10 +169,14 @@ namespace Dustbound
         public void Hit(Vector3 at, Vector3 velocity, Prop prop)
         {
             float strength = Clamp01(velocity.magnitude / 24);
-            bool brush = prop == Prop.Shrub || prop == Prop.Cactus;
+            bool brush = prop is Prop.Shrub or Prop.Cactus or Prop.Brush or Prop.Gourd or Prop.Pennant;
             bool metal = prop == Prop.Tractor || prop == Prop.Barrel || prop == Prop.Sign;
             Color tint =
-                brush ? Hex(0x99b943)
+                prop == Prop.Gourd ? Hex(0xe98021)
+                : prop == Prop.SnowBlock ? cream
+                : prop == Prop.Brush ? Hex(0xd1a054)
+                : prop == Prop.Pennant ? signal
+                : brush ? Hex(0x99b943)
                 : metal ? Hex(0xffb52b)
                 : prop == Prop.Stone || prop == Prop.Scree ? Hex(0x837362)
                 : Hex(0xd19a56);
@@ -217,6 +222,7 @@ namespace Dustbound
             Shift(flakes);
             Shift(steam);
             Shift(weather);
+            Shift(flecks);
         }
 
         public void Clear()
@@ -232,6 +238,7 @@ namespace Dustbound
             drops.Clear();
             flakes.Clear();
             weather.Clear();
+            ClearFlecks();
             ClearSteam();
             windy = false;
             flurryBudget = water = 0;
@@ -341,17 +348,28 @@ namespace Dustbound
                     last[i] = Vector3.zero;
                     continue;
                 }
-                float ford = w.patch == Incident.Ford ? w.coverage : 0;
-                bool ice = w.patch == Incident.Ice && w.coverage > .36f;
-                bool sand = w.patch is Incident.Sand or Incident.Whirlwind && w.coverage > .25f;
+                var layer = w.patch.Layer();
+                float ford =
+                    layer == ContactLayer.Water ? w.coverage
+                    : layer == ContactLayer.Slush ? w.coverage * .48f
+                    : 0;
+                bool ice = layer == ContactLayer.Ice && w.coverage > .36f;
+                bool sand = layer is ContactLayer.Sand or ContactLayer.Ripples && w.coverage > .25f;
                 bool mud =
-                    w.surface == Surface.Mud
+                    (layer == ContactLayer.Mud && w.coverage > .25f)
+                    || w.surface == Surface.Mud
                     || (g.lightRig.wet > .49f && w.surface is Surface.Dirt or Surface.Grass);
-                bool gravel = w.patch is Incident.Works or Incident.Rockfall && w.coverage > .38f;
-                bool hard = w.surface == Surface.Asphalt && !gravel;
-                bool snow = w.surface == Surface.Snow && !ice;
+                bool gravel = layer == ContactLayer.Scree && w.coverage > .38f;
+                bool snow =
+                    (w.surface == Surface.Snow && !ice)
+                    || (
+                        layer is ContactLayer.Powder or ContactLayer.Slush or ContactLayer.Salt
+                        && w.coverage > .25f
+                    );
+                bool hard = w.surface == Surface.Asphalt && !gravel && !snow && !mud && !sand;
                 var surface =
                     sand ? Surface.Sand
+                    : snow ? Surface.Snow
                     : mud ? Surface.Mud
                     : gravel ? Surface.Gravel
                     : w.surface;

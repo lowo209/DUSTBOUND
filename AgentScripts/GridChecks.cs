@@ -190,8 +190,18 @@ public static class GridChecks
                     report.AppendLine("CHECK results");
                 if (rollover && (pilot.resets < 1 || race.grid[1].resets < 1))
                     report.AppendLine("CHECK recovery");
-                report.AppendLine($"Player {pilot.place}/{race.Count}, +{g.run.Earned} credits");
+                var score = g.run.air;
+                if (
+                    pilot.landed
+                    && (score.Count < 1 || score.Points < 100 || score.Longest < 1 || c.airPoints != score.Points)
+                )
+                    throw new Exception("Jump not credited to the local player. " + report);
+                report.AppendLine(
+                    $"Player {pilot.place}/{race.Count}, +{g.run.Earned} credits, air {score.Longest:F2}s, {score.Points} points"
+                );
                 g.Rematch();
+                if (g.run.air.Points != 0 || g.run.air.Count != 0)
+                    throw new Exception("Airtime carried over");
                 if (g.race == race || !g.run.ready || g.race.Count != count + 1 || g.race.round != heat + 1)
                     throw new Exception("Rematch");
             }

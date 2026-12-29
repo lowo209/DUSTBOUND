@@ -138,10 +138,16 @@ namespace Dustbound
             nextProp = Time.time + .085f;
             var clip = prop switch
             {
-                Prop.Shrub or Prop.Cactus or Prop.Bale => brush,
-                Prop.Cone or Prop.Barrel or Prop.Marker or Prop.Sign => drum,
+                Prop.Shrub
+                or Prop.Cactus
+                or Prop.Bale
+                or Prop.Brush
+                or Prop.Gourd
+                or Prop.Pennant
+                or Prop.SnowBlock => brush,
+                Prop.Cone or Prop.Barrel or Prop.Marker or Prop.Sign or Prop.Arm or Prop.Reel => drum,
                 Prop.Stone or Prop.Scree => stone,
-                Prop.Timber or Prop.Fence or Prop.Crate or Prop.Barricade => timber,
+                Prop.Timber or Prop.Fence or Prop.Crate or Prop.Barricade or Prop.Sawlog or Prop.Sledge => timber,
                 _ => impact,
             };
             float peak =
@@ -304,21 +310,37 @@ namespace Dustbound
                     if (!w.grounded)
                         continue;
                     float cover = .25f * w.coverage;
-                    switch (w.patch)
+                    switch (w.patch.Layer())
                     {
-                        case Incident.Ford:
+                        case ContactLayer.Water:
                             water += cover;
                             break;
-                        case Incident.Ice:
+                        case ContactLayer.Ice:
                             ice += cover;
                             break;
-                        case Incident.Whirlwind:
-                        case Incident.Sand:
+                        case ContactLayer.Sand:
+                        case ContactLayer.Ripples:
                             amount[(int)Surface.Sand] += cover;
                             break;
-                        case Incident.Works:
-                        case Incident.Rockfall:
+                        case ContactLayer.Scree:
+                        case ContactLayer.Salt:
+                        case ContactLayer.Seed:
                             amount[(int)Surface.Gravel] += cover;
+                            break;
+                        case ContactLayer.Mud:
+                            amount[(int)Surface.Mud] += cover;
+                            break;
+                        case ContactLayer.Straw:
+                        case ContactLayer.Paper:
+                        case ContactLayer.Leaves:
+                            amount[(int)Surface.Grass] += cover;
+                            break;
+                        case ContactLayer.Powder:
+                        case ContactLayer.Slush:
+                            amount[(int)Surface.Snow] += cover;
+                            break;
+                        case ContactLayer.Rubber:
+                            amount[(int)Surface.Asphalt] += cover;
                             break;
                         default:
                             cover = 0;
@@ -328,7 +350,16 @@ namespace Dustbound
                     slide = Max(slide, w.slip * (w.surface == Surface.Asphalt ? 1 : .24f) * (1 - cover * 2));
                 }
                 var e = game.warning;
-                if (e.kind is Incident.Whirlwind or Incident.Squall or Incident.Gust)
+                if (
+                    e.kind
+                    is Incident.Whirlwind
+                        or Incident.Squall
+                        or Incident.Gust
+                        or Incident.Cloudbank
+                        or Incident.Tumbleweeds
+                        or Incident.Chaff
+                        or Incident.Banners
+                )
                 {
                     float offset = e.at - game.loc.distance;
                     localWind =

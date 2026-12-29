@@ -86,7 +86,7 @@ namespace Dustbound
                 float x = left + 35 + (width - 36) / 3 * i;
                 art.Rect(x, y + 128, 7, 26, shade, 5);
                 Label(Ways[i], x + 22, y + 139, 32, shade, 1);
-                Label(WayNotes[i], x, y + 181, 22, paper, 3);
+                Label(i == 2 && o.mph ? "73 mph target" : WayNotes[i], x, y + 181, 22, paper, 3);
             }
         }
 
@@ -150,6 +150,7 @@ namespace Dustbound
                 0,
                 2
             );
+            AirRecap(L + 546, 222, true);
             Action(r.Online ? (g.room.Host ? "NEXT HEAT" : "READY FOR REMATCH") : "REMATCH", 711, -1, 535, 67);
             Action(r.Online ? "PRIVATE ROOM" : "RACE SETUP", 789, -1, 535, 67);
             Action(r.Online ? (g.room.Host ? "CLOSE ROOM" : "LEAVE ROOM") : "MAIN MENU", 867, -1, 535, 67);

@@ -26,10 +26,14 @@ namespace Dustbound
                 height,
                 wobble;
 
-            public Motion(int id, in Item item)
+            public readonly Spill spill;
+
+            public Motion(int id, in Item item, float seconds)
             {
                 this = default;
                 index = id;
+                if (seconds > 0)
+                    spill = new Spill(item, seconds);
                 if (item.prop != Prop.Scree)
                     return;
                 normal = item.facing * Vector3.up;
@@ -177,10 +181,20 @@ namespace Dustbound
         // not block the lane below it. Network races use the settled boxes.
         static Item ContactPose(in Item item)
         {
-            if (item.prop is not (Prop.Scree or Prop.Timber))
+            if (item.prop is not (Prop.Scree or Prop.Timber) && item.prop < Prop.Sawlog && item.prop != Prop.Bale)
                 return item;
             Item active = item;
             active.centre += item.shift;
+            if (item.prop >= Prop.Sawlog)
+            {
+                if (item.prop is Prop.Pennant or Prop.Arm)
+                {
+                    active.centre = item.pivot + item.turn * (item.centre - item.pivot);
+                    active.facing = item.turn * item.facing;
+                }
+                else if (item.prop == Prop.Sledge)
+                    active.facing = item.turn * item.facing;
+            }
             if (item.prop == Prop.Timber)
             {
                 active.facing = item.turn * item.facing;
@@ -199,6 +213,23 @@ namespace Dustbound
                 var item = items[path.index];
                 if (item.gone)
                     continue;
+                if (path.spill.seconds > 0)
+                {
+                    if (previous < path.spill.first && progress >= path.spill.first)
+                    {
+                        var point = origin + ContactPose(item).centre;
+                        var direction = -path.spill.run.normalized;
+                        if (item.prop == Prop.Rook)
+                        {
+                            point = origin + item.centre;
+                            direction = (item.facing * Vector3.forward);
+                        }
+                        else if (item.prop is not (Prop.Pennant or Prop.Arm))
+                            point -= path.spill.normal * (item.half.y * .84f);
+                        game.Spill(item.prop, point, direction);
+                    }
+                    continue;
+                }
                 if (item.prop == Prop.Timber)
                 {
                     var axis = item.facing * Vector3.forward;

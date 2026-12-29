@@ -19,9 +19,10 @@ namespace Dustbound
                 return;
             ref var coat = ref (wheel % 2 == 0 ? ref left : ref right);
             float mix = tyre.coverage;
-            float splash = tyre.patch == Incident.Ford ? mix : 0;
-            float sand = (tyre.patch == Incident.Sand || tyre.patch == Incident.Whirlwind) ? mix : 0;
-            float snow = tyre.patch == Incident.Squall ? mix : 0;
+            var layer = tyre.patch.Layer();
+            float splash = layer == ContactLayer.Water ? mix : 0;
+            float sand = layer is ContactLayer.Sand or ContactLayer.Ripples ? mix : 0;
+            float snow = layer is ContactLayer.Slush or ContactLayer.Powder ? mix : 0;
             float hard = tyre.surface == Surface.Asphalt ? 1 : 0;
             // Each pair of tyres contributes half the distance on its side.
             float metres = .5f * distance;
@@ -47,7 +48,9 @@ namespace Dustbound
             deposits.w += snow * .0077f;
             if (tyre.patch == Incident.Ice)
                 deposits *= 1 - .88f * mix;
-            if (tyre.patch == Incident.Works || tyre.patch == Incident.Rockfall)
+            if (layer == ContactLayer.Mud)
+                deposits.z += .0072f * mix;
+            if (layer is ContactLayer.Salt or ContactLayer.Scree)
                 deposits.x += .0032f * mix;
             deposits *= metres * (1 + tyre.slip * 1.65f);
             float added = Cover(deposits);

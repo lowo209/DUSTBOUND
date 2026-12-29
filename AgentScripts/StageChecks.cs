@@ -344,10 +344,20 @@ public static class StageChecks
                 }
                 var run = g.run;
                 string desc = g.OnTour ? g.stage.card.name : g.machine.name;
+                if (
+                    tour == 6
+                    && (
+                        run.air.Count < g.plan.card.Challenges
+                        || run.air.Points < 100 * g.plan.card.Challenges
+                        || run.air.Longest < 1
+                        || run.air.Farthest < 19
+                    )
+                )
+                    throw new Exception("Airtime not recorded " + desc);
                 if (g.OnTour && (!g.stage.Complete || g.run.stageCredit <= 0))
                     throw new Exception($"Missing challenges {desc} {g.stage.passed} @ {g.loc.distance}m");
                 summary.AppendLine(
-                    $"{desc}, {g.plan.start}, {g.plan.profile} | {run.seconds:F2}s {RallyRun.Medals[run.medal]} | {run.gates} gates, {run.crashes} impacts, {run.recoveries} resets, air {air * .01f:F2}s, off {outside * .01f:F2}s, max offset {high:F2}m"
+                    $"{desc}, {g.plan.start}, {g.plan.profile} | {run.seconds:F2}s {RallyRun.Medals[run.medal]} | {run.gates} gates, {run.crashes} impacts, {run.recoveries} resets, air {air * .01f:F2}s, {run.air.Count} banked for {run.air.Points} points, longest {run.air.Longest:F2}s, off {outside * .01f:F2}s, max offset {high:F2}m"
                 );
                 if (!run.done || g.road.Count != 15 || !run.personalBest || g.loc.distance < Itinerary.StageLength)
                     throw new Exception("Stage did not finish. " + summary);

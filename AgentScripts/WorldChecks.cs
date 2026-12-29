@@ -94,6 +94,91 @@ public static class WorldChecks
         Physics.SyncTransforms();
     }
 
+    // Sample complete animated incidents and a live flight meter, with one warm up pass.
+    // Includes first contact effects. Excludes rendering and the rest of the player loop.
+    public static string MovingBudget() =>
+        Sandbox(
+            (g, log) =>
+            {
+                int frames = 0,
+                    events = 0;
+                void Sample(string label, int ticks, Action run)
+                {
+                    run();
+                    using var counter = ProfilerRecorder.StartNew(
+                        ProfilerCategory.Internal,
+                        "GC.Alloc",
+                        4096,
+                        ProfilerRecorderOptions.CollectOnlyOnCurrentThread
+                    );
+                    Check(counter.Valid, "GC recorder unavailable");
+                    long clock = System.Diagnostics.Stopwatch.GetTimestamp();
+                    run();
+                    long elapsed = System.Diagnostics.Stopwatch.GetTimestamp() - clock;
+                    counter.Stop();
+                    Check(counter.Count < counter.Capacity, "Allocation sample overflow");
+                    log.AppendLine(
+                        $"{label} | {counter.Count} managed allocations / {ticks} steps | {elapsed * 1e6 / System.Diagnostics.Stopwatch.Frequency / ticks:F1} us per step"
+                    );
+                    frames += ticks;
+                }
+                foreach (Incident kind in Enum.GetValues(typeof(Incident)))
+                {
+                    if (new Encounter(kind, 224, 1).Duration == 0)
+                        continue;
+                    var e = Visit(g, kind);
+                    var sector = Tiles(g)[2 - g.road.First];
+                    var verge = sector.roadside;
+                    Move(g, e.at - 29, 0, 31);
+                    g.car.speed = 0;
+                    g.car.body.linearVelocity = Vector3.zero;
+                    int ticks = CeilToInt(e.Duration * 100) + 2;
+                    Sample(kind.ToString(), ticks, () =>
+                    {
+                        verge.Restore();
+                        for (int i = 0; i < ticks; i++)
+                            verge.Step(g, sector.origin, e, .01f);
+                    });
+                    Check(verge.Progress == 1 && verge.Broken == 0, "Bad sample " + kind);
+                    events++;
+                }
+                Check(events == 10, "Moving event count");
+                g.plan.mode = EventType.FreeDrive;
+                g.plan.tour = false;
+                Begin(g, Biome.Forest, 1136, 5);
+                var car = g.car;
+                var body = car.body;
+                var at = g.loc;
+                g.run.ready = false;
+                body.isKinematic = false;
+                body.rotation = Quaternion.identity;
+                car.speed = car.forward = 34;
+                car.angle = 0;
+                at.half = 5;
+                at.offset = 0;
+                var air = g.run.air;
+                int lap = 0;
+                void Jump()
+                {
+                    lap++;
+                    for (int i = -24; i < 376; i++)
+                    {
+                        float t = i * .01f;
+                        bool up = i >= 0 && i < 202;
+                        car.planted = up ? 0 : 4;
+                        at.distance = lap * 250 + 34 * t;
+                        body.position = new Vector3(0, up ? 4.905f * t * (2.02f - t) : 0, at.distance);
+                        body.linearVelocity = new Vector3(0, up ? 4.905f * (2.02f - 2 * t) : 0, 34);
+                        air.Step(.01f, car, at, g.career);
+                        g.menus.Draw();
+                    }
+                }
+                Sample("Airtime gauge and HUD", 400, Jump);
+                Check(air.Count == 2 && air.LastPoints == 254, "Meter not exercised");
+                log.AppendLine($"{events} scenes plus one flight, {frames} measured updates.");
+            }
+        );
+
     public static string StreamCost() =>
         Sandbox(
             (g, log) =>
@@ -222,8 +307,8 @@ public static class WorldChecks
                     probes = 0,
                     checks = 0,
                     stops = 0,
-                    shifts = 0,
-                    seen = 0;
+                    shifts = 0;
+                ulong seen = 0;
                 var loc = typeof(DustGame).GetProperty("loc");
                 g.plan.events = EventDensity.Frequent;
                 g.plan.profile = profile;
@@ -248,7 +333,7 @@ public static class WorldChecks
                         else
                         {
                             sites++;
-                            seen |= 1 << (int)e.kind;
+                            seen |= 1UL << (int)e.kind;
                         }
                         var verge = sec.roadside;
                         int at = sec.service ? position + 48 : e.at;
@@ -387,6 +472,17 @@ public static class WorldChecks
                 )
                 {
                     Begin(g, region, seed);
+                    Probe();
+                }
+                foreach (Incident kind in Enum.GetValues(typeof(Incident)))
+                {
+                    if (kind < Incident.Leaves)
+                        continue;
+                    if (Visit(g, kind).Duration > 0)
+                        Probe();
+                }
+                void Probe()
+                {
                     // Exercise each category against its own generated bounds and authored orientation.
                     foreach (Sector tile in Tiles(g))
                     {
@@ -423,6 +519,12 @@ public static class WorldChecks
                             var after = verge.Get(i);
                             switch (item.Response)
                             {
+                                case Reaction.Wildlife:
+                                    Check(
+                                        !after.gone && verge.Broken == 0 && g.pieces.Active == 0,
+                                        "Wildlife contact"
+                                    );
+                                    break;
                                 case Reaction.Soft:
                                     Check(after.lean > .8f && !after.gone, "No bend");
                                     g.car.speed = 0;
@@ -562,6 +664,156 @@ public static class WorldChecks
                         $"{pair.Item2} / {count} parts / {firstMoves.Count} releases / {fastest:F2} m/s peak on first mesh / 10 identical landings, all effects pooled"
                     );
                 }
+            }
+        );
+
+    // Each entry is reached by the production planner. No test-only encounter
+    // override or rendering component is part of the player.
+    static Encounter Visit(DustGame g, Incident kind)
+    {
+        if (g.InRun)
+            g.Switch(Page.Home);
+        int region = kind >= Incident.Confetti ? 5 : (((int)kind - 11) / 4 + 1) % 5;
+        bool tour = region == 5;
+        int seed;
+        Encounter e = default;
+        for (seed = 1124; seed < 10000; seed++)
+        {
+            var route = tour
+                ? Championship.New(seed).Card(5, seed % 6).MakeRoute()
+                : new Itinerary
+                {
+                    mode = EventType.FreeDrive,
+                    start = Championship.Landscapes[region],
+                    tour = false,
+                    profile = Route.Rally,
+                    seed = seed,
+                };
+            e = Encounter.Plan(route, 2);
+            if (e.kind == kind)
+                break;
+        }
+        Check(e.kind == kind, "No route for " + kind);
+        if (tour)
+        {
+            var j = g.career.journey = Championship.New(seed);
+            for (int i = 0; i < 6; i++)
+                j.sheet[i] = j.wins[i] = 127;
+            j.current = 5;
+            g.StartStage(seed % 6);
+            g.car.body.isKinematic = false;
+            g.run.ready = false;
+        }
+        else
+            Begin(g, Championship.Landscapes[region], seed, 5);
+        Check(g.road.EventAt(e.at).kind == kind, "Recreated the wrong site " + kind);
+        return e;
+    }
+
+    public static string Surprises() =>
+        Sandbox(
+            (g, log) =>
+            {
+                int passes = 0,
+                    movers = 0,
+                    struck = 0,
+                    touched = 0;
+                var trace = (FieldInfo)typeof(Roadside).GetField("position", Hidden);
+                foreach (Incident kind in Enum.GetValues(typeof(Incident)))
+                {
+                    if (kind < Incident.Leaves)
+                        continue;
+                    var e = Visit(g, kind);
+                    var sector = Tiles(g)[2 - g.road.First];
+                    var verge = sector.roadside;
+                    for (int path = 0; path < 2; path++)
+                    {
+                        float speed = path == 0 ? 21 : 53;
+                        for (int s = e.at - 169; s <= e.at + 25; s += 2)
+                        {
+                            Move(g, s, -path * e.side * 1.52f, speed, 2 / speed);
+                            Check(
+                                !Physics.CheckBox(
+                                    g.car.body.position + g.car.transform.up * .67f,
+                                    new Vector3(1, .51f, 2.4f),
+                                    g.car.body.rotation,
+                                    1 << 9
+                                ),
+                                kind + " blocked"
+                            );
+                            Check(verge.Broken == 0, kind + " hit on safe path");
+                            Check(g.run.noteTime == 0, "Event text before contact");
+                            passes++;
+                        }
+                        g.road.RestoreProps();
+                    }
+                    if (e.Duration == 0)
+                        continue;
+                    var all = Enumerable
+                        .Range(0, verge.Count)
+                        .Select(verge.Get)
+                        .Where(p => p.prop >= Prop.Sawlog)
+                        .ToArray();
+                    var vertices = (List<Vector3>)trace.GetValue(verge);
+                    Check(all.Length > 0, "No motion " + kind);
+                    Vector3 Sample(Roadside.Item p)
+                    {
+                        Vector3 centre = default;
+                        for (int i = p.first; i < p.end; i++)
+                            centre += vertices[i];
+                        return centre / (p.end - p.first);
+                    }
+                    var home = all.Select(Sample).ToArray();
+                    var prev = home.ToArray();
+                    var moved = new bool[all.Length];
+                    float fastest = 0;
+                    // Trigger, park, then let the same fixed clock finish while stationary.
+                    Move(g, e.at - 29, 0, 31);
+                    Check(verge.Progress > 0 && verge.Progress < .1f, "Bad approach " + kind);
+                    g.car.speed = 0;
+                    for (int n = 0; n < Mathf.CeilToInt(e.Duration * 100) + 3; n++)
+                    {
+                        verge.Step(g, sector.origin, e, .01f);
+                        for (int i = 0; i < all.Length; i++)
+                        {
+                            var p = Sample(all[i]);
+                            Check(float.IsFinite(p.sqrMagnitude), "Nonfinite " + kind);
+                            fastest = Max(fastest, Vector3.Distance(p, prev[i]) * 100);
+                            if ((p - home[i]).sqrMagnitude > .04f)
+                                moved[i] = true;
+                            prev[i] = p;
+                        }
+                        if (n == 4)
+                            g.car.body.linearVelocity = Vector3.zero;
+                    }
+                    Check(verge.Progress == 1 && moved.All(v => v), "Motion did not finish " + kind);
+                    Check(fastest < 46, "Motion discontinuity " + kind + " " + fastest);
+                    Check(verge.Broken == 0, "Parked driver hit " + kind);
+                    movers += all.Length;
+                    // March along the affected lane and check each object can break only once.
+                    for (int s = e.at - 21; s <= e.at + 19; s++)
+                        Move(g, s, e.side * 2.52f, 29, 1f / 29);
+                    int hits = verge.Broken;
+                    bool wildlife = kind == Incident.Flock;
+                    Check(wildlife ? hits == 0 : hits > 0, "Contact result " + kind + " " + hits);
+                    struck += hits;
+                    for (int s = e.at - 21; s <= e.at + 19; s++)
+                        Move(g, s, e.side * 2.52f, 29, 1f / 29);
+                    Check(hits == verge.Broken, "Re-hit " + kind);
+                    g.road.RestoreProps();
+                    Check(verge.Progress == 0 && verge.Broken == 0, "Restore " + kind);
+                    foreach (var p in all)
+                    {
+                        Check(Vector3.Distance(Sample(p), home[touched++]) < .001f, "Rest pose " + kind);
+                    }
+                    touched = 0;
+                    log.AppendLine(
+                        $"{kind}: {all.Length} objects, {hits} contacts, fastest mesh centre {fastest:F2} m/s"
+                    );
+                }
+                log.AppendLine(
+                    $"24 event types. {passes} clear positions. {movers} moving objects. {struck} contacts."
+                );
             }
         );
 

@@ -1,14 +1,14 @@
 # DUSTBOUND
 
-**Windows x64 · 0.5.0 · Local build**
+**Windows x64 · 0.6.0 · Local build**
 
-Every regular career stage has its own moving scene. Watch the treetops bend as they hit the ground and the rocks break loose from the hillside one by one.
+This update adds **24 road events**, four for each career region. Watch the shoulders and pick your line. A clean landing now earns [airtime points](#airtime) on everything from a fast crest to the valley jump.
 
 ![Seven rivals fan out across the bridge, tunnel and jump on Summit Divide](Documentation/Summit-Divide.jpg)
 
 Take a starter hatchback from the hayfields to the snow line, or race your friends across a mountain pass. DUSTBOUND is an arcade rally game with eight cars, six career regions and a separate course for head-to-head racing. You can play every solo mode offline.
 
-[Career](#career) · [Single-player race](#single-player-race) · [Private multiplayer](#private-multiplayer) · [Driving controls](#first-drive) · [Open in Unity](#open-in-unity) · [Test report](Verification.md)
+[Career](#career) · [Single-player race](#single-player-race) · [Private multiplayer](#private-multiplayer) · [Driving controls](#first-drive) · [Road events](#living-roads) · [Open in Unity](#open-in-unity) · [Test report](Verification.md)
 
 ## Start here
 
@@ -25,6 +25,8 @@ Extract **Dustbound-Windows.zip** and open **Dustbound.exe** in the DUSTBOUND fo
 ## Career
 
 ![Sunfields with the first two choices after Hay Run](Documentation/Career.png)
+
+From the main menu or a career finish, press **N** or **X on an Xbox controller** to drive the next open stage shown in the footer. Continue Career follows the current region first, then looks for another open route. It only offers unlocked side stages once the main routes are clear.
 
 Choose a connected stage with the mouse, arrow keys or D-pad. Press **Enter** or **A** to drive. Use the region tabs to visit earlier regions. Select **Car** and use left and right to switch between vehicles you own.
 
@@ -127,6 +129,9 @@ For a relaxed drive choose **Scenic** and **Free Drive**. **Tour** moves gradual
 | Cycle chase, close, elevated and hood views | C | RB |
 | Look behind | Hold V | Hold LB |
 | Recover on the road | R | Y |
+| Restart an active solo run | Hold T for 1 second | Hold D-pad Up for 1 second |
+| Cycle full HUD, instruments and hidden HUD | H | D-pad Down |
+| Continue Career from Home or a career finish | N | X |
 | Pause or resume | Escape | Menu or B |
 | Enter or exit photo mode | P | View |
 | Browse menus | WASD, arrows or click | D-pad or left stick |
@@ -137,7 +142,25 @@ For a relaxed drive choose **Scenic** and **Free Drive**. **Tour** moves gradual
 
 Select the route seed to enter up to seven digits and press Enter. On a controller use left and right to adjust it. Camera distance, corner look, field of view, steering sensitivity, gamepad dead zone, steering assist, pace notes and the personal-best ghost are under **Settings → Controls & camera**.
 
+Switch between **km/h** and **mph** under **Settings → Controls & camera → Speed units**. The choice carries over to the speedometer, launch targets and speed records. Distances stay in metres and kilometres. The HUD resets to full when you return to the main menu. Release the restart button early to cancel.
+
+## Airtime
+
+![A clean landing at Redwood Ravine earns 255 points](Documentation/Airtime.jpg)
+
+Come off a crest straight and land on the road. Clear the ground with **all four wheels for at least 0.35 seconds** and cover **at least 6 metres** horizontally. The amber gauge shows time and distance. It turns mint once the car settles on at least three tyres for 0.16 seconds.
+
+A qualifying jump earns **100 points per second plus 0.75 points per horizontal metre**, rounded to whole points. A one-second jump covering 24 metres earns 118 points. Brief suspension hops, backward launches, rollovers, crashes during landing and resets do not score. Backing up to repeat a jump in the same run will not earn it again.
+
+- In **Endless Rally** and **Drift Challenge**, landed jumps count towards your score.
+- In **Career**, **Time Attack** and **races**, jump points are a separate statistic. Times, medals, positions and the Summit Divide valley bonus keep their existing rules.
+- In **Free Drive**, build your jump record at your own pace. Check **Pause** for the current run or **Challenges → Driver Log** for total jumps, longest airtime, longest distance and points.
+
 ## Living Roads
+
+Road events are separate from the [moving landmarks](Documentation/Scenery.md) on the 36 regular career stages. Each landscape has six local encounters. The Traverse draws from the landscapes it crosses and four events unique to its competition course. Summit Divide uses its own shared race obstacles.
+
+Retry preserves the sequence and conditions so you can learn the line. In Career, **New Routes** after a boss deals a different course. In Play, press **F** or **X** to choose a new seed.
 
 Once a tree or a rock starts falling it keeps moving, even if you stop. Watch the crown as it rebounds. The first bounce of a rock can carry it farther into the lane. Leave room for smaller stones following behind.
 
@@ -146,7 +169,7 @@ Road events arrive without an advance pop-up or warning chime. Read the surface,
 Choose **Off**, **Sparse**, **Standard** or **Frequent** under **Play → Road events**. In Free Drive, **Major hazards → Off** keeps the gentler encounters. Change the seed for a different sequence.
 
 <details>
-<summary>Spoilers · Find all ten encounters on two practice routes</summary>
+<summary>Spoilers · Practice seeds and all 34 road events</summary>
 
 Choose **Free Drive**, **Rally** and **Standard** road events with major hazards enabled. The first hazard is at 224 m on both seeds.
 
@@ -157,6 +180,18 @@ Choose **Free Drive**, **Rally** and **Standard** road events with major hazards
 | High Pass | Crosswind | [Rockfall](Documentation/Stone.jpg) | Read the windsocks before the bend. Loose rocks tumble from the high side and scrub off speed on impact. |
 | Frostline | [Sheet ice](Documentation/Sheet-ice.jpg) | Snow squall | Brake before the blue sheen. The squall adds wind, deeper powder and a brief loss of visibility. |
 | Sunfields | [Roadworks](Documentation/Roadworks.jpg) | Farm traffic | Cones and drums move. Pass the rolling bale and tractor on the clear side. |
+
+For the 20 new local events, stay in the starting landscape with the same Free Drive settings. These first sites are at 224 m as well.
+
+| Landscape | 1136 | 1128 | 1158 | 1200 |
+| --- | --- | --- | --- | --- |
+| Sunfields | Sprinklers | Rolling pumpkins | Chaff | Rooks taking flight |
+| Cedar Valley | Wet leaves | Loose logs | Logging ruts | Swinging gate |
+| Copper Sands | Washboard | Tumbleweeds | Salt pan | Flash runoff |
+| High Pass | Waterfall | Cable reel | Loose shale | Cloudbank |
+| Frostline | Slush | Collapsing snow shelf | Hot springs | Runaway sled |
+
+The Traverse adds confetti cannons, rolling spares, smoke flares and falling banners on its career stages. They can appear across the different landscapes of the final region.
 
 </details>
 

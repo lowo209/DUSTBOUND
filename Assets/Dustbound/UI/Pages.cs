@@ -14,7 +14,7 @@ namespace Dustbound
             if (g.page == Page.Tour)
                 DrawMap();
             else if (g.page == Page.Race)
-                Hud();
+                DriveDisplay();
             else if (g.page == Page.Results && g.race != null)
                 Standings();
             else if (g.page == Page.Photo)
@@ -132,6 +132,8 @@ namespace Dustbound
             }
             if (g.InBay)
                 Hint(padActive ? "RS" : "Q / E", "Orbit", 173);
+            if (CanContinue && journey.ContinueAt(out int region, out int node))
+                Hint(padActive ? "X" : "N", SuggestedStage(region, node), 510);
             if (g.page == Page.Play)
                 Hint(padActive ? "X" : "F", "Random seed", 213);
             if (g.page == Page.Home)
@@ -349,7 +351,7 @@ namespace Dustbound
                 Label(car.character, L + 2, 794, 24, paper, 3);
                 Label(RoundToInt(car.hp) + " HP", L, 870, 37, paper, 1);
                 Label(RoundToInt(car.mass) + " KG", L + 137, 870, 37, paper, 1);
-                Label(RoundToInt(car.vmax) + " KM/H", L + 288, 870, 37, paper, 1);
+                Label(Speed(car.vmax) + " " + SpeedUnit, L + 288, 870, 37, paper, 1);
                 Label(Hundred[g.preview] + " S", L + 463, 870, 37, paper, 1);
                 Label("POWER", L, 915, 17, steel);
                 Label("WEIGHT", L + 137, 915, 17, steel);
@@ -409,8 +411,9 @@ namespace Dustbound
                         + " HP   /   "
                         + RoundToInt(car.mass)
                         + " KG   /   "
-                        + RoundToInt(car.vmax)
-                        + " KM/H",
+                        + Speed(car.vmax)
+                        + " "
+                        + SpeedUnit,
                     L + 5,
                     835,
                     39,
@@ -452,14 +455,15 @@ namespace Dustbound
             else
             {
                 Row("Steering", Pct(o.steering), y);
-                Row("Stick deadzone", Pct(o.deadZone), y + 75);
-                Row("Steering assist", Pct(o.assist), y + 150);
-                Row("Camera", Cameras[o.camera], y + 225);
-                Row("Field of view", RoundToInt(o.fov) + "°", y + 300);
-                Row("Pace notes", o.notes ? "On" : "Off", y + 375);
-                Row("Chase distance", Pct(o.chaseDistance), y + 450);
-                Row("Look into turns", Pct(o.cornerLook), y + 525);
-                Row("Time Attack ghost", o.ghost ? "On" : "Off", y + 600);
+                Row("Stick deadzone", Pct(o.deadZone), y + 66);
+                Row("Steering assist", Pct(o.assist), y + 132);
+                Row("Camera", Cameras[o.camera], y + 198);
+                Row("Field of view", RoundToInt(o.fov) + "°", y + 264);
+                Row("Pace notes", o.notes ? "On" : "Off", y + 330);
+                Row("Chase distance", Pct(o.chaseDistance), y + 396);
+                Row("Look into turns", Pct(o.cornerLook), y + 462);
+                Row("Time Attack ghost", o.ghost ? "On" : "Off", y + 528);
+                Row("Speed units", o.mph ? "mph" : "km/h", y + 594);
                 string info = focus switch
                 {
                     1 => "Ignore small stick movements near the centre",
@@ -468,6 +472,7 @@ namespace Dustbound
                     6 => "Changes the distance of all three chase views",
                     7 => "Shift the view gently toward the next corner",
                     8 => "Follow your fastest drive on this route",
+                    9 => "Applies to the speedometer, car stats and jump targets",
                     _ => "Hold V or LB to look behind you",
                 };
                 Label(info, L + 4, 936, 21, steel, 3);
@@ -490,16 +495,44 @@ namespace Dustbound
                 "Photo mode",
                 "Pause",
                 "Look behind",
+                "Cycle HUD",
+                "Restart offline",
             };
-            string[] b = { "W / UP", "S / DOWN", "A D / ARROWS", "SPACE", "C", "R", "P", "ESC", "V" };
-            string[] d = { "RT", "LT", "LEFT STICK", "A / X", "RB", "Y", "VIEW", "MENU", "LB" };
+            string[] b =
+            {
+                "W / UP",
+                "S / DOWN",
+                "A D / ARROWS",
+                "SPACE",
+                "C",
+                "R",
+                "P",
+                "ESC",
+                "V",
+                "H",
+                "HOLD T",
+            };
+            string[] d =
+            {
+                "RT",
+                "LT",
+                "LEFT STICK",
+                "A / X",
+                "RB",
+                "Y",
+                "VIEW",
+                "MENU",
+                "LB",
+                "D-PAD DOWN",
+                "HOLD UP",
+            };
             for (int i = 0; i < a.Length; i++)
             {
-                float y = 270 + i * 75;
+                float y = 266 + i * 64;
                 Label(a[i], x, y, 25, paper, 3);
                 Label(b[i], x + 264, y, 23, amber);
                 Label(d[i], x + 487, y, 23, steel);
-                art.Rect(x, y + 36, 652, 1, A(paper, .21f));
+                art.Rect(x, y + 32, 652, 1, A(paper, .21f));
             }
         }
 
@@ -521,7 +554,7 @@ namespace Dustbound
                     : i == 5 ? "   /   Graphite"
                     : "";
                 Label(Caps(Career.Titles[i]), L + 92, y + 11, 31, paper, 1);
-                Label(Career.Goals[i] + paint, L + 92, y + 49, 22, steel, 3);
+                Label((i == 0 && o.mph ? "Reach 87 mph" : Career.Goals[i]) + paint, L + 92, y + 49, 22, steel, 3);
                 Label(
                     won ? "DONE" : "+" + Career.Reward[i] + " CR",
                     L + 738,
@@ -537,13 +570,14 @@ namespace Dustbound
             Label("DRIVER LOG", x, 176, 55, paper, 1);
             void Stat(int i, string title, string value)
             {
-                float y = 275 + i * 68;
+                float y = 255 + i * 52;
                 Label(title, x, y, 23, steel, 3);
                 Label(value, W - L, y, 26, paper, 0, 2);
-                art.Rect(x, y + 30, W - L - x, 1, A(paper, .19f));
+                if (i < 13)
+                    art.Rect(x, y + 26, W - L - x, 1, A(paper, .19f));
             }
             Stat(0, "Distance", (c.odometer * .001).ToString("N2") + " km");
-            Stat(1, "Top speed", c.fastest.ToString("F0") + " km/h");
+            Stat(1, "Top speed", Speed(c.fastest) + (o.mph ? " mph" : " km/h"));
             Stat(2, "Longest drift", c.longest.ToString("F2") + " s");
             Stat(3, "Stages finished", c.stages.ToString());
             Stat(4, "Best on current route", c.Best(plan) is Record best ? RallyRun.Clock(best.seconds) : "—");
@@ -552,6 +586,10 @@ namespace Dustbound
             Stat(7, "Credits earned", c.earned.ToString("N0") + " CR");
             Stat(8, "Favourite car", c.odometer < 1 ? "—" : g.handling.cars[c.Favourite].name);
             Stat(9, "Gold medals", c.gold.ToString());
+            Stat(10, "Jumps landed", c.jumps.ToString("N0"));
+            Stat(11, "Longest airtime", c.jumps > 0 ? c.longestAir.ToString("F2") + " s" : "—");
+            Stat(12, "Longest jump", c.jumps > 0 ? c.farthestAir.ToString("F1") + " m" : "—");
+            Stat(13, "Airtime points", c.airPoints.ToString("N0"));
         }
 
         void Overlay()
@@ -576,6 +614,7 @@ namespace Dustbound
                     Action(g.room.Host ? "END ROOM FOR ALL" : "LEAVE ROOM", 534);
                     return;
                 }
+                RunSummary();
                 Title("PAUSED");
                 Label(
                     (g.race != null ? Caps(Formats[(int)g.race.mode]) : Caps(Modes[(int)plan.mode]))
@@ -617,13 +656,16 @@ namespace Dustbound
                     paper,
                     1
                 );
-                Label(run.personalBest ? "NEW PERSONAL BEST" : "STAGE COMPLETE", L, 405, 25, amber);
+                Label(StageResult(run), L, 405, 25, amber);
+                AirRecap(W - L, H - 204);
                 Label(
                     "+"
                         + run.Earned
                         + " CR     /     "
-                        + run.bestSpeed.ToString("F0")
-                        + " KM/H     /     "
+                        + Speed(run.bestSpeed)
+                        + " "
+                        + SpeedUnit
+                        + "     /     "
                         + run.crashes
                         + " IMPACTS",
                     L,

@@ -15,6 +15,12 @@ namespace Dustbound
         void DressEncounter(Shapes b)
         {
             var random = new Dice(unchecked(plan.seed + number * 17437));
+            if (encounter.Expanded)
+            {
+                // Let the location, surface and animation be the warning.
+                NewEvent(b, ref random);
+                return;
+            }
             Advisory(Max(0, Station - 15));
             switch (encounter.kind)
             {

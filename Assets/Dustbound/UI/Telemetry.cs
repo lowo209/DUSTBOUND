@@ -147,7 +147,7 @@ namespace Dustbound
             var where = g.loc;
             float x = W - 78,
                 y = H - 62;
-            int kph = RoundToInt(car.speed * 3.6f);
+            int speed = Speed(car.speed * 3.6f);
             art.Wash(W - 499, H - 274, 499, 274, A(night, 0), A(night, .34f), true);
             art.Rect(x - 357, y - 149, 350, 153, A(night, .82f), 28);
             art.Rect(x - 342, y - 129, 62, 70, vermilion, 12);
@@ -160,8 +160,8 @@ namespace Dustbound
                 1,
                 1
             );
-            Label(Dial(speeds, kph, static v => v.ToString("000")), x - 112, y - 102, 91, paper, 1, 2);
-            Label("KM/H", x - 93, y - 80, 23, steel, 2);
+            Label(Dial(speeds, speed, static v => v.ToString("000")), x - 112, y - 102, 91, paper, 1, 2);
+            Label(SpeedUnit, x - 93, y - 80, 23, steel, 2);
             for (int i = 0; i < 20; i++)
                 art.Rect(
                     x - 330 + i * 15.3f,
@@ -182,15 +182,22 @@ namespace Dustbound
             string surface =
                 tyre.coverage < .2f
                     ? Surfaces[(int)tyre.surface]
-                    : tyre.patch switch
+                    : tyre.patch.Layer() switch
                     {
-                        Incident.Ford => "WATER",
-                        Incident.Ice => "ICE",
-                        Incident.Sand or Incident.Whirlwind => "LOOSE SAND",
-                        Incident.Timber => "MUD",
-                        Incident.Rockfall or Incident.Works => "SCREE",
-                        Incident.Harvest => "STRAW",
-                        Incident.Squall => "DEEP SNOW",
+                        ContactLayer.Water => "WATER",
+                        ContactLayer.Ice => "ICE",
+                        ContactLayer.Sand => "LOOSE SAND",
+                        ContactLayer.Mud => "MUD",
+                        ContactLayer.Scree => "SCREE",
+                        ContactLayer.Straw => tyre.patch == Incident.LogSpill ? "BARK" : "STRAW",
+                        ContactLayer.Powder => "DEEP SNOW",
+                        ContactLayer.Leaves => "LEAVES",
+                        ContactLayer.Ripples => "RIPPLES",
+                        ContactLayer.Salt => "SALT",
+                        ContactLayer.Slush => "SLUSH",
+                        ContactLayer.Seed => "SEEDS",
+                        ContactLayer.Paper => "PAPER",
+                        ContactLayer.Rubber => "RUBBER",
                         _ => Surfaces[(int)tyre.surface],
                     };
             Label(surface, x - 330, y - 14, 17, steel);
@@ -218,6 +225,9 @@ namespace Dustbound
                     2
                 );
             }
+            FlightMeter(run.air);
+            if (g.hudMode == 1 && !run.ready && (g.race == null || g.race.seconds > .7f))
+                return;
             if (g.race != null)
             {
                 RaceHUD();

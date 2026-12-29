@@ -9,6 +9,9 @@ namespace Dustbound
     {
         [NonSerialized]
         public StageCard card;
+
+        [NonSerialized]
+        internal Encounter.StageSheet incidents;
         public int seed = 4317;
         public Route profile = Route.Rally;
         public Biome start = Biome.Forest;

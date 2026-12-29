@@ -56,6 +56,8 @@ namespace Dustbound
         public bool InBay => page == Page.Garage || page == Page.Paint || page == Page.Tune;
         public bool InRun => run != null;
         public bool visible = true;
+        public int hudMode { get; private set; }
+        public float retryHold { get; private set; }
         public int preview;
         public Outfit trim => career.outfits[preview];
         public Machine machine => handling.cars[preview];
@@ -276,6 +278,9 @@ namespace Dustbound
                 }
             }
             elapsed = 0;
+            retryHold = 0;
+            if (to == Page.Home)
+                hudMode = 0;
             page = to;
             noticeTime = 0;
             menus.Select(selection);
@@ -361,6 +366,15 @@ namespace Dustbound
                 sounds.Falling(tree, energy);
         }
 
+        public void Spill(Prop prop, Vector3 point, Vector3 direction)
+        {
+            spray.Spill(prop, point, direction);
+            if (prop is Prop.Sawlog or Prop.Reel or Prop.Sledge or Prop.Spare or Prop.Arm)
+                sounds.PropHit(prop, prop == Prop.Sawlog ? 19 : 12);
+            else if (prop == Prop.SnowBlock)
+                sounds.Falling(false, .39f);
+        }
+
         public void Disturb(Prop prop, Vector3 point, Vector3 velocity)
         {
             spray.Hit(point, velocity, prop);
@@ -405,6 +419,7 @@ namespace Dustbound
         public void ResetAt(int s)
         {
             spray.Clear();
+            run?.air.Reset();
             stage?.Reset(s);
             var row = road.Get(s);
             car.Place(row.p, row.Facing(plan));
@@ -553,6 +568,22 @@ namespace Dustbound
 #endif
         }
 
+        // A fresh press is required after opening a menu or restarting. This
+        // keeps a held d-pad from restarting a second run, or a private room.
+        bool QuickRetry(float dt)
+        {
+            if (race?.Online == true || run.ready || !Controls.Retry || (retryHold <= 0 && !Controls.RetryPressed))
+            {
+                retryHold = 0;
+                return false;
+            }
+            retryHold += Min(dt, .1f);
+            if (retryHold < 1f)
+                return false;
+            StartRun();
+            return true;
+        }
+
         void Update()
         {
             room.Update();
@@ -570,7 +601,14 @@ namespace Dustbound
                 else if (Controls.Photo && race?.Online != true)
                     Switch(Page.Photo);
                 else if (Controls.Reset)
+                {
+                    retryHold = 0;
                     Recover();
+                }
+                else if (QuickRetry(dt))
+                    return;
+                else if (Controls.Display)
+                    hudMode = (hudMode + 1) % 3;
                 else if (Controls.View)
                 {
                     rig.mode = (rig.mode + 1) % 4;

@@ -161,7 +161,12 @@ namespace Dustbound
                 if (me.landed)
                     Tile("LANDED", "Valley jump    +65 CR", mint);
                 else if (s < j.at)
-                    Tile("VALLEY JUMP", "Line up at 116 km/h", amber, CeilToInt(j.at - s));
+                    Tile(
+                        "VALLEY JUMP",
+                        o.mph ? "Line up at 73 mph" : "Line up at 116 km/h",
+                        amber,
+                        CeilToInt(j.at - s)
+                    );
                 else
                     Tile("IN FLIGHT", "Hold your line", mint);
             }

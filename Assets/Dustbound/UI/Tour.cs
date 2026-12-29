@@ -17,7 +17,7 @@ namespace Dustbound
         static readonly string[] columns = { "START", "FORK 1", "LINK", "FORK 2", "BOSS" };
         static readonly string[] callTitles = { "JUMP   1 / 1", "JUMP   1 / 3", "JUMP   2 / 3", "JUMP   3 / 3" };
         static readonly string[] stampTitles = { "SEAL   1 / 3", "SEAL   2 / 3", "SEAL   3 / 3" };
-        Readout<int> stampSpeed;
+        Readout<(int, bool)> stampSpeed;
         Championship journey => c.journey;
 
         public void BeginMap(int chosen)
@@ -556,7 +556,11 @@ namespace Dustbound
             {
                 int s = st.card.Jump(n).target;
                 good = g.car.speed * 3.6f >= s;
-                text = st.Flying ? "HOLD THE LINE" : stampSpeed.Show(s, static v => "TARGET   " + v + " KM/H");
+                text = st.Flying
+                    ? "HOLD THE LINE"
+                    : stampSpeed.Show((o.mph ? CeilToInt(s / 1.609344f) : s, o.mph), static v =>
+                        "TARGET   " + v.Item1 + (v.Item2 ? " MPH" : " KM/H")
+                    );
             }
             float x = W - 474,
                 y = 54;
@@ -565,7 +569,8 @@ namespace Dustbound
             ink.Icon(jump ? 8 : 2, x + 51, y + 50, 1.51f, amber);
             Label(title, x + 93, y + 30, 33, paper, 1);
             Label(text, x + 89, y + 74, 22, good ? mint : amber);
-            Label(MarkerDistance(Max(0, RoundToInt(distance / 5) * 5)), x + 371, y + 32, 22, paper, 0, 2);
+            if (!st.Flying)
+                Label(MarkerDistance(Max(0, RoundToInt(distance / 5) * 5)), x + 371, y + 32, 22, paper, 0, 2);
             return true;
         }
     }

@@ -309,6 +309,17 @@ namespace Dustbound
                 if (t > 0)
                     p.y = Lerp(p.y, clearingHeight, t);
             }
+            // A graded work pad for racks, bins and the sled launch. Leave
+            // the driving surface intact and blend back into the hill before
+            // the next prop. The collider uses these exact same vertices.
+            if (encounter.Expanded && side == Edge && d < 14)
+            {
+                float pad =
+                    SmoothStep(0, 1, InverseLerp(14, 7.3f, d))
+                    * SmoothStep(0, 1, InverseLerp(20, 12, Abs(s - encounter.at)));
+                float grade = row.At(sign * (row.half + d)).y;
+                p.y = Lerp(p.y, grade, pad);
+            }
             return (service || stamp >= 0 && plan.card.Clue) && side == 1 ? Apron(p, row, d) : p;
         }
 

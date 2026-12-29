@@ -97,6 +97,138 @@ public static class SessionChecks
         }
     }
 
+    public static string Shortcuts()
+    {
+        checks = 0;
+        var g = Game();
+        var original = g.career;
+        const BindingFlags both = BindingFlags.Instance | BindingFlags.NonPublic;
+        var path = typeof(DustGame).GetField("saveFile", both);
+        var originalPath = path.GetValue(g);
+        var driver = typeof(DustGame).GetProperty("career");
+        var tmp = Path.Combine(
+            Application.temporaryCachePath,
+            "display-check-" + Guid.NewGuid().ToString("N") + ".json"
+        );
+        var preferences = InputSystem.settings;
+        var routing = preferences.editorInputBehaviorInPlayMode;
+        var background = preferences.backgroundBehavior;
+        var keys = InputSystem.AddDevice<Keyboard>();
+        var pad = InputSystem.AddDevice<Gamepad>();
+        try
+        {
+            if (Application.isBatchMode && !Application.isFocused)
+            {
+                preferences.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                preferences.editorInputBehaviorInPlayMode = InputSettings
+                    .EditorInputBehaviorInPlayMode
+                    .AllDeviceInputAlwaysGoesToGameView;
+            }
+            path.SetValue(g, tmp);
+            var c = Career.Fresh();
+            c.options.ghost = false;
+            driver.SetValue(g, c);
+            g.preview = c.selected;
+            var tick = (Action)typeof(DustGame).GetMethod("Update", both).CreateDelegate(typeof(Action), g);
+            var hold =
+                (Func<float, bool>)
+                    typeof(DustGame).GetMethod("QuickRetry", both).CreateDelegate(typeof(Func<float, bool>), g);
+            void Send(KeyboardState keyboard = default, GamepadState gamepad = default)
+            {
+                InputSystem.QueueStateEvent(keys, keyboard);
+                InputSystem.QueueStateEvent(pad, gamepad);
+                InputSystem.Update();
+            }
+
+            // The unfocused Editor may disable newly created synthetic devices
+            // before it sees the routing change. Enable only our test pair.
+            InputSystem.EnableDevice(keys);
+            InputSystem.EnableDevice(pad);
+            Send();
+            g.Switch(Page.Controls, 9);
+            g.menus.Draw();
+            Send(new KeyboardState(Key.Enter));
+            g.menus.Input(.02f);
+            Check(c.options.mph && Career.Load(tmp).options.mph, "Saved speed choice");
+            Send();
+            g.Switch(Page.Home);
+            g.menus.Draw();
+            Send(new KeyboardState(Key.N));
+            g.menus.Input(.02f);
+            Check(
+                g.page == Page.Race && g.OnTour && g.plan.card.region == 0 && g.plan.card.node == 0,
+                "Continue Career"
+            );
+            Send();
+            int seed = g.plan.seed;
+            var first = g.run;
+            Send(new KeyboardState(Key.T));
+            Check(!hold(.09f) && g.retryHold == 0, "Protected start line");
+            Send();
+            g.run.ready = false;
+            for (int i = 1; i <= 3; i++)
+            {
+                if (i == 2)
+                    Send(gamepad: new GamepadState().WithButton(GamepadButton.DpadDown));
+                else
+                    Send(new KeyboardState(Key.H));
+                tick();
+                Check(g.hudMode == i % 3, "Display cycle " + i);
+                Send();
+            }
+            Send(new KeyboardState(Key.T));
+            for (int i = 0; i < 5; i++)
+                Check(!hold(.1f), "Short hold");
+            Send();
+            Check(!hold(.1f) && g.retryHold == 0 && g.run == first, "Released");
+            Send(gamepad: new GamepadState().WithButton(GamepadButton.DpadUp));
+            for (int i = 0; i < 9; i++)
+                Check(!hold(.1f), "Too early");
+            Check(hold(.1f) && g.run != first && g.plan.seed == seed && g.retryHold == 0, "Held retry");
+            Send(gamepad: new GamepadState().WithButton(GamepadButton.DpadUp));
+            g.run.ready = false;
+            Check(!hold(.1f) && g.retryHold == 0, "Latched until release");
+            Send();
+            var j = c.journey;
+            j.sheet[0] = j.wins[0] = 127;
+            g.Switch(Page.Results);
+            Send(gamepad: new GamepadState().WithButton(GamepadButton.West));
+            g.menus.Input(.02f);
+            Check(g.page == Page.Race && g.plan.card.region == 1 && g.plan.card.node == 0, "Next region");
+            Send();
+            g.Switch(Page.Home);
+            for (int i = 0; i < 6; i++)
+                j.sheet[i] = j.wins[i] = 127;
+            Check(!j.ContinueAt(out _, out _), "No hidden secret");
+            j.Discover(2);
+            Check(j.ContinueAt(out int r, out int n) && r == 2 && n == 7, "Open secret");
+            j.sheet[2] |= 128;
+            Check(!j.ContinueAt(out _, out _), "No completed route");
+            j.Reshuffle(4);
+            Check(j.ContinueAt(out r, out n) && r == 4 && n == 0, "Fresh sheet");
+            return $"{checks} passed. Keyboard and gamepad, three displays, protected hold, saved mph, Continue Career and unlocked secret.";
+        }
+        finally
+        {
+            InputSystem.RemoveDevice(pad);
+            InputSystem.RemoveDevice(keys);
+            preferences.backgroundBehavior = background;
+            preferences.editorInputBehaviorInPlayMode = routing;
+            if (g.InRun)
+                g.Switch(Page.Home);
+            driver.SetValue(g, original);
+            path.SetValue(g, originalPath);
+            g.preview = original.selected;
+            g.ApplyPreferences();
+            g.Generate();
+            g.Preview();
+            g.Switch(Page.Home);
+            foreach (string suffix in new[] { "", ".bak", ".new" })
+                if (File.Exists(tmp + suffix))
+                    File.Delete(tmp + suffix);
+        }
+    }
+
     public static string Session()
     {
         checks = 0;

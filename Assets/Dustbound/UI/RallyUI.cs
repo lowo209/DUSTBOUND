@@ -138,6 +138,8 @@ namespace Dustbound
                 || Controls.Held(Key.A)
                 || Controls.Held(Key.D)
                 || Controls.Press(Key.Escape)
+                || Controls.Press(Key.H)
+                || Controls.Held(Key.T)
                 || Controls.Press(Key.P)
             )
                 padActive = false;
@@ -147,6 +149,8 @@ namespace Dustbound
                     p.rightTrigger.ReadValue() > .1f
                     || p.leftTrigger.ReadValue() > .1f
                     || p.leftStick.ReadValue().sqrMagnitude > .16f
+                    || p.dpad.up.isPressed
+                    || p.dpad.down.wasPressedThisFrame
                     || p.selectButton.wasPressedThisFrame
                     || p.startButton.wasPressedThisFrame
                     || p.buttonEast.wasPressedThisFrame
@@ -198,6 +202,13 @@ namespace Dustbound
             {
                 ClearPreview();
                 g.Back();
+                return;
+            }
+            if (CanContinue && Controls.NextStage && journey.ContinueAt(out int region, out int nextNode))
+            {
+                padActive = !Controls.Press(Key.N);
+                journey.current = region;
+                g.StartStage(nextNode);
                 return;
             }
             if (count == 0)
@@ -528,6 +539,9 @@ namespace Dustbound
                             break;
                         case 8:
                             o.ghost = !o.ghost;
+                            break;
+                        case 9:
+                            o.mph = !o.mph;
                             break;
                     }
                     g.ApplyPreferences();

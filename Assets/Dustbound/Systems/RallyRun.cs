@@ -7,6 +7,7 @@ namespace Dustbound
     {
         public readonly Itinerary plan;
         public readonly Career career;
+        public readonly AirScore air = new();
         public readonly int id;
         public readonly string course;
 
@@ -46,7 +47,7 @@ namespace Dustbound
         public bool done,
             personalBest,
             ready;
-        public int Total => RoundToInt(points + bonus + style);
+        public int Total => RoundToInt(points + bonus + style) + air.Points;
         public int Earned => career.earned - startFunds;
         public int blink;
         public int stageCredit;
@@ -91,6 +92,7 @@ namespace Dustbound
         {
             if (done || impulse < 2.8f)
                 return;
+            air.Cancel();
             crashes++;
             clean = cleanMetres = 0;
             combo = 1;
@@ -109,6 +111,7 @@ namespace Dustbound
 
         public void Recover()
         {
+            air.Reset();
             recoveries++;
             blocked = 0;
             Cancel();
@@ -146,6 +149,7 @@ namespace Dustbound
             if (done)
                 return;
             ready = false;
+            air.Step(dt, car, where, career);
             // The engine serializes 0.01 s a few nanoseconds below 10 ms.
             // Quantize only the stopwatch so an event ends on the intended tick.
             clock += System.Math.Round((double)dt, 6);

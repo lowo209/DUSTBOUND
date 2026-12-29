@@ -21,6 +21,16 @@ namespace Dustbound
         Timber,
         Bale,
         Tractor,
+        Sawlog,
+        Arm,
+        Brush,
+        Reel,
+        SnowBlock,
+        Sledge,
+        Gourd,
+        Rook,
+        Spare,
+        Pennant,
     }
 
     public enum Reaction
@@ -29,6 +39,7 @@ namespace Dustbound
         Break,
         Move,
         Solid,
+        Wildlife,
     }
 
     // One dynamic draw per near tile, no GameObject or collider for each small prop.
@@ -78,6 +89,9 @@ namespace Dustbound
                     Prop.Shrub => Reaction.Soft,
                     Prop.Cone or Prop.Barrel or Prop.Stone or Prop.Scree or Prop.Bale => Reaction.Move,
                     Prop.Tractor => Reaction.Solid,
+                    Prop.Rook => Reaction.Wildlife,
+                    Prop.Sawlog or Prop.Brush or Prop.Reel or Prop.Sledge or Prop.Gourd or Prop.Spare =>
+                        Reaction.Move,
                     _ => Reaction.Break,
                 };
         }
@@ -124,7 +138,8 @@ namespace Dustbound
             Quaternion pose = default,
             BoxCollider solid = null,
             float delay = 0,
-            int fracture = 0
+            int fracture = 0,
+            float seconds = 0
         )
         {
             if (art.Count <= first)
@@ -152,7 +167,7 @@ namespace Dustbound
                 }
             );
             if (offset != Vector3.zero || rotated)
-                moving.Add(new Motion(items.Count - 1, items[^1]));
+                moving.Add(new Motion(items.Count - 1, items[^1], seconds));
         }
 
         public void Build()
@@ -206,7 +221,9 @@ namespace Dustbound
                 var item = items[path.index];
                 if (item.gone)
                     continue;
-                if (item.prop == Prop.Scree)
+                if (path.spill.seconds > 0)
+                    Cast(ref item, path.spill);
+                else if (item.prop == Prop.Scree)
                     Roll(ref item, path);
                 else if (item.prop == Prop.Timber)
                     Topple(ref item);
@@ -223,6 +240,8 @@ namespace Dustbound
                     }
                     if (item.solid)
                         item.solid.transform.localPosition = item.rest + translation;
+                    item.shift = translation;
+                    item.turn = rotation;
                     TransformRange(item, item.pivot, translation, rotation);
                 }
                 items[path.index] = item;
@@ -295,7 +314,20 @@ namespace Dustbound
             float gap = site.at - game.loc.distance;
             if (moving.Count > 0 && progress < 1)
             {
-                if (site.kind is Incident.Timber or Incident.Rockfall)
+                if (site.Duration > 0)
+                {
+                    float time = site.Duration;
+                    float speed = Clamp(game.car.speed, 11, 66);
+                    float lead =
+                        site.kind == Incident.Flock
+                            ? Max(33, 6 + speed * 1.28f)
+                            : Max(32, 9 + speed * Max(1.46f, .805f * time));
+                    if (progress == 0 && gap < site.Radius + 1)
+                        Advance(game, origin, 1, false);
+                    else if (progress > 0 || gap <= lead)
+                        Advance(game, origin, progress + dt / time, gap > -site.Radius);
+                }
+                else if (site.kind is Incident.Timber or Incident.Rockfall)
                 {
                     bool timber = site.kind == Incident.Timber;
                     float duration = timber ? FirSeconds : SlideSeconds;
@@ -334,7 +366,7 @@ namespace Dustbound
             for (int i = 0; i < items.Count && i < 32; i++)
             {
                 var item = items[i];
-                if (item.gone || item.Response == Reaction.Solid || item.Response == Reaction.Soft)
+                if (item.gone || item.Response is Reaction.Solid or Reaction.Soft or Reaction.Wildlife)
                     continue;
                 if (Touch(item, p, side, forward, spec.track * .5f + .09f, spec.length * .5f, out _))
                     mask |= 1U << i;
@@ -346,6 +378,11 @@ namespace Dustbound
             prop switch
             {
                 Prop.Timber => .21f,
+                Prop.Sawlog or Prop.Reel => .105f,
+                Prop.SnowBlock or Prop.Arm or Prop.Sledge => .074f,
+                Prop.Spare => .053f,
+                Prop.Pennant => .021f,
+                Prop.Gourd => .016f,
                 Prop.Scree => .14f,
                 Prop.Bale => .083f,
                 Prop.Fence or Prop.Crate => .04f,
@@ -439,7 +476,7 @@ namespace Dustbound
             for (int i = 0; i < items.Count; i++)
             {
                 var item = items[i];
-                if (item.gone || item.Response == Reaction.Solid)
+                if (item.gone || item.Response is Reaction.Solid or Reaction.Wildlife)
                     continue;
                 if (item.lean > 0)
                 {
@@ -521,7 +558,10 @@ namespace Dustbound
                             game.pieces.Chips(
                                 origin + hit,
                                 launch,
-                                timber ? Hex(0x825131)
+                                item.prop == Prop.SnowBlock ? Hex(0xd7e9f4)
+                                    : item.prop == Prop.Arm ? Hex(0xf8a047)
+                                    : item.prop == Prop.Pennant ? Hex(0xc53021)
+                                    : timber ? Hex(0x825131)
                                     : item.prop == Prop.Cactus ? Hex(0x458456)
                                     : Hex(0xc3854a),
                                 car.speed > 12 ? 5

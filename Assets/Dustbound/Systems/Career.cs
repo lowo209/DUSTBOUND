@@ -21,6 +21,7 @@ namespace Dustbound
             volume = .72f,
             music = .37f,
             effects = .83f;
+        public bool mph;
         public bool damage,
             notes = true,
             ghost = true;
@@ -50,6 +51,10 @@ namespace Dustbound
             stages,
             gold,
             cleanStages;
+        public int jumps,
+            airPoints;
+        public float longestAir,
+            farthestAir;
         public float summitBest;
         public int races,
             wins;
@@ -249,6 +254,12 @@ namespace Dustbound
                 || c.records == null
             )
                 return false;
+            c.jumps = Max(0, c.jumps);
+            c.airPoints = Max(0, c.airPoints);
+            if (!(c.longestAir >= 0 && c.longestAir <= 4.51f))
+                c.longestAir = 0;
+            if (!(c.farthestAir >= 0 && c.farthestAir <= 240))
+                c.farthestAir = 0;
             if (!float.IsFinite(c.summitBest) || c.summitBest < 0)
                 c.summitBest = 0;
             if (c.journey == null || c.journey.root == 0)

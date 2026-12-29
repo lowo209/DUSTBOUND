@@ -158,6 +158,24 @@ namespace Dustbound
             return Boss;
         }
 
+        // Follow the current championship first. Only offer a side route once
+        // every available main path has been cleared. No hidden node is named.
+        public bool ContinueAt(out int region, out int node)
+        {
+            for (int pass = 0; pass < 2; pass++)
+            for (int i = 0; i < Count; i++)
+            {
+                region = (current + i) % Count;
+                if (!Open(region) || (pass == 0 && Done(region, Boss)))
+                    continue;
+                node = Next(region);
+                if (!Done(region, node) && Available(region, node))
+                    return true;
+            }
+            region = node = -1;
+            return false;
+        }
+
         public bool Discover(int r)
         {
             if (!Open(r) || Found(r))
@@ -237,7 +255,7 @@ namespace Dustbound
                 Boss => 800,
                 _ => 560,
             };
-            return new StageCard(r, n, name, seed, profile, rate, sky, sun, prize + r * 35, kind);
+            return new StageCard(r, n, name, seed, profile, rate, sky, sun, prize + r * 35, kind, draw);
         }
 
         public int Finish(Career owner, StageCard card, out string prize)
@@ -300,6 +318,7 @@ namespace Dustbound
             seed,
             reward;
         public readonly string name;
+        public readonly uint deck;
         public readonly Route profile;
         public readonly EventDensity events;
         public readonly Weather weather;
@@ -325,12 +344,14 @@ namespace Dustbound
             Weather sky,
             Sun sun,
             int pay,
-            int identity = -1
+            int identity = -1,
+            uint regionSeed = 0
         )
         {
             region = r;
             node = n;
             layout = identity < 0 ? n : identity;
+            deck = regionSeed;
             name = title;
             seed = key;
             profile = road;

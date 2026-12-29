@@ -25,11 +25,37 @@ namespace Dustbound
         Squall,
         Works,
         Harvest,
+
+        // Pairs are mild / major. Numeric IDs are also used by RoadLayers.hlsl.
+        Leaves,
+        LogSpill,
+        Ruts,
+        BoomGate,
+        Washboard,
+        Tumbleweeds,
+        Salt,
+        Wadi,
+        Waterfall,
+        CableDrum,
+        Shale,
+        Cloudbank,
+        Slush,
+        Cornice,
+        Springs,
+        Sled,
+        Sprinklers,
+        Pumpkins,
+        Chaff,
+        Flock,
+        Confetti,
+        Tyres,
+        Flares,
+        Banners,
     }
 
     // One immutable road-space description drives the signs, ground, tyre forces,
     // scenery and audio. No world positions survive a streaming origin shift.
-    public readonly struct Encounter
+    public readonly partial struct Encounter
     {
         public readonly Incident kind;
         public readonly int at,
@@ -49,7 +75,8 @@ namespace Dustbound
                 Incident.Squall => 23,
                 Incident.Works => 17,
                 Incident.Harvest => 14,
-                _ => 0,
+                Incident.None => 0,
+                _ => 18,
             };
 
         public Encounter(Incident kind, int at, int side)
@@ -67,20 +94,98 @@ namespace Dustbound
                 _ => 8,
             };
 
-        // Each non-overlapping window contributes at most one encounter. Evaluate
-        // candidates from the seed alone, so streaming backwards and restarting
-        // a timed stage cannot change which lane was clear.
+        // One non-overlapping window contributes at most one encounter. Keep
+        // the deterministic deal independent of streaming direction.
         public static Encounter Plan(Itinerary plan, int tile)
         {
             if (plan.events == EventDensity.Off || tile < 2)
                 return default;
+            if (plan.mode == EventType.TimeAttack)
+            {
+                if (tile >= StageSheet.Size)
+                    return default;
+                if (plan.incidents == null || !plan.incidents.Matches(plan))
+                    plan.incidents = new StageSheet(plan);
+                return plan.incidents.sites[tile];
+            }
             int stride = Spacing(plan.events);
             int block = (tile - 2) / stride;
-            int first = 2 + block * stride;
-            int count = Min(4, stride - 2);
+            int first = 2 + block * stride,
+                count = Min(4, stride - 2);
             if (tile >= first + count)
                 return default;
-            bool major = plan.Pick(block, 4012) < .48f && !(plan.mode == EventType.FreeDrive && plan.relaxed);
+            int best = Find(plan, first, count);
+            if (best == 0 || best / Itinerary.Length != tile)
+                return default;
+            int deal = OpenDeal(plan, block, stride, count);
+            return At(plan, best, block, deal, !(plan.mode == EventType.FreeDrive && plan.relaxed));
+        }
+
+        // A stage is only 2 km. Resolve its safe locations once, skipping
+        // missing windows without burning cards. Never place anything in a
+        // jump, gate, bridge, clue turnout or stamp collection area.
+        internal sealed class StageSheet
+        {
+            public const int Size = Itinerary.StageLength / Itinerary.Length + 1;
+            public readonly Encounter[] sites = new Encounter[Size];
+            readonly (int, Route, Biome, EventDensity, bool, StageCard) course;
+
+            static (int, Route, Biome, EventDensity, bool, StageCard) Key(Itinerary p) =>
+                (p.seed, p.profile, p.start, p.events, p.tour, p.card);
+
+            public bool Matches(Itinerary p) => course.Equals(Key(p));
+
+            public StageSheet(Itinerary plan)
+            {
+                course = Key(plan);
+                int stride = Spacing(plan.events),
+                    deal = 0;
+                for (int first = 2, block = 0; first < Size; first += stride, block++)
+                {
+                    int s = Find(plan, first, Min(4, stride - 2));
+                    if (s > 0)
+                        sites[s / Itinerary.Length] = At(plan, s, block, deal++, true);
+                }
+                if (deal > 0 || plan.card == null)
+                    return;
+                // A rare route can have all normal windows reserved. Try a
+                // single mild surface at a safe site between those windows.
+                int fallback = Find(plan, 2, Size - 2);
+                if (fallback > 0)
+                    sites[fallback / Itinerary.Length] = At(plan, fallback, 0, 0, false);
+            }
+        }
+
+        // Open runs are unbounded. After a gap only, find the previous
+        // consecutive pair (a known position in the three-slot rotation).
+        // If a draw would repeat, step back one slot. That also leaves the
+        // next scheduled slot free. No history list grows with route length.
+        static int OpenDeal(Itinerary plan, int block, int stride, int count)
+        {
+            bool Filled(int i) => Find(plan, 2 + i * stride, count, true) > 0;
+            if (block == 0 || Filled(block - 1))
+                return block;
+            int start = block - 1;
+            bool next = false;
+            while (start > 0)
+            {
+                bool full = Filled(--start);
+                if (full && next)
+                {
+                    start++;
+                    break;
+                }
+                next = full;
+            }
+            int last = -1;
+            for (int i = start; i <= block; i++)
+                if (i == block || Filled(i))
+                    last = last % 3 == i % 3 ? i - 1 : i;
+            return last;
+        }
+
+        static int Find(Itinerary plan, int first, int count, bool any = false)
+        {
             int best = 0;
             float cost = float.MaxValue;
             for (int n = first; n < first + count; n++)
@@ -107,6 +212,8 @@ namespace Dustbound
                         || peak > 1.8f && entry + duration * .5f > s - 26 && entry + duration * .5f < s + 18
                     )
                         continue;
+                    if (any)
+                        return s;
                     float score = turn * .57f + approach * .38f + grade * 2 + plan.Pick(s, 4127) * 15;
                     if (score >= cost)
                         continue;
@@ -114,8 +221,11 @@ namespace Dustbound
                     best = s;
                 }
             }
-            if (best == 0 || best / Itinerary.Length != tile)
-                return default;
+            return best;
+        }
+
+        static Encounter At(Itinerary plan, int best, int block, int deal, bool major)
+        {
             // Substitute a gentle surface change where a moving obstacle
             // would appear too late, e.g. on a tight Extreme switchback.
             if (
@@ -123,18 +233,18 @@ namespace Dustbound
                 || Abs(plan.Heading(best) - plan.Heading(best - 60)) > 45
             )
                 major = false;
-            Biome region = plan.Region(best);
-            Incident kind = region switch
-            {
-                Biome.Forest => major ? Incident.Timber : Incident.Ford,
-                Biome.Desert => major ? Incident.Whirlwind : Incident.Sand,
-                Biome.Alpine => major ? Incident.Rockfall : Incident.Gust,
-                Biome.Snow => major ? Incident.Squall : Incident.Ice,
-                _ => major ? Incident.Harvest : Incident.Works,
-            };
-            // High Pass has its uphill bank on the right. Rocks come from above.
+            Incident kind = Draw(plan, plan.Region(best), deal, major);
             int side =
-                kind == Incident.Rockfall || kind == Incident.Harvest || plan.Pick(block, 4013) > .5f ? 1 : -1;
+                kind
+                    is Incident.Rockfall
+                        or Incident.Harvest
+                        or Incident.Waterfall
+                        or Incident.Shale
+                        or Incident.CableDrum
+                    ? 1
+                : kind == Incident.Cloudbank ? -1
+                : plan.Pick(block, 4013) > .5f ? 1
+                : -1;
             return new Encounter(kind, best, side);
         }
 
@@ -160,6 +270,8 @@ namespace Dustbound
                 Incident.Ford => .25f,
                 Incident.Gust => 1,
                 Incident.Squall => .23f,
+                Incident.Wadi => .18f,
+                Incident.Cloudbank => .15f,
                 _ => 0,
             };
             return fade * Lerp(floor, 1, across);
@@ -172,6 +284,10 @@ namespace Dustbound
                 Incident.Gust => 2.65f,
                 Incident.Whirlwind => 3.9f,
                 Incident.Squall => 1.9f,
+                Incident.Tumbleweeds => 2.45f,
+                Incident.Cloudbank => 2.12f,
+                Incident.Banners => 1.52f,
+                Incident.Chaff => .67f,
                 _ => 0,
             };
             float cross = kind == Incident.Whirlwind ? Sin((at - distance) * .125f) : 1;
@@ -182,54 +298,7 @@ namespace Dustbound
         {
             if (mix <= 0)
                 return;
-            float grip = 1,
-                drag = 0,
-                texture = 0;
-            switch (kind)
-            {
-                case Incident.Ford:
-                    grip = .71f;
-                    drag = 2.45f;
-                    break;
-                case Incident.Timber:
-                    grip = .84f;
-                    drag = .9f;
-                    texture = .36f;
-                    break;
-                case Incident.Sand:
-                    grip = .76f;
-                    drag = 2.15f;
-                    texture = .35f;
-                    break;
-                case Incident.Whirlwind:
-                    grip = .86f;
-                    drag = 1.1f;
-                    break;
-                case Incident.Rockfall:
-                    grip = .79f;
-                    drag = .72f;
-                    texture = .95f;
-                    break;
-                case Incident.Ice:
-                    grip = .46f;
-                    texture = -.14f;
-                    break;
-                case Incident.Squall:
-                    grip = .83f;
-                    drag = 1.7f;
-                    texture = .48f;
-                    break;
-                case Incident.Works:
-                    grip = .78f;
-                    drag = .78f;
-                    texture = .81f;
-                    break;
-                case Incident.Harvest:
-                    grip = .86f;
-                    drag = .64f;
-                    texture = .3f;
-                    break;
-            }
+            var (grip, drag, texture) = Coating(kind);
             float scale = Lerp(1, grip, mix);
             tyre.lateral *= scale;
             tyre.longitudinal *= scale;
